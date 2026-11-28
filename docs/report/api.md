@@ -35,6 +35,8 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | POST | `/api/v1/academic-years` | academic-years.store | `StructureController` | api, school, permission:academic.manage |
 | POST | `/api/v1/academic-years/{id}/make-current` | academic-years.make-current | `StructureController` | api, school, permission:academic.manage |
 | GET | `/api/v1/approvals/inbox` | approvals.inbox | `ApprovalInboxController` | api, school, permission:leave.verify,leave.decide,leave.decide_principal,leave.fast_track,student_leave.approve,marks.correction_approve,staff.approve |
+| POST | `/api/v1/arrangements` | arrangements.store | `CoverController` | api, school, module:timetable, permission:timetable.arrange, idempotent |
+| POST | `/api/v1/arrangements/{id}/remove` | arrangements.remove | `CoverController` | api, school, module:timetable, permission:timetable.arrange, idempotent |
 | GET | `/api/v1/assessment-schemes` | assessment-schemes.index | `SchemeController` | api, school, module:assessment, permission:assessment.scheme,assessment.setup,exams.schedule,tests.create |
 | POST | `/api/v1/assessment-schemes` | assessment-schemes.store | `SchemeController` | api, school, module:assessment, permission:assessment.scheme,assessment.setup, idempotent |
 | GET | `/api/v1/assessment-schemes/presets` | assessment-schemes.presets | `SchemeController` | api, school, module:assessment, permission:assessment.scheme,assessment.setup |
@@ -101,6 +103,25 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | POST | `/api/v1/custom-fields/{id}/archive` | custom-fields.archive | `CustomFieldController` | api, school, permission:custom_fields.manage,custom_fields.clerical |
 | POST | `/api/v1/custom-fields/{id}/promote` | custom-fields.promote | `CustomFieldController` | api, school, permission:custom_fields.manage |
 | POST | `/api/v1/custom-fields/{id}/restore` | custom-fields.restore | `CustomFieldController` | api, school, permission:custom_fields.manage,custom_fields.clerical |
+| GET | `/api/v1/events` | events.index | `EventController` | api, school, module:events, permission:events.view,events.manage,events.approve |
+| POST | `/api/v1/events` | events.store | `EventController` | api, school, module:events, permission:events.manage, idempotent |
+| GET | `/api/v1/events/calendar.ics` | events.ics | `EventController` | api, school, module:events, permission:events.view,events.manage,events.approve |
+| GET | `/api/v1/events/options` | events.options | `EventController` | api, school, module:events, permission:events.manage |
+| DELETE | `/api/v1/events/{id}` | events.destroy | `EventController` | api, school, module:events, permission:events.manage |
+| GET | `/api/v1/events/{id}` | events.show | `EventController` | api, school, module:events, permission:events.view,events.manage,events.approve |
+| PATCH | `/api/v1/events/{id}` | events.update | `EventController` | api, school, module:events, permission:events.manage |
+| POST | `/api/v1/events/{id}/approve` | events.approve | `EventController` | api, school, module:events, permission:events.approve, idempotent |
+| GET | `/api/v1/events/{id}/ics` | events.event-ics | `EventController` | api, school, module:events, permission:events.view,events.manage,events.approve |
+| POST | `/api/v1/events/{id}/reject` | events.reject | `EventController` | api, school, module:events, permission:events.approve, idempotent |
+| GET | `/api/v1/exams/datesheets` | exams.datesheets | `ExamScheduleController` | api, school, module:exam_schedule, permission:datesheet.view,datesheet.manage,invigilation.assign |
+| POST | `/api/v1/exams/duties` | exams.duties.store | `ExamScheduleController` | api, school, module:exam_schedule, permission:invigilation.assign, idempotent |
+| GET | `/api/v1/exams/duties/me` | exams.duties.me | `ExamScheduleController` | api, school, module:exam_schedule, permission:invigilation.view |
+| POST | `/api/v1/exams/duties/{id}/remove` | exams.duties.remove | `ExamScheduleController` | api, school, module:exam_schedule, permission:invigilation.assign, idempotent |
+| GET | `/api/v1/exams/slots/{slot}/suggestions` | exams.slots.suggestions | `ExamScheduleController` | api, school, module:exam_schedule, permission:invigilation.assign |
+| GET | `/api/v1/exams/{id}/datesheet` | exams.datesheet.show | `ExamScheduleController` | api, school, module:exam_schedule, permission:datesheet.view,datesheet.manage,invigilation.assign |
+| PUT | `/api/v1/exams/{id}/datesheet` | exams.datesheet.save | `ExamScheduleController` | api, school, module:exam_schedule, permission:datesheet.manage |
+| POST | `/api/v1/exams/{id}/datesheet/publish` | exams.datesheet.publish | `ExamScheduleController` | api, school, module:exam_schedule, permission:datesheet.manage, idempotent |
+| GET | `/api/v1/exams/{id}/duties` | exams.duties.index | `ExamScheduleController` | api, school, module:exam_schedule, permission:invigilation.assign |
 | GET | `/api/v1/fees/adjustments` | fees.adjustments.index | `AdjustmentController` | api, school, module:fees, permission:fees.adjust_propose,fees.adjust_approve,fees.adjust |
 | POST | `/api/v1/fees/adjustments` | fees.adjustments.store | `AdjustmentController` | api, school, module:fees, permission:fees.adjust_propose,fees.adjust, idempotent |
 | GET | `/api/v1/fees/adjustments/{id}` | fees.adjustments.show | `AdjustmentController` | api, school, module:fees, permission:fees.adjust_propose,fees.adjust_approve,fees.adjust |
@@ -258,6 +279,18 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | POST | `/api/v1/promotions/apply` | promotions.apply | `PromotionController` | api, school, module:reports, permission:year.promote, idempotent |
 | POST | `/api/v1/promotions/carry-forward` | promotions.carry-forward | `PromotionController` | api, school, module:reports, permission:year.promote, step-up:fees_carry_forward, idempotent |
 | POST | `/api/v1/promotions/preview` | promotions.preview | `PromotionController` | api, school, module:reports, permission:year.promote |
+| POST | `/api/v1/ptm/bookings` | ptm.bookings.store | `PtmController` | api, school, module:ptm, permission:ptm.book, idempotent |
+| POST | `/api/v1/ptm/bookings/{id}/attendance` | ptm.bookings.attendance | `PtmController` | api, school, module:ptm, permission:ptm.slots |
+| POST | `/api/v1/ptm/bookings/{id}/cancel` | ptm.bookings.cancel | `PtmController` | api, school, module:ptm, permission:ptm.book, idempotent |
+| POST | `/api/v1/ptm/bookings/{id}/move` | ptm.bookings.move | `PtmController` | api, school, module:ptm, permission:ptm.book, idempotent |
+| GET | `/api/v1/ptm/classes` | ptm.classes | `PtmController` | api, school, module:ptm, permission:ptm.manage |
+| GET | `/api/v1/ptm/meetings` | ptm.meetings.index | `PtmController` | api, school, module:ptm, permission:ptm.manage,ptm.slots,ptm.book,ptm.summary |
+| POST | `/api/v1/ptm/meetings` | ptm.meetings.store | `PtmController` | api, school, module:ptm, permission:ptm.manage, idempotent |
+| DELETE | `/api/v1/ptm/meetings/{id}` | ptm.meetings.destroy | `PtmController` | api, school, module:ptm, permission:ptm.manage |
+| GET | `/api/v1/ptm/meetings/{id}` | ptm.meetings.show | `PtmController` | api, school, module:ptm, permission:ptm.manage,ptm.slots,ptm.book,ptm.summary |
+| POST | `/api/v1/ptm/meetings/{id}/slots` | ptm.slots.store | `PtmController` | api, school, module:ptm, permission:ptm.slots, idempotent |
+| GET | `/api/v1/ptm/meetings/{id}/summary` | ptm.meetings.summary | `PtmController` | api, school, module:ptm, permission:ptm.summary |
+| DELETE | `/api/v1/ptm/slots/{id}` | ptm.slots.destroy | `PtmController` | api, school, module:ptm, permission:ptm.slots |
 | GET | `/api/v1/public/tenants/{code}/config` | public.tenants.config | `PublicConfigController` | api, throttle:public |
 | GET | `/api/v1/public/tenants/{code}/logo` | public.tenants.logo | `SchoolLogoController` | api, throttle:public |
 | GET | `/api/v1/public/verify/{school}/{code}` | public.verify | `VerificationController` | api, throttle:verify |
@@ -319,6 +352,19 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | GET | `/api/v1/teaching-assignments` | teaching-assignments.index | `StructureController` | api, school, permission:academic.view |
 | POST | `/api/v1/teaching-assignments` | teaching-assignments.store | `StructureController` | api, school, permission:academic.manage |
 | DELETE | `/api/v1/teaching-assignments/{id}` | teaching-assignments.destroy | `StructureController` | api, school, permission:academic.manage |
+| GET | `/api/v1/timetable/cover` | timetable.cover | `CoverController` | api, school, module:timetable, permission:timetable.arrange |
+| GET | `/api/v1/timetable/cover/suggestions` | timetable.cover.suggestions | `CoverController` | api, school, module:timetable, permission:timetable.arrange |
+| GET | `/api/v1/timetable/me` | timetable.me | `TimetableController` | api, school, module:timetable, permission:timetable.view |
+| GET | `/api/v1/timetable/reports/arrangements` | timetable.reports.arrangements | `CoverController` | api, school, module:timetable, permission:timetable.reports |
+| GET | `/api/v1/timetable/sections` | timetable.sections | `TimetableController` | api, school, module:timetable, permission:timetable.view,timetable.manage,timetable.publish,timetable.arrange |
+| GET | `/api/v1/timetable/sections/{id}/week` | timetable.sections.week | `TimetableController` | api, school, module:timetable, permission:timetable.view,timetable.manage,timetable.publish,timetable.arrange |
+| GET | `/api/v1/timetable/settings` | timetable.settings | `TimetableController` | api, school, module:timetable, permission:timetable.view,timetable.manage,timetable.publish,timetable.arrange |
+| GET | `/api/v1/timetables` | timetables.index | `TimetableController` | api, school, module:timetable, permission:timetable.manage,timetable.publish |
+| POST | `/api/v1/timetables` | timetables.store | `TimetableController` | api, school, module:timetable, permission:timetable.manage, idempotent |
+| DELETE | `/api/v1/timetables/{id}` | timetables.destroy | `TimetableController` | api, school, module:timetable, permission:timetable.manage |
+| GET | `/api/v1/timetables/{id}` | timetables.show | `TimetableController` | api, school, module:timetable, permission:timetable.manage,timetable.publish |
+| PUT | `/api/v1/timetables/{id}` | timetables.update | `TimetableController` | api, school, module:timetable, permission:timetable.manage |
+| POST | `/api/v1/timetables/{id}/publish` | timetables.publish | `TimetableController` | api, school, module:timetable, permission:timetable.publish, idempotent |
 | GET | `/api/v1/users` | users.index | `UserController` | api, school, permission:users.view |
 | POST | `/api/v1/users` | users.store | `UserController` | api, school, permission:users.create |
 | POST | `/api/v1/users/{id}/deactivate` | users.deactivate | `UserController` | api, school, permission:users.deactivate |

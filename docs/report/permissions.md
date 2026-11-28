@@ -135,6 +135,31 @@ The full table is in [modules/assessment.md](modules/assessment.md), section 9.
 
 Rule fixed in code: a consent counts only when the parent gives it from their own account (decision 0017). Existing schools: `php artisan identity:sync-roles --with-new-permissions`.
 
+## Scheduling abilities (v1.5)
+
+Each needs its module switched on (`module:timetable`, `events`, `ptm`, `exam_schedule`). See [decision 0018](decisions/0018-scheduling-modules.md).
+
+| Ability | Chief | Principal | Vice Principal | Clerk | Class T. | Subject T. | Staff | Parent | Student |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `timetable.view` | School | School | Wing, Own | School | Class, Subj, Own | Subj, Own | — | Child | Own |
+| `timetable.manage` (drafts) | School | School | Wing | School | — | — | — | — | — |
+| `timetable.publish` | School | School | Wing | — | — | — | — | — | — |
+| `timetable.arrange` (substitutes) | School | School | Wing | School | — | — | — | — | — |
+| `timetable.reports` | School | School | Wing | School | Own | Own | — | — | — |
+| `events.view` | School | School | School | School | Own | Own | Own | Own | Own |
+| `events.manage` | School | School | — | School | — | — | — | — | — |
+| `events.approve` (closes the school) | School | School | — | — | — | — | — | — | — |
+| `ptm.manage` | School | School | — | School | — | — | — | — | — |
+| `ptm.slots` | — | — | Own | — | Own | Own | — | — | — |
+| `ptm.book` | — | — | — | — | — | — | — | Child | — |
+| `ptm.summary` | School | School | Wing | — | — | — | — | — | — |
+| `datesheet.manage` | School | School | — | School | — | — | — | — | — |
+| `datesheet.view` | School | School | Wing | School | Class | Subj | — | Child | Own |
+| `invigilation.assign` | School | School | — | School | — | — | — | — | — |
+| `invigilation.view` | School | School | Own | School | Own | Own | — | — | — |
+
+Rules in code: a slot's teacher must hold that teaching assignment; nobody on approved leave gets a substitute period or a duty; in period mode a subject teacher marks only their timetabled or covered periods; a parent books only for their own child with that child's teacher. Existing schools get these with `php artisan identity:sync-roles --with-new-permissions`.
+
 ## Default roles as coded
 
 Levels: Chief 90, Principal 80, Vice Principal 70, Clerk 60, Class Teacher 50, Subject Teacher 40, Staff 30, Parent 20, Student 10. Duties have no level. MFA is required from level 60.
@@ -161,7 +186,7 @@ The Chief can edit any role except Chief (within the rules above) and add custom
 
 | Rule | Where |
 | --- | --- |
-| School config view and edit by section | [`SchoolConfigPolicy`](../../backend/app/Modules/Tenancy/Policies/SchoolConfigPolicy.php): `config.edit` any path; `config.edit_policies` only `policies.attendance|leave|marks|fees` and `academic` |
+| School config view and edit by section | [`SchoolConfigPolicy`](../../backend/app/Modules/Tenancy/Policies/SchoolConfigPolicy.php): `config.edit` any path; `config.edit_policies` only `policies.attendance|leave|marks|fees|timetable|ptm|exam_schedule` and `academic` |
 | Staff accounts | [`UserPolicy`](../../backend/app/Modules/Identity/Policies/UserPolicy.php), [`UserAdmin`](../../backend/app/Modules/Identity/Domain/UserAdmin.php), [`Authority`](../../backend/app/Modules/Identity/Domain/Authority.php) |
 | Roles and the matrix | [`RolePolicy`](../../backend/app/Modules/Identity/Policies/RolePolicy.php), [`RoleAdmin`](../../backend/app/Modules/Identity/Domain/RoleAdmin.php) |
 | Support grants | [`SupportGrantPolicy`](../../backend/app/Modules/Identity/Policies/SupportGrantPolicy.php), [`SupportAccess`](../../backend/app/Modules/Identity/Domain/SupportAccess.php) |

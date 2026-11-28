@@ -95,3 +95,47 @@ What to try:
 - As **Suresh Patel**: **Privacy**: read the notice, change a consent, send a request.
 - As **Ramesh Kumar** (Clerk): a student's **IDs** tab: PEN is open only for Aarav (his parent said yes); Riya's waits for the parent.
 - As **Vikram Malviya** (Chief): **Privacy office → Retention**: make a dry run (nothing is deleted), and **Incidents**.
+
+## Scheduling (v1.5)
+
+`DemoSchedulingSeeder` (run by `DemoSchoolSeeder`). The four scheduling modules (`timetable`, `events`, `ptm`, `exam_schedule`) are in the demo licence and switched on.
+
+**A demo school made before scheduling** needs, in this order:
+
+1. The licence amended to include the modules: Platform console → the school → **Change plan, seats or modules**, tick the four modules.
+2. As Vikram Malviya (Chief): **School settings → Modules**, switch them on, Save.
+3. `docker compose exec api php artisan identity:sync-roles SUNRISE-BPL --with-new-permissions`
+4. `docker compose exec api php artisan db:seed --class=DemoSchedulingSeeder`
+
+### Timetable and substitution
+
+- 7-B's and 8-A's weeks are drafted by **Ramesh Kumar** and published by **Dr. Meera Iyer** from the day you seed, with no clashes. Maths (Anjali Verma) is period 1 in 7-B and period 2 in 8-A; Science (Rakesh Sharma) is the other way round, in the Science Lab.
+- **See 7-B's week:** any office account, **Timetable → 7-B → View week**; Anjali Verma also sees it (her class) and **My timetable**; Suresh Patel and Aarav see it under **Timetable**.
+- **A clash is refused:** as Ramesh, **Timetable → 8-B → New draft**, put *Science · Rakesh Sharma* in Monday period 1, **Save draft**: "Rakesh Sharma already teaches 8-A (period 1)". Put *Science Lab* as the room of a period where 8-A is in the lab and it is refused too.
+- **Substitution:** as Dr. Meera Iyer, **Approvals → Anjali Verma's casual leave → Approve**. The request lists her periods; **Arrange cover** opens the cover screen. **Choose substitute** lists the teachers free in that period (Rakesh is not offered for 7-B period 1 on days he teaches 8-A then; nobody on leave is offered). **Assign** one: they get a notification, the period shows in their **My timetable** and in 7-B's week as "Covered by …", and in **Timetable → Arrangement report**.
+- **Bell schedule:** as Dr. Meera Iyer, **Timetable → Bell schedule** (days, times, load limits; a wing can get its own bells).
+
+### School calendar and events
+
+Ramesh Kumar added three events, counted from the day you seed:
+
+- **Class 7 science exhibition** (in 10 days, 10:00–13:00, Main hall), for **Class 7** only. Suresh Patel and Aarav (7-B), Anjali Verma and the other Class 7 teachers see it under **School calendar**; Priya Nair (she teaches only 3-A) does not. **Add to my calendar** downloads an `.ics` file: open it on a phone (or email it to yourself) and it goes into the phone's calendar at the right time.
+- **Staff meeting** (in 3 days), for class and subject teachers only.
+- **Annual sports day** (in 20 days) closes the school, so it **waits for Dr. Meera Iyer** in **Approvals → Events**. Once she approves it, it is on everyone's calendar and the holiday calendar, and the registers are closed that day.
+- Christmas (holiday) and the half-yearly exam dates (for 7-B) appear on the same calendar.
+
+### Parent-teacher meetings
+
+- **Term 2 parent-teacher meeting** for Class 7, a week after you seed (Monday if that falls on a Sunday), 09:00–12:00, created by Dr. Meera Iyer. **Rakesh Sharma** has published 10-minute slots from 09:00 to 10:00, and **Suresh Patel** booked 09:10 for Aarav.
+- A second 7-B parent, **Rajesh Mehta** (Kabir Mehta's father), signs in as `parent2@sunrise.test` with the demo password.
+- **Anjali publishes her slots:** as Anjali Verma, **Parent-teacher meetings → Term 2 … → My time slots**: from 09:00 to 10:30, 10 minutes, **Publish slots**.
+- **Two parents can't take the same slot:** as Suresh Patel, book 09:00 with Anjali for Aarav. As Rajesh Mehta, 09:00 is no longer offered for Anjali; if both press at the same moment, the second gets "Someone has just booked this slot". Rakesh's 09:10 is also not offered to him.
+- **A booking shows for both:** Suresh sees "Your time: 09:00–09:10" under Anjali; Anjali sees Aarav Patel · 7-B, booked by Suresh Patel. Suresh can **Change time** or **Cancel booking** until 24 hours before.
+- Reminders go out 24 hours before (`php artisan ptm:remind`, run hourly by the scheduler). On the day, Anjali marks **Came** or **Did not come**; Dr. Meera Iyer opens **Summary**.
+
+### Exam date sheet and invigilation
+
+- The **Half-yearly exam** (21–30 September, Class 7) has its date sheet, published: Mathematics on 21 September and Science on 23 September, 09:00–12:00, 7-B in Room 7B. **Pooja Saxena** invigilates Mathematics. Suresh Patel and Aarav see it under **Date sheets**.
+- **A clash is refused:** as Ramesh Kumar, **Date sheets → Half-yearly exam → Class 7 → Edit dates and rooms**, move Science to 21 September at 10:00, **Save date sheet**: "7-B would sit Science and Mathematics at the same time".
+- **No duty for a teacher on leave:** Sunita Rao had approved sick leave on 23 September. On Science, **Invigilator** lists the free teachers, fewest duties first, and Sunita is not among them; the server refuses her even if asked directly ("Sunita Rao is on leave that day"). Nobody gets more than 2 duties in a day, or two rooms at the same time.
+- Teachers see their own duties under **Date sheets → My invigilation duties**.

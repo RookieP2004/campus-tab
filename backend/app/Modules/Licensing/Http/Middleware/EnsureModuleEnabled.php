@@ -2,10 +2,9 @@
 
 namespace App\Modules\Licensing\Http\Middleware;
 
+use App\Modules\Licensing\Domain\Modules;
 use App\Modules\Licensing\Models\Licence;
-use App\Modules\Tenancy\Domain\SchoolConfigService;
 use App\Support\Http\ApiException;
-use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use LogicException;
@@ -18,10 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureModuleEnabled
 {
-    public function __construct(
-        private readonly TenantContext $context,
-        private readonly SchoolConfigService $configs,
-    ) {}
+    public function __construct(private readonly Modules $modules) {}
 
     public function handle(Request $request, Closure $next, string $module): Response
     {
@@ -29,11 +25,9 @@ class EnsureModuleEnabled
             throw new LogicException("Unknown module [{$module}] in module middleware.");
         }
 
-        $licence = $request->attributes->get('licence') ?? Licence::currentFor($this->context->require());
-        $licensed = $licence instanceof Licence && in_array($module, $licence->licensedModules(), true);
-        $switchedOn = (bool) ($this->configs->current()->body['modules'][$module] ?? false);
+        $licence = $request->attributes->get('licence');
 
-        if (! $licensed || ! $switchedOn) {
+        if (! $this->modules->enabled($module, $licence instanceof Licence ? $licence : null)) {
             throw new ApiException('module_disabled', 'This part of Campus TAB is not switched on for your school.', 403, ['module' => $module]);
         }
 

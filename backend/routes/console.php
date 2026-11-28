@@ -12,6 +12,7 @@ Schedule::job(new CollectSchoolStats)->everyFifteenMinutes()->name('platform:col
 
 // Leave: reminders after 24 h and escalation after 48 h (both from each school's config).
 Schedule::command('leave:remind')->hourly()->name('leave:remind')->withoutOverlapping();
+Schedule::command('ptm:remind')->hourly()->name('ptm:remind')->withoutOverlapping();
 
 // Fees: raise instalments as they come due (also covers the year-start run),
 // and match yesterday's gateway settlements against our online payments.

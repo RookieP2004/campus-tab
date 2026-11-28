@@ -55,6 +55,11 @@ Parts marked "Written by `php artisan report:generate`" are produced from the co
 | My dashboard and search | `/`: [`features/dashboard/`](../../frontend/src/features/dashboard/) | `GET /me/dashboard`, `GET /me/search` | [`Dashboard/Domain/Cards/`](../../backend/app/Modules/Dashboard/Domain/Cards/) | none (reads) |
 | Student register, late entry, upload | not built yet | `GET/PUT /attendance/sections/{id}/days/{date}` | [`Attendance/Domain/AttendanceRegister.php`](../../backend/app/Modules/Attendance/Domain/AttendanceRegister.php) | `attendance_days` |
 | Staff check-in, QR, manual entry | not built yet | `POST /attendance/staff/check-in`, `POST /attendance/staff/{id}/manual` | [`Attendance/Domain/StaffAttendanceService.php`](../../backend/app/Modules/Attendance/Domain/StaffAttendanceService.php) | `staff_attendance` |
+| Timetable, drafts, publishing | `/timetable`: [`features/timetable/`](../../frontend/src/features/timetable/) | `GET /timetable/sections`, `PUT /timetables/{id}`, `POST /timetables/{id}/publish` | [`Timetable/Domain/Timetables.php`](../../backend/app/Modules/Timetable/Domain/Timetables.php) | `timetables` |
+| Substitutes for staff on leave | `/timetable/cover` | `GET /timetable/cover`, `POST /arrangements` | [`Timetable/Domain/Cover.php`](../../backend/app/Modules/Timetable/Domain/Cover.php) | `arrangements` |
+| School calendar, events, .ics | `/events`: [`features/events/`](../../frontend/src/features/events/) | `GET /events`, `GET /events/calendar.ics` | [`Events/Domain/`](../../backend/app/Modules/Events/Domain/) | `school_events` |
+| Parent-teacher meetings | `/ptm`: [`features/ptm/`](../../frontend/src/features/ptm/) | `POST /ptm/bookings` | [`Ptm/Domain/Ptm.php`](../../backend/app/Modules/Ptm/Domain/Ptm.php) | `ptm_meetings`, `ptm_slots`, `ptm_bookings` |
+| Exam date sheet, invigilation | `/exams`: [`features/exams/`](../../frontend/src/features/exams/) | `PUT /exams/{id}/datesheet`, `POST /exams/duties` | [`ExamSchedule/Domain/`](../../backend/app/Modules/ExamSchedule/Domain/) | `exam_slots`, `invigilation_duties` |
 | Holiday calendar | not built yet | `GET/POST /calendar`, `POST /calendar/{id}/approve` | [`Attendance/Http/Controllers/CalendarController.php`](../../backend/app/Modules/Attendance/Http/Controllers/CalendarController.php) | `calendar_events` |
 
 Each phase adds its rows here.
@@ -76,6 +81,8 @@ The thirteen business modules from the blueprint each have a page in [modules/](
 | Communication | [`backend/app/Modules/Communication/`](../../backend/app/Modules/Communication/) | 13 | [modules/communication.md](modules/communication.md) |
 | Customisation | [`backend/app/Modules/Customisation/`](../../backend/app/Modules/Customisation/) | 6 | [modules/customisation.md](modules/customisation.md) |
 | Dashboard | [`backend/app/Modules/Dashboard/`](../../backend/app/Modules/Dashboard/) | 2 | [modules/dashboard.md](modules/dashboard.md) |
+| Events | [`backend/app/Modules/Events/`](../../backend/app/Modules/Events/) | 10 | [modules/events.md](modules/events.md) |
+| ExamSchedule | [`backend/app/Modules/ExamSchedule/`](../../backend/app/Modules/ExamSchedule/) | 9 | [modules/exam-schedule.md](modules/exam-schedule.md) |
 | Fees | [`backend/app/Modules/Fees/`](../../backend/app/Modules/Fees/) | 41 | [modules/fees.md](modules/fees.md) |
 | Identity | [`backend/app/Modules/Identity/`](../../backend/app/Modules/Identity/) | 33 | [modules/identity-and-access.md](modules/identity-and-access.md) |
 | Leave | [`backend/app/Modules/Leave/`](../../backend/app/Modules/Leave/) | 27 | [modules/leave.md](modules/leave.md) |
@@ -83,8 +90,10 @@ The thirteen business modules from the blueprint each have a page in [modules/](
 | People | [`backend/app/Modules/People/`](../../backend/app/Modules/People/) | 23 | [modules/people.md](modules/people.md) |
 | Platform | [`backend/app/Modules/Platform/`](../../backend/app/Modules/Platform/) | 26 | [modules/platform.md](modules/platform.md) |
 | Privacy | [`backend/app/Modules/Privacy/`](../../backend/app/Modules/Privacy/) | 16 | [modules/privacy.md](modules/privacy.md) |
+| Ptm | [`backend/app/Modules/Ptm/`](../../backend/app/Modules/Ptm/) | 12 | [modules/ptm.md](modules/ptm.md) |
 | Reports | [`backend/app/Modules/Reports/`](../../backend/app/Modules/Reports/) | 23 | [modules/reports.md](modules/reports.md) |
 | System | [`backend/app/Modules/System/`](../../backend/app/Modules/System/) | 1 | [modules/system.md](modules/system.md) |
 | Tenancy | [`backend/app/Modules/Tenancy/`](../../backend/app/Modules/Tenancy/) | 7 | [modules/tenancy.md](modules/tenancy.md) |
+| Timetable | [`backend/app/Modules/Timetable/`](../../backend/app/Modules/Timetable/) | 15 | [modules/timetable.md](modules/timetable.md) |
 
 <!-- generated:modules:end -->

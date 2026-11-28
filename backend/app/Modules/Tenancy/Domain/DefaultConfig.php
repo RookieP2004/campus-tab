@@ -52,7 +52,24 @@ class DefaultConfig
                 'marks' => ['auto_publish_class_tests' => true, 'class_teacher_can_enter' => false],
                 // chief_alert_paise: a waiver, rebate or scholarship above this (paise) alerts the Chief.
                 'fees' => ['gateway' => 'none', 'waiver_by' => 'principal', 'receipt_prefix' => null, 'chief_alert_paise' => 500000],
+                // Scheduling: Monday to Saturday, eight 40-minute periods with breaks
+                // after the 3rd (15 min) and 5th (30 min); a wing may get its own bells.
+                'timetable' => ['days' => [1, 2, 3, 4, 5, 6], 'bells' => ['default' => DefaultConfig::bells()], 'max_periods_per_day' => 6, 'max_periods_per_week' => 30],
+                'ptm' => ['change_cutoff_hours' => 24, 'remind_before_hours' => 24],
+                'exam_schedule' => ['max_duties_per_day' => 2],
             ],
         ];
+    }
+
+    /**
+     * The starter bell schedule: periods 1-8 from 08:00.
+     *
+     * @return list<array{period: int, starts: string, ends: string}>
+     */
+    public static function bells(): array
+    {
+        $times = [['08:00', '08:40'], ['08:40', '09:20'], ['09:20', '10:00'], ['10:15', '10:55'], ['10:55', '11:35'], ['12:05', '12:45'], ['12:45', '13:25'], ['13:25', '14:05']];
+
+        return array_map(fn (array $t, int $i) => ['period' => $i + 1, 'starts' => $t[0], 'ends' => $t[1]], $times, array_keys($times));
     }
 }

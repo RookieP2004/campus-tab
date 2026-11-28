@@ -74,10 +74,21 @@ return [
         'privacy.request' => 'A data request has an update at :school. Open Campus TAB to see it.',
         'privacy.retention' => 'A data retention report is ready at :school. Open Campus TAB to review it.',
         'export.large' => 'A large data export was made at :school. Open Campus TAB to see who and when.',
+        // Scheduling (v1.5): only that something changed, never who, which class or when.
+        'timetable.published' => 'A timetable at :school has changed. Open Campus TAB to see it.',
+        'timetable.arrangement' => 'You have a new arrangement period at :school. Open Campus TAB to see it.',
+        'timetable.arrangement_removed' => 'An arrangement period at :school was called off. Open Campus TAB to see it.',
+        'events.new' => 'There is a new event on the :school calendar. Open Campus TAB to see it.',
+        'events.waiting' => 'A calendar event is waiting for your approval at :school. Open Campus TAB to see it.',
+        'ptm.open' => 'Parent-teacher meeting slots are open at :school. Open Campus TAB to book.',
+        'ptm.booking' => 'A parent-teacher meeting booking has an update at :school. Open Campus TAB to see it.',
+        'ptm.reminder' => 'Reminder: you have a parent-teacher meeting at :school soon. Open Campus TAB to see it.',
+        'exams.datesheet' => 'An exam date sheet was published at :school. Open Campus TAB to see it.',
+        'exams.duty' => 'You have an invigilation duty update at :school. Open Campus TAB to see it.',
         'default' => 'There is something new for you from :school. Open Campus TAB to see it.',
     ],
 
     // Types a person can mute in their preferences.
-    'types' => ['notice', 'attendance.absent', 'leave.updated', 'leave.waiting', 'results.published', 'marks.correction', 'report_card.published', 'report_card.new_version', 'fees.payment_received', 'fees.waiver_alert', 'fees.reconciliation'],
+    'types' => ['notice', 'attendance.absent', 'leave.updated', 'leave.waiting', 'results.published', 'marks.correction', 'report_card.published', 'report_card.new_version', 'fees.payment_received', 'fees.waiver_alert', 'fees.reconciliation', 'timetable.published', 'timetable.arrangement', 'timetable.arrangement_removed', 'events.new', 'events.waiting', 'ptm.open', 'ptm.booking', 'ptm.reminder', 'exams.datesheet', 'exams.duty'],
 
 ];

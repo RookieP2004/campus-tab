@@ -2,6 +2,131 @@
 
 Every session adds an entry at the top: date, phase, what changed, why, files touched, report pages updated and how to test it.
 
+## 2026-11-28 · v1.5 · Scheduling: second round of code-review fixes
+
+**What changed:** ten fixes from a second `/code-review high` pass, each with a regression test.
+
+1. **Bell periods keep their numbers.** The bell screen saves each bell's own period number (removing period 3 no longer turns period 4 into a new period 3, shifting every lesson). The server refuses a change that takes away a period a timetable of this year still uses (`422 bell_in_use`), through a new config-validator hook (`tenancy.config_validators`, registered by the timetable module: `Timetable\Domain\BellsInUse`).
+2. **Any wing name can have its own bells** (1–40 characters, as sections allow), not only lowercase names.
+3. **A restored school-closing event goes back to the Principal** (pending, no holiday), because deleting it removed its holiday; approving it again closes the school.
+4. **Concurrent check-then-write rules are serialised** with a lock document per school and key (`Timetable\Domain\ScheduleLock`, collection `schedule_locks`): "timetable" while saving or publishing timetables, "teacher:<id>" while giving a substitute period or an invigilation duty. Two sections published at once can no longer both put a teacher in the same period.
+5. **A new draft starts from the latest published version,** also one that starts later, so publishing it never undoes an upcoming change.
+6. **Teachers see the weeks of the sections they teach:** `timetable.view:subject` for class and subject teachers (existing schools: `php artisan identity:sync-roles --with-new-permissions`).
+7. **Removing a PTM slot and booking it are serialised** on the meeting, and booking re-reads the slot (`409 ptm_slot_gone`), so no live booking is left on a removed slot.
+8. **The clash check ignores other sections' versions that start after this section's own next version**, when the draft is no longer in force.
+9. **"An event waits for approval" reaches everyone who holds `events.approve`,** in any role, not only Principal and Chief.
+10. **One live draft per section in the database:** `timetables.draft_key` with a unique index; a deleted draft lets go of it, and restoring one while another draft exists answers `409 timetable_draft_exists`.
+
+**Why:** Findings of the second `/code-review high` pass.
+
+**Files:** `backend/app/Modules/Timetable/{Domain/{Timetables,Cover,BellsInUse,ScheduleLock}.php,Models/Timetable.php,TimetableServiceProvider.php}`, `Events/{Domain/Events.php,Models/SchoolEvent.php}`, `Ptm/Domain/Ptm.php`, `ExamSchedule/Domain/Invigilation.php`, `Tenancy/{Domain/SchoolConfigService.php,Schemas/school-config.schema.json}`, `config/permissions.php`, `database/migrations/2026_12_04_000002_add_scheduling_locks_and_draft_index.php`, tests in `tests/Feature/{Timetable,Events,Ptm}/`; `frontend/src/features/timetable/{SettingsPage.tsx,timetable.test.tsx}`, `locales/{en,hi}/common.json`.
+
+**Report pages updated:** `modules/timetable.md`, `modules/events.md`, `modules/ptm.md`, `modules/exam-schedule.md`, `permissions.md`, `decisions/0018-scheduling-modules.md`, `data-dictionary.md` (generated).
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/Timetable tests/Feature/Events tests/Feature/Ptm tests/Feature/ExamSchedule`; `docker compose exec web npx -w @campus-tab/frontend vitest run src/features/timetable`.
+
+**Checks run:** full back end in one go: 596 passed, 6,447 assertions, 1 skipped (the real-ClamAV test); Pint and PHPStan level 6 clean. Front end: Vitest 90 passed; typecheck clean; lint 0 errors (the 3 earlier warnings); production build passes. The demo school's roles were synced (`identity:sync-roles SUNRISE-BPL --with-new-permissions`) and the new migration run.
+
+## 2026-11-28 · v1.5 · Scheduling: fixes from the code review
+
+**What changed:** ten fixes from a review of this session's scheduling work, each with a regression test.
+
+1. **Timetables belong to their academic year.** A version is in force only on dates of its own year (`Timetables::yearIdFor`), so last year's timetables no longer show in a teacher's week, make them look busy, enter the cover list or count towards load.
+2. **Load limits are checked on every date another section's later version starts** (not only on the draft's start date), until this section's own next version takes over.
+3. **Cover falls back to teaching assignments** for sections with no timetable in force that day, so a teacher's lessons never vanish from the needs-cover list when the module is on but timetables are not published yet.
+4. **Freed substitutes are told after the commit.** `Cover::releaseForLeave` only switches arrangements off inside the cancellation's transaction; `LeaveEffects::announceReleased` tells the substitutes once `LeaveWorkflow::cancel` has committed (no message on a rollback, none twice on a retry).
+5. **A closing event is decided on a fresh copy inside the transaction,** so two approvals at once cannot write two holidays.
+6. **A published date sheet stays published** for its class: a paper added later shows as "not scheduled yet" instead of hiding the sheet, papers added to it are published with it, and families are told (generic text) when a published sheet changes.
+7. **A substitute can use the Excel template and upload** of the period they cover (the date and period now reach the register check there too).
+8. **Publishing PTM slots is serialised per meeting** (each publish writes the meeting first, then rechecks overlaps inside the transaction), and each parent is added to `told_parent_ids` by one conditional update, so nobody is told twice.
+9. **With the timetable module off, nothing from it counts** in a teacher's day (no false "teaching" for invigilation).
+10. **The bell schedule refuses** a period that ends before it starts and a period number used twice in a wing (`SchoolConfigService`), which the clash checks rely on.
+
+**Why:** Findings of the `/code-review high` pass on this session's changes.
+
+**Files:** `backend/app/Modules/Timetable/Domain/{Timetables,TeacherSchedule,Cover}.php`, `Leave/Domain/{LeaveEffects,LeaveWorkflow}.php`, `Events/Domain/Events.php`, `ExamSchedule/Domain/DateSheets.php`, `ExamSchedule/Http/Controllers/ExamScheduleController.php`, `Ptm/Domain/Ptm.php`, `Attendance/Http/Controllers/AttendanceController.php`, `Tenancy/Domain/SchoolConfigService.php`, `database/seeders/DemoSchedulingSeeder.php`; tests in `tests/Feature/{Timetable,Events,Ptm,ExamSchedule}/`.
+
+**Report pages updated:** `modules/timetable.md`, `modules/events.md`, `modules/ptm.md`, `modules/exam-schedule.md`, `decisions/0018-scheduling-modules.md`.
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/Timetable tests/Feature/Events tests/Feature/Ptm tests/Feature/ExamSchedule` (37 passed, 11 of them new). Full back end in one go: 587 passed, 6,381 assertions, 1 skipped (the real-ClamAV test); Pint and PHPStan level 6 clean. No front-end code changed in these fixes.
+
+## 2026-11-28 · v1.5 · Scheduling, part 4: exam date sheet and invigilation
+
+**What changed:**
+
+- New licensable module **`exam_schedule`**. See [modules/exam-schedule.md](modules/exam-schedule.md) and [decision 0018](decisions/0018-scheduling-modules.md), which covers all four scheduling modules.
+- From the Phase 6 exams: a date sheet per class with date, time and room per paper; a section with two papers at once and a room booked twice are refused; publishing a class's sheet shows it to its families (generic notice).
+- Invigilation: the Clerk gives teachers exam rooms; nobody on leave, nobody teaching (timetable in force), covering or invigilating at that time, at most `policies.exam_schedule.max_duties_per_day` (default 2) a day; suggestions put the fewest duties first and the screen shows each teacher's count; teachers see their duties at `/exams/duties`.
+- Shared report pages updated for all four modules: `permissions.md`, `configuration.md`, `links-and-events.md`; the generated module, route and collection tables.
+
+**Why:** Owner's session 6, part 4.
+
+**Files:** `backend/app/Modules/ExamSchedule/**`, `Timetable/Domain/TeacherSchedule.php`, `bootstrap/providers.php`, `database/seeders/DemoSchedulingSeeder.php`, `tests/Feature/ExamSchedule/ExamScheduleTest.php`; `packages/api/{openapi.json,src/schema.ts}` (regenerated for all four modules); `frontend/src/features/exams/**`, `features/shell/AppShell.tsx` (menu icons no longer shrink beside a long label), `features/shell/navItems.ts`, `app/routes.tsx`, `locales/{en,hi}/common.json`.
+
+**Report pages updated:** `modules/exam-schedule.md` (new), `decisions/0018-scheduling-modules.md` (new), `permissions.md`, `configuration.md`, `links-and-events.md`, `README.md`, `api.md`, `data-dictionary.md`, `how-to/demo-school.md`.
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/ExamSchedule` (5 passed); `docker compose exec web npx -w @campus-tab/frontend vitest run src/features/exams` (1 passed).
+
+**Checks run for the whole session (28 November 2026):**
+- Full back end in one go (`composer test`): 577 passed, 6,313 assertions; 1 skipped (the real-ClamAV test, `CLAMAV_TEST_HOST` not set). Pint and PHPStan level 6 clean.
+- Front end: Vitest 89 passed (22 files); typecheck clean; lint 0 errors (the 3 earlier warnings); production build passes (the earlier large-chunk notice).
+- In Chrome, every new screen as the Principal, Anjali Verma and Suresh Patel, at 360 px and 1280 px, light and dark: axe-core (WCAG 2.1 A and AA) found no violations and no page scrolls sideways. One thing fixed from looking: the Parent-teacher meetings menu icon was squeezed by its long label.
+
+## 2026-11-28 · v1.5 · Scheduling, part 3: parent-teacher meetings
+
+**What changed:**
+
+- New licensable module **`ptm`**. See [modules/ptm.md](modules/ptm.md).
+- The Principal or the Clerk creates a meeting (date, hours, classes); teachers publish their own slots; parents book one slot per teacher per meeting for each child.
+- Two bookings can never take the same slot: a transaction plus two unique partial indexes over live bookings (`tenant_id, slot_id` and `tenant_id, meeting_id, teacher_id, student_id`).
+- Change or cancel until `policies.ptm.change_cutoff_hours` (default 24) before the slot; hourly `ptm:remind` (parents once per booking, teachers once per meeting); the teacher marks who came; a summary per teacher and per section for the Principal (Vice Principal: their wing).
+- Generic notifications only; recycle-bin type `ptm_meeting`.
+
+**Why:** Owner's session 6, part 3.
+
+**Files:** `backend/app/Modules/Ptm/**`, `routes/console.php`, `config/audit.php`, `bootstrap/providers.php`, `database/seeders/DemoSchedulingSeeder.php`, `tests/Feature/Ptm/PtmTest.php`; `frontend/src/features/ptm/**`, `features/shell/navItems.ts`, `app/routes.tsx`, `test/setup.ts`, `locales/{en,hi}/common.json`.
+
+**Report pages updated:** `modules/ptm.md` (new), `how-to/demo-school.md`.
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/Ptm` (5 passed); `docker compose exec web npx -w @campus-tab/frontend vitest run src/features/ptm` (2 passed).
+
+## 2026-11-28 · v1.5 · Scheduling, part 2: school calendar and events
+
+**What changed:**
+
+- New licensable module **`events`**. See [modules/events.md](modules/events.md).
+- One school calendar at `/events`: approved holidays, exam dates (to the sections sitting them) and events with an audience (school, wing, class, section, role), decided on the server.
+- The Clerk adds events; one that closes the school (whole school only) waits for the Principal in `/approvals`, and approving it writes an approved holiday so the registers close.
+- `.ics` downloads for one event and for a month; generic notifications only.
+- New recycle-bin type `school_event`; new approvals kind `events`.
+
+**Why:** Owner's session 6, part 2 (blueprint v1.5 "Calendar, events, PTM").
+
+**Files:** `backend/app/Modules/Events/**`, `config/{approvals,audit}.php`, `bootstrap/providers.php`, `database/seeders/DemoSchedulingSeeder.php`, `tests/Feature/Events/EventsTest.php`; `frontend/src/features/events/**`, `features/approvals/ApprovalsPage.tsx`, `features/leave/api.ts` (approval kinds), `features/shell/navItems.ts`, `app/routes.tsx`, `locales/{en,hi}/common.json`.
+
+**Report pages updated:** `modules/events.md` (new), `how-to/demo-school.md`.
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/Events` (6 passed); `docker compose exec web npx -w @campus-tab/frontend vitest run src/features/events` (2 passed). In the demo school: as Suresh Patel, **School calendar** shows the Class 7 science exhibition (Aarav is in 7-B); as Priya Nair (3-A) it does not.
+
+## 2026-11-28 · v1.5 · Scheduling, part 1: timetable and substitution
+
+**What changed:**
+
+- New licensable module **`timetable`**: in the licence list, the console and School settings; `/me` now returns `modules` and `licensed_modules`, and the menu item hides while the module is off. `Licensing\Domain\Modules` is the one place that says whether a module may be used. See [modules/timetable.md](modules/timetable.md).
+- Bell schedule by wing and teacher load limits in `policies.timetable` (Principal-editable), edited at `/timetable/settings`.
+- Section timetables: drafts (Clerk, Principal, wing Vice Principal), publishing with an effective-from date (Principal, wing Vice Principal), versions kept, drafts to the recycle bin.
+- Clashes refused on save and publish: a teacher or a room in two places at once (compared by bell times, across wings), and the daily and weekly load limits.
+- Period-mode attendance follows the timetable in force: a subject teacher marks only their own periods, or the one they cover.
+- Substitution: approved leave lists the teacher's periods; `/timetable/cover` suggests free teachers (not on leave, same subject first, then the fewest arrangements this month); assigning tells the substitute (generic text), shows in their timetable and the section's week, and counts in the arrangement report. Cancelling the leave frees the substitutes.
+
+**Why:** Owner's session 6, part 1 (blueprint v1.5 "Timetable and substitution").
+
+**Files:** `backend/app/Modules/Timetable/**`, `backend/app/Modules/Licensing/Domain/Modules.php`, `Licensing/Http/Middleware/EnsureModuleEnabled.php`, `Identity/Http/Controllers/MeController.php`, `Leave/Domain/LeaveEffects.php`, `Attendance/Domain/AttendanceRegister.php`, `Attendance/Policies/AttendancePolicy.php`, `Attendance/Http/Controllers/AttendanceController.php`, `Tenancy/Domain/{DefaultConfig,ConfigSections}.php`, `Tenancy/Schemas/school-config.schema.json`, `config/{licensing,permissions,identity,communication,audit}.php`, `bootstrap/providers.php`, `database/migrations/2026_12_04_000001_create_scheduling_collections.php`, `database/seeders/{DemoSchedulingSeeder,DemoSchoolSeeder}.php`, `tests/Feature/Timetable/TimetableTest.php`; `frontend/src/features/timetable/**`, `features/leave/{api.ts,LeaveRequestView.tsx}`, `features/shell/navItems.ts`, `features/auth/api.ts`, `app/routes.tsx`, `locales/{en,hi}/common.json`.
+
+**Report pages updated:** `modules/timetable.md` (new), `how-to/demo-school.md`.
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/Timetable tests/Feature/Attendance tests/Feature/Leave` (84 passed) and `docker compose exec web npx -w @campus-tab/frontend vitest run src/features/timetable` (3 passed). In the demo school: Timetable → 7-B → View week; approve Anjali Verma's leave in Approvals, then **Arrange cover**.
+
 ## 2026-11-28 · Phase 9 · Final fixes: 12-character passwords, load test before the pilot, steadier Vitest
 
 **What changed:**

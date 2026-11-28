@@ -47,7 +47,11 @@ export interface CoverRow {
   section_id: string;
   section: string;
   subject: string | null;
-  kind: 'register' | 'lesson';
+  kind: 'register' | 'lesson' | 'period';
+  /** With the timetable module on: the period and its bell times. */
+  period?: number | null;
+  starts?: string | null;
+  ends?: string | null;
   teacher?: string;
 }
 
@@ -133,7 +137,7 @@ export interface Delegation {
 }
 
 export interface ApprovalItem {
-  kind: 'leave' | 'marks' | 'fees' | 'staff';
+  kind: 'leave' | 'marks' | 'fees' | 'staff' | 'events';
   id: string;
   title: string;
   detail: string | null;

@@ -216,6 +216,7 @@ class DemoSchoolSeeder extends Seeder
         (new DemoReportsSeeder)->setContainer(app())->run();
         (new DemoFeesSeeder)->setContainer(app())->run();
         (new DemoPrivacySeeder)->setContainer(app())->run();
+        (new DemoSchedulingSeeder)->setContainer(app())->run();
     }
 
     /**

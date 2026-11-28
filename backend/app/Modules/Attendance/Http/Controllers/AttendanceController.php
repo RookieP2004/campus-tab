@@ -51,7 +51,8 @@ class AttendanceController
     public function show(Request $request, string $id, string $date): JsonResponse
     {
         $section = $this->section($id);
-        Gate::authorize('viewRegister', [AttendanceDay::class, $section]);
+        // A substitute may open the one period they cover (period mode with a timetable).
+        Gate::authorize('viewRegister', [AttendanceDay::class, $section, $this->date($date), (int) $request->query('period', 0)]);
 
         return response()->json(['data' => $this->register->day($this->user($request), $section, $this->date($date), (int) $request->query('period', 0))]);
     }
@@ -59,7 +60,7 @@ class AttendanceController
     public function update(Request $request, string $id, string $date): JsonResponse
     {
         $section = $this->section($id);
-        Gate::authorize('viewRegister', [AttendanceDay::class, $section]);
+        Gate::authorize('viewRegister', [AttendanceDay::class, $section, $this->date($date), (int) $request->input('period', 0)]);
 
         $input = $request->validate([
             'period' => ['sometimes', 'integer', 'min:0', 'max:12'],
@@ -78,8 +79,9 @@ class AttendanceController
     public function template(Request $request, string $id): BinaryFileResponse
     {
         $section = $this->section($id);
-        Gate::authorize('viewRegister', [AttendanceDay::class, $section]);
         $date = $this->date((string) $request->query('date', $this->settings->today()));
+        // A substitute may fetch the template of the period they cover.
+        Gate::authorize('viewRegister', [AttendanceDay::class, $section, $date, (int) $request->query('period', 0)]);
 
         $rows = array_map(fn (array $s) => [$s['roll_no'], $s['admission_no'], $s['name'], 'P'], $this->register->roll($section));
         $path = tempnam(sys_get_temp_dir(), 'ctab-att-').'.xlsx';
@@ -93,8 +95,8 @@ class AttendanceController
     public function import(Request $request, string $id, string $date): JsonResponse
     {
         $section = $this->section($id);
-        Gate::authorize('viewRegister', [AttendanceDay::class, $section]);
         $date = $this->date($date);
+        Gate::authorize('viewRegister', [AttendanceDay::class, $section, $date, (int) $request->input('period', 0)]);
 
         $input = $request->validate([
             'file' => ['required', 'file', 'max:2048', 'mimes:xlsx,csv,txt'],
@@ -132,7 +134,8 @@ class AttendanceController
         }
 
         $errors = count(array_filter($report, fn ($r) => $r['status'] === 'error'));
-        $rules = $this->register->rules($this->user($request), $section, $date, $this->register->find($section, $date, (int) ($input['period'] ?? 0)), false);
+        $period = (int) ($input['period'] ?? 0);
+        $rules = $this->register->rules($this->user($request), $section, $date, $this->register->find($section, $date, $period), false, $period);
         $result = [
             'rows' => $report,
             'ok' => count($report) - $errors,

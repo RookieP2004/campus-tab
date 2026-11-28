@@ -5,7 +5,10 @@ import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Dialog, Field, Input, Textarea } from '@/components/ui/form';
+import { Link } from 'react-router';
 import { errorText } from '@/features/auth/errors';
+import { holds } from '@/features/auth/permissions';
+import { useCurrentUser } from '@/features/auth/RequireSession';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { asDate, leave, type LeaveDetail, type LeaveMove, leaveStatusChip, type TimelineStep } from './api';
 import { useLeaveDates } from './dates';
@@ -70,6 +73,7 @@ type Pending = { move: LeaveMove; needsText: boolean; title: string; label: stri
 export function LeaveRequestView({ request, onChanged }: { request: LeaveDetail; onChanged?: (r: LeaveDetail) => void }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
+  const me = useCurrentUser();
   const dates = useLeaveDates();
   const [pending, setPending] = useState<Pending>(null);
   const [text, setText] = useState('');
@@ -255,13 +259,26 @@ export function LeaveRequestView({ request, onChanged }: { request: LeaveDetail;
                   <tr key={`${row.date}-${row.section_id}-${row.subject ?? 'register'}-${i}`} className="border-t border-border">
                     <td className="px-3 py-2 whitespace-nowrap">{formatDate(asDate(row.date), i18n.language)}</td>
                     <td className="px-3 py-2">{row.section}</td>
-                    <td className="px-3 py-2">{row.kind === 'register' ? t('leave.cover.register') : row.subject}</td>
+                    <td className="px-3 py-2">
+                      {row.kind === 'register' ? t('leave.cover.register') : row.kind === 'period' ? t('leave.cover.period', { n: row.period, starts: row.starts, ends: row.ends, subject: row.subject }) : row.subject}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-muted">{t('leave.cover.hint')}</p>
+          {request.cover_needed.some((r) => r.kind === 'period') ? (
+            <>
+              <p className="text-xs text-muted">{t('leave.cover.periodHint')}</p>
+              {request.status === 'approved' && holds(me, 'timetable.arrange') ? (
+                <Button asChild variant="outline" className="self-start">
+                  <Link to={`/timetable/cover?leave=${request.id}`}>{t('leave.cover.arrange')}</Link>
+                </Button>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-xs text-muted">{t('leave.cover.hint')}</p>
+          )}
         </section>
       ) : null}
 

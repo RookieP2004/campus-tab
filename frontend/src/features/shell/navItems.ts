@@ -3,6 +3,9 @@ import {
   FileText,
   Bell,
   Building2,
+  CalendarClock,
+  CalendarHeart,
+  CalendarRange,
   CalendarDays,
   ClipboardList,
   Clock,
@@ -14,6 +17,7 @@ import {
   Megaphone,
   Plane,
   GraduationCap,
+  Handshake,
   Trophy,
   MonitorSmartphone,
   Settings2,
@@ -39,6 +43,8 @@ export interface NavItemDefinition {
   label: string;
   icon: LucideIcon;
   permission?: string[];
+  /** A licensable module: the item shows only while it is switched on. */
+  module?: string;
   end?: boolean;
 }
 
@@ -49,6 +55,10 @@ export const navItems: NavItemDefinition[] = [
   { to: '/attendance/me', label: 'nav.myAttendance', icon: Clock, permission: ['staff_attendance.mark'] },
   { to: '/attendance/staff', label: 'nav.staffAttendance', icon: IdCard, permission: ['staff_attendance.manage', 'staff_attendance.enter', 'staff_attendance.view:school'] },
   { to: '/calendar', label: 'nav.calendar', icon: CalendarDays, permission: ['calendar.view'] },
+  { to: '/events', label: 'nav.events', icon: CalendarHeart, permission: ['events.view', 'events.manage', 'events.approve'], module: 'events' },
+  { to: '/exams', label: 'nav.exams', icon: CalendarRange, permission: ['datesheet.view', 'datesheet.manage', 'invigilation.assign', 'invigilation.view'], module: 'exam_schedule' },
+  { to: '/ptm', label: 'nav.ptm', icon: Handshake, permission: ['ptm.manage', 'ptm.slots', 'ptm.book', 'ptm.summary'], module: 'ptm' },
+  { to: '/timetable', label: 'nav.timetable', icon: CalendarClock, permission: ['timetable.view', 'timetable.manage', 'timetable.publish', 'timetable.arrange'], module: 'timetable' },
   {
     to: '/tests',
     label: 'nav.tests',
@@ -65,7 +75,7 @@ export const navItems: NavItemDefinition[] = [
     icon: ClipboardCheck,
     permission: [
       'leave.verify', 'leave.decide', 'leave.decide_principal', 'leave.fast_track', 'student_leave.approve', 'marks.correction_approve',
-      'fees.adjust_approve', 'fees.adjust', 'fees.receipt_cancel_approve', 'fees.receipt_cancel_propose', 'fees.receipt_cancel', 'fees.closing_confirm',
+      'fees.adjust_approve', 'fees.adjust', 'fees.receipt_cancel_approve', 'fees.receipt_cancel_propose', 'fees.receipt_cancel', 'fees.closing_confirm', 'events.approve',
     ],
   },
   { to: '/notices', label: 'nav.notices', icon: Megaphone, permission: ['notices.view'] },
@@ -84,8 +94,12 @@ export const accountItems: NavItemDefinition[] = [
   { to: '/privacy', label: 'nav.privacy', icon: ShieldCheck, end: true },
 ];
 
-export function visibleNavItems(me: Pick<Me, 'permissions'>): NavItemDefinition[] {
-  return navItems.filter((item) => !item.permission || me.permissions.some((p) => item.permission?.some((needed) => p === needed || p.startsWith(`${needed}:`))));
+export function visibleNavItems(me: Pick<Me, 'permissions'> & Partial<Pick<Me, 'modules'>>): NavItemDefinition[] {
+  return navItems.filter(
+    (item) =>
+      (!item.module || !me.modules || me.modules.includes(item.module)) &&
+      (!item.permission || me.permissions.some((p) => item.permission?.some((needed) => p === needed || p.startsWith(`${needed}:`)))),
+  );
 }
 
 /**
