@@ -18,6 +18,7 @@ use App\Modules\People\Models\Enrolment;
 use App\Modules\People\Models\Guardian;
 use App\Modules\People\Models\Student;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Timetable\Domain\PeriodOwners;
 use App\Support\Http\ApiException;
 use Carbon\CarbonImmutable;
 
@@ -57,8 +58,8 @@ class AttendanceRegister
      */
     public function day(User $user, Section $section, string $date, int $period): array
     {
-        $this->assertMayView($user, $section);
         $period = $this->checkPeriod($period);
+        $this->assertMayView($user, $section, $date, $period);
         $existing = $this->find($section, $date, $period);
         $holiday = CalendarEvent::holidayOn($date);
         $students = $this->roll($section);
@@ -83,7 +84,9 @@ class AttendanceRegister
             ],
             'source' => $existing?->source,
             'day_id' => $existing === null ? null : (string) $existing->getKey(),
-            'rules' => $this->rules($user, $section, $date, $existing, $holiday !== null),
+            'rules' => $this->rules($user, $section, $date, $existing, $holiday !== null, $period),
+            // Period mode with a published timetable: the lesson, its teacher and any substitute.
+            'lesson' => $period > 0 ? app(PeriodOwners::class)->lesson($section, $date, $period) : null,
             'students' => array_map(fn (array $s) => array_merge($s, [
                 'status' => $holiday !== null ? 'H' : ($marks[$s['id']] ?? (in_array($s['id'], $onLeave, true) ? 'LV' : 'P')),
             ]), $students),
@@ -97,7 +100,7 @@ class AttendanceRegister
     {
         $period = $this->checkPeriod($period);
         $existing = $this->find($section, $date, $period);
-        $rules = $this->rules($user, $section, $date, $existing, CalendarEvent::holidayOn($date) !== null);
+        $rules = $this->rules($user, $section, $date, $existing, CalendarEvent::holidayOn($date) !== null, $period);
 
         if (! $rules['can_save']) {
             throw new ApiException($rules['refusal'] ?? 'attendance_forbidden', $rules['refusal_message'] ?? 'You cannot mark this register.', $rules['refusal'] === 'future_date' || $rules['refusal'] === 'holiday' ? 422 : 403);
@@ -168,14 +171,14 @@ class AttendanceRegister
      *
      * @return array{can_save: bool, needs_reason: bool, reason_kind: string|null, office_only: bool, window_closes_at: string, late_entry_until: string, refusal: string|null, refusal_message: string|null}
      */
-    public function rules(User $user, Section $section, string $date, ?AttendanceDay $existing, bool $holiday): array
+    public function rules(User $user, Section $section, string $date, ?AttendanceDay $existing, bool $holiday, int $period = 0): array
     {
         $settings = $this->settings->all();
         $today = $this->settings->today();
         $closes = $this->settings->windowClosesAt($date);
         $lateUntil = CarbonImmutable::parse($date, $this->settings->timezone())->addDays($settings['late_entry_days'])->toDateString();
         $subject = $this->subject($section);
-        $marker = $this->mayMark($user, $subject, $settings['student_mode']);
+        $marker = $this->mayMark($user, $subject, $settings['student_mode'], $section, $date, $period);
         $office = $this->access->allows($user, 'attendance.edit_after_window', $subject);
 
         $result = fn (bool $can, bool $reason, ?string $kind, bool $officeOnly, ?string $refusal = null, ?string $message = null) => [
@@ -221,27 +224,41 @@ class AttendanceRegister
             : $result(false, true, 'late_entry', true, 'late_entry_past_limit', "Days more than {$settings['late_entry_days']} days old can be entered only by the Clerk or the Principal, with a reason.");
     }
 
-    /** Daily mode needs class, wing or school scope; period mode also lets subject teachers mark. */
-    private function mayMark(User $user, AccessSubject $subject, string $mode): bool
+    /**
+     * Daily mode needs class, wing or school scope. Period mode also lets
+     * subject teachers mark; once the section has a published timetable,
+     * a subject teacher marks only the periods it gives them, or the ones
+     * they were arranged to cover for a teacher on leave.
+     */
+    private function mayMark(User $user, AccessSubject $subject, string $mode, Section $section, string $date, int $period): bool
     {
-        if (! $this->access->allows($user, 'attendance.mark', $subject)) {
-            return false;
-        }
-
-        if ($mode === 'period') {
-            return true;
-        }
-
+        $allowed = $this->access->allows($user, 'attendance.mark', $subject);
         $scopes = $this->access->scopesFor($user, 'attendance.mark');
-
-        return in_array('school', $scopes, true)
+        $wide = $allowed && (in_array('school', $scopes, true)
             || (in_array('wing', $scopes, true) && app(WingScope::class)->covers($user, $subject))
-            || (in_array('class', $scopes, true) && app(ClassScope::class)->covers($user, $subject));
+            || (in_array('class', $scopes, true) && app(ClassScope::class)->covers($user, $subject)));
+
+        if ($mode !== 'period') {
+            return $wide;
+        }
+
+        $owners = $period > 0 ? app(PeriodOwners::class)->staffIds($section, $date, $period) : null;
+        if ($owners === null) {
+            return $allowed;
+        }
+
+        return $wide || ($this->access->holds($user, 'attendance.mark') && in_array(PeriodOwners::staffIdOf($user), $owners, true));
     }
 
-    public function assertMayView(User $user, Section $section): void
+    public function assertMayView(User $user, Section $section, ?string $date = null, int $period = 0): void
     {
-        if (! $this->access->allows($user, 'attendance.view', $this->subject($section)) && ! $this->access->allows($user, 'attendance.mark', $this->subject($section))) {
+        if ($this->access->allows($user, 'attendance.view', $this->subject($section)) || $this->access->allows($user, 'attendance.mark', $this->subject($section))) {
+            return;
+        }
+
+        // A substitute opens the register of the period they cover.
+        $owners = $date !== null && $period > 0 && $this->settings->all()['student_mode'] === 'period' ? app(PeriodOwners::class)->staffIds($section, $date, $period) : null;
+        if ($owners === null || ! $this->access->holds($user, 'attendance.mark') || ! in_array(PeriodOwners::staffIdOf($user), $owners, true)) {
             throw new ApiException('not_found', 'The record was not found.', 404);
         }
     }

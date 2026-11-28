@@ -164,6 +164,10 @@ return [
             'assessment' => ['assessment', 'exams', 'tests', 'marks', 'results', 'remarks'],
             'fees' => ['fees'],
             'communication' => ['notices'],
+            'timetable' => ['timetable'],
+            'events' => ['events'],
+            'ptm' => ['ptm'],
+            'exam_schedule' => ['datesheet', 'invigilation'],
         ],
         // Never available to support, whatever the grant says.
         'never' => ['support.*', 'records.purge', 'roles.edit', 'users.edit_roles', 'export.*', 'marks.correction_approve'],

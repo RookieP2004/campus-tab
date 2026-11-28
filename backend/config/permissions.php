@@ -155,6 +155,32 @@ return [
         'privacy.erase' => ['school'],
         'privacy.retention' => ['school'],
         'privacy.incidents' => ['school'],
+
+        // Scheduling (v1.5). Timetable: drafts, publishing (the Principal, or a
+        // Vice Principal for their wing), arrangement periods for staff on leave
+        // and the arrangement report. "own" is a teacher's own timetable or a
+        // student's section; "child" a parent's children's sections.
+        'timetable.view' => ['school', 'wing', 'class', 'subject', 'own', 'child'],
+        'timetable.manage' => ['school', 'wing'],
+        'timetable.publish' => ['school', 'wing'],
+        'timetable.arrange' => ['school', 'wing'],
+        'timetable.reports' => ['school', 'wing', 'own'],
+        // The school calendar: "own" sees the events meant for you; the Clerk
+        // adds events; the Principal approves any that close the school.
+        'events.view' => ['school', 'own'],
+        'events.manage' => ['school'],
+        'events.approve' => ['school'],
+        // Parent-teacher meetings: create one, publish your own slots, book
+        // for your children, and the summary.
+        'ptm.manage' => ['school'],
+        'ptm.slots' => ['own'],
+        'ptm.book' => ['child'],
+        'ptm.summary' => ['school', 'wing'],
+        // The exam date sheet and invigilation duties.
+        'datesheet.manage' => ['school'],
+        'datesheet.view' => ['school', 'wing', 'class', 'subject', 'own', 'child'],
+        'invigilation.assign' => ['school'],
+        'invigilation.view' => ['school', 'own'],
     ],
 
     /*
@@ -167,7 +193,10 @@ return [
         'chief' => [
             'label' => 'Chief Admin',
             'level' => 90,
-            'permissions' => ['privacy.self:own', 'privacy.notices:school', 'privacy.requests:school', 'privacy.erase:school', 'privacy.retention:school', 'privacy.incidents:school',
+            'permissions' => ['timetable.view:school', 'timetable.manage:school', 'timetable.publish:school', 'timetable.arrange:school', 'timetable.reports:school',
+                'events.view:school', 'events.manage:school', 'events.approve:school', 'ptm.manage:school', 'ptm.summary:school',
+                'datesheet.manage:school', 'datesheet.view:school', 'invigilation.assign:school', 'invigilation.view:school',
+                'privacy.self:own', 'privacy.notices:school', 'privacy.requests:school', 'privacy.erase:school', 'privacy.retention:school', 'privacy.incidents:school',
                 'config.view:school', 'config.edit:school', 'config.edit_policies:school',
                 'roles.view:school', 'roles.edit:school',
                 'users.view:school', 'users.create:school', 'users.edit_roles:school', 'users.deactivate:school',
@@ -193,7 +222,10 @@ return [
         'principal' => [
             'label' => 'Principal',
             'level' => 80,
-            'permissions' => ['privacy.self:own', 'privacy.requests:school', 'privacy.incidents:school',
+            'permissions' => ['timetable.view:school', 'timetable.manage:school', 'timetable.publish:school', 'timetable.arrange:school', 'timetable.reports:school',
+                'events.view:school', 'events.manage:school', 'events.approve:school', 'ptm.manage:school', 'ptm.summary:school',
+                'datesheet.manage:school', 'datesheet.view:school', 'invigilation.assign:school', 'invigilation.view:school',
+                'privacy.self:own', 'privacy.requests:school', 'privacy.incidents:school',
                 'config.view:school', 'config.edit_policies:school', 'roles.view:school',
                 'users.view:school', 'users.create:school', 'users.edit_roles:school', 'users.deactivate:school',
                 'users.unlock:school', 'users.send_password_link:school', 'users.reset_mfa:school', 'records.restore:school',
@@ -217,7 +249,9 @@ return [
         'vice_principal' => [
             'label' => 'Vice Principal',
             'level' => 70,
-            'permissions' => ['privacy.self:own',
+            'permissions' => ['timetable.view:wing', 'timetable.view:own', 'timetable.manage:wing', 'timetable.publish:wing', 'timetable.arrange:wing', 'timetable.reports:wing',
+                'events.view:school', 'ptm.summary:wing', 'ptm.slots:own', 'datesheet.view:wing', 'invigilation.view:own',
+                'privacy.self:own',
                 'users.view:school', 'audit.view:own',
                 'students.view:wing', 'students.edit:wing', 'students.login_codes:wing', 'academic.view:school', 'staff.view:school',
                 'attendance.view:wing', 'attendance.mark:wing', 'attendance.edit_after_window:wing',
@@ -231,7 +265,10 @@ return [
         'clerk' => [
             'label' => 'Clerk',
             'level' => 60,
-            'permissions' => ['privacy.self:own',
+            'permissions' => ['timetable.view:school', 'timetable.manage:school', 'timetable.arrange:school', 'timetable.reports:school',
+                'events.view:school', 'events.manage:school', 'ptm.manage:school',
+                'datesheet.manage:school', 'datesheet.view:school', 'invigilation.assign:school', 'invigilation.view:school',
+                'privacy.self:own',
                 'users.view:school', 'users.draft:school', 'audit.view:own', 'export.lists:school',
                 'students.view:school', 'students.edit:school', 'students.admit:school', 'guardians.manage:school',
                 'academic.view:school', 'staff.view:school', 'staff.draft:school', 'imports.students:school',
@@ -248,7 +285,9 @@ return [
         'class_teacher' => [
             'label' => 'Class Teacher',
             'level' => 50,
-            'permissions' => ['privacy.self:own',
+            'permissions' => ['timetable.view:class', 'timetable.view:subject', 'timetable.view:own', 'timetable.reports:own', 'events.view:own', 'ptm.slots:own',
+                'datesheet.view:class', 'invigilation.view:own',
+                'privacy.self:own',
                 'students.view:class', 'students.edit:class', 'students.login_codes:class', 'academic.view:school',
                 'attendance.view:class', 'attendance.mark:class', 'attendance.request_edit:class', 'staff_attendance.mark:own', 'calendar.view:school',
                 'leave.apply:own', 'leave.view:school', 'student_leave.approve:class',
@@ -260,7 +299,8 @@ return [
         'subject_teacher' => [
             'label' => 'Subject Teacher',
             'level' => 40,
-            'permissions' => ['privacy.self:own',
+            'permissions' => ['timetable.view:subject', 'timetable.view:own', 'timetable.reports:own', 'events.view:own', 'ptm.slots:own', 'datesheet.view:subject', 'invigilation.view:own',
+                'privacy.self:own',
                 'students.view:subject', 'academic.view:school',
                 'attendance.view:subject', 'attendance.mark:subject', 'attendance.request_edit:subject', 'staff_attendance.mark:own', 'calendar.view:school',
                 'leave.apply:own', 'leave.view:school', 'tests.create:subject', 'marks.enter:subject', 'marks.correction_request:subject',
@@ -270,12 +310,13 @@ return [
         'staff' => [
             'label' => 'Staff',
             'level' => 30,
-            'permissions' => ['privacy.self:own', 'staff_attendance.mark:own', 'leave.apply:own', 'leave.view:school', 'notices.view:own', 'calendar.view:school'],
+            'permissions' => ['privacy.self:own', 'staff_attendance.mark:own', 'leave.apply:own', 'leave.view:school', 'notices.view:own', 'calendar.view:school', 'events.view:own'],
         ],
         'parent' => [
             'label' => 'Parent / Guardian',
             'level' => 20,
-            'permissions' => ['privacy.self:child',
+            'permissions' => ['timetable.view:child', 'events.view:own', 'ptm.book:child', 'datesheet.view:child',
+                'privacy.self:child',
                 'students.view:child', 'students.request_edit:child', 'attendance.view:child', 'student_leave.apply:child',
                 'results.view:child', 'notices.view:own', 'export.own_data:child', 'calendar.view:school', 'fees.dues_view:child', 'fees.pay_online:child',
             ],
@@ -283,7 +324,8 @@ return [
         'student' => [
             'label' => 'Student',
             'level' => 10,
-            'permissions' => ['privacy.self:own', 'students.view:own', 'attendance.view:own', 'results.view:own', 'notices.view:own', 'export.own_data:own', 'calendar.view:school'],
+            'permissions' => ['timetable.view:own', 'events.view:own', 'datesheet.view:own',
+                'privacy.self:own', 'students.view:own', 'attendance.view:own', 'results.view:own', 'notices.view:own', 'export.own_data:own', 'calendar.view:school'],
         ],
         'fee_collector' => [
             'label' => 'Fee Collector',

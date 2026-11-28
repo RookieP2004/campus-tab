@@ -182,7 +182,7 @@ function SideItem({ item }: { item: NavItemDefinition }) {
           )
         }
       >
-        <item.icon aria-hidden="true" className="size-[18px]" />
+        <item.icon aria-hidden="true" className="size-[18px] shrink-0" />
         {t(item.label)}
       </NavLink>
     </li>

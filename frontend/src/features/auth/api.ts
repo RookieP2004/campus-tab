@@ -31,6 +31,9 @@ export interface Me {
   /** Scope facts from the school's records, so screens offer only what applies. */
   scope?: AccessScope;
   session: { idle_minutes: number; ends_at: string | null };
+  /** Licensable modules the licence includes and the Chief switched on (menus only; the server checks every request). */
+  modules?: string[];
+  licensed_modules?: string[];
 }
 
 export interface AccessScope {

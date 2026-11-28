@@ -147,6 +147,28 @@ class SchoolConfigService
         if ($errors !== []) {
             throw new ApiException('config_invalid', 'Some school settings are not valid.', 422, ['errors' => $errors]);
         }
+
+        // Modules that keep records which depend on the config check them too
+        // (e.g. the timetable: no period that a timetable uses may disappear).
+        foreach ((array) config('tenancy.config_validators', []) as $validator) {
+            app($validator)->validate($body);
+        }
+
+        // The timetable's clash checks need every bell to end after it starts,
+        // and each period number once per wing.
+        foreach ((array) ($body['policies']['timetable']['bells'] ?? []) as $wing => $bells) {
+            $seen = [];
+            foreach ((array) $bells as $i => $bell) {
+                $pointer = "/policies/timetable/bells/{$wing}/{$i}";
+                if ((string) ($bell['ends'] ?? '') <= (string) ($bell['starts'] ?? '')) {
+                    throw new ApiException('config_invalid', 'A period must end after it starts.', 422, ['errors' => [$pointer => ['A period must end after it starts.']]]);
+                }
+                if (isset($seen[(int) ($bell['period'] ?? 0)])) {
+                    throw new ApiException('config_invalid', 'Each period number can appear only once.', 422, ['errors' => [$pointer => ['Each period number can appear only once.']]]);
+                }
+                $seen[(int) ($bell['period'] ?? 0)] = true;
+            }
+        }
     }
 
     /**

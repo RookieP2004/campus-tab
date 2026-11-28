@@ -1,8 +1,11 @@
 <?php
 
+use App\Modules\Events\Models\SchoolEvent;
 use App\Modules\Identity\Models\User;
 use App\Modules\People\Models\Staff;
 use App\Modules\People\Models\Student;
+use App\Modules\Ptm\Models\PtmMeeting;
+use App\Modules\Timetable\Models\Timetable;
 
 return [
 
@@ -17,6 +20,9 @@ return [
         'user' => User::class,
         'student' => Student::class,
         'staff' => Staff::class,
+        'timetable' => Timetable::class,
+        'school_event' => SchoolEvent::class,
+        'ptm_meeting' => PtmMeeting::class,
     ],
 
 ];

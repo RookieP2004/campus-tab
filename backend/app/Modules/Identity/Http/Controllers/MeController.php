@@ -10,6 +10,7 @@ use App\Modules\Identity\Domain\SupportAgentUser;
 use App\Modules\Identity\Http\Middleware\TrackDeviceSession;
 use App\Modules\Identity\Models\DeviceSession;
 use App\Modules\Identity\Models\User;
+use App\Modules\Licensing\Domain\Modules;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Http\ApiException;
 use Illuminate\Http\JsonResponse;
@@ -56,6 +57,9 @@ class MeController
             'school' => ['code' => $tenant->code, 'name' => $tenant->name],
             // Scope facts from the school's records, so screens can offer only what applies.
             'scope' => $user->accessScope(),
+            // Licensable modules the licence includes and the Chief has switched on (for menus only).
+            'modules' => app(Modules::class)->enabledList(),
+            'licensed_modules' => app(Modules::class)->licensed(),
             // For the screens: warn a minute before an idle sign-out.
             'session' => [
                 'idle_minutes' => TrackDeviceSession::idleMinutes($user),

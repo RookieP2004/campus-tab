@@ -25,6 +25,9 @@ class ConfigSections
         'policies.leave',
         'policies.marks',
         'policies.fees',
+        'policies.timetable',
+        'policies.ptm',
+        'policies.exam_schedule',
         'academic',
     ];
 

@@ -23,6 +23,7 @@ import { rupees } from '@/features/fees/api';
 const detailPanels: Partial<Record<ApprovalItem['kind'], ComponentType<{ id: string }>>> = {
   marks: lazy(() => import('@/features/assessment/CorrectionPanel').then((m) => ({ default: m.CorrectionPanel }))),
   fees: lazy(() => import('@/features/fees/FeeApprovalPanel').then((m) => ({ default: m.FeeApprovalPanel }))),
+  events: lazy(() => import('@/features/events/EventApprovalPanel').then((m) => ({ default: m.EventApprovalPanel }))),
 };
 
 function LeaveDetailPanel({ id }: { id: string }) {
@@ -60,6 +61,10 @@ function ItemLine({ item }: { item: ApprovalItem }) {
     if (s.type === 'adjustment') return <>{t('approvals.feesAdjustment', { kind: t(`fees.kinds.${String(s.adjustment_kind)}`), amount, name: String(s.by ?? '') })}</>;
     if (s.type === 'cancellation') return <>{t('approvals.feesCancellation', { amount, name: String(s.by ?? '') })}</>;
     if (s.type === 'closing') return <>{t('approvals.feesClosing', { amount })}</>;
+  }
+
+  if (item.kind === 'events') {
+    return <>{[dates(String(s.from), String(s.to)), s.by ? t('events.addedBy', { name: String(s.by) }) : null].filter(Boolean).join(' · ')}</>;
   }
 
   return <>{item.detail ?? ''}</>;

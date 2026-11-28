@@ -52,6 +52,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/arrangements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["arrangements.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangements/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["arrangements.remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assessment-schemes": {
         parameters: {
             query?: never;
@@ -944,6 +976,246 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["custom-fields.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.index"];
+        put?: never;
+        post: operations["events.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.show"];
+        put?: never;
+        post?: never;
+        delete: operations["events.destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["events.update"];
+        trace?: never;
+    };
+    "/events/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events.approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{id}/ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.event-ics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["events.reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.ics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/events/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["events.options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/{id}/datesheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exams.datesheet.show"];
+        put: operations["exams.datesheet.save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/{id}/datesheet/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exams.datesheet.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/{id}/duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exams.duties.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/datesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exams.datesheets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/duties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exams.duties.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/duties/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exams.duties.remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/duties/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exams.duties.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/slots/{slot}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exams.slots.suggestions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3188,6 +3460,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ptm/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ptm.bookings.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/bookings/{id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ptm.bookings.attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ptm.bookings.cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/bookings/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ptm.bookings.move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ptm.classes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ptm.meetings.index"];
+        put?: never;
+        post: operations["ptm.meetings.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/meetings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ptm.meetings.show"];
+        put?: never;
+        post?: never;
+        delete: operations["ptm.meetings.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/meetings/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ptm.slots.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/meetings/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ptm.meetings.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ptm/slots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["ptm.slots.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/tenants/{code}/config": {
         parameters: {
             query?: never;
@@ -3958,6 +4390,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/timetable/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetable/cover/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.cover.suggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetable/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetable/reports/arrangements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.reports.arrangements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetable/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.sections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetable/sections/{id}/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.sections.week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetable/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetable.settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetables.index"];
+        put?: never;
+        post: operations["timetables.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["timetables.show"];
+        put: operations["timetables.update"];
+        post?: never;
+        delete: operations["timetables.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/timetables/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["timetables.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -4261,6 +4853,70 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "arrangements.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    "arrangements.remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            absent_teacher: string;
+                            active: boolean;
+                            assigned_by: string;
+                            date: string;
+                            ends: string;
+                            id: string;
+                            period: number;
+                            section: string;
+                            section_id: string;
+                            starts: string;
+                            subject: string;
+                            substitute: string;
+                            substitute_id: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "assessment-schemes.index": {
@@ -4921,6 +5577,8 @@ export interface operations {
                                 has_photo: boolean;
                                 reason: string;
                             } | null;
+                            /** @description Period mode with a published timetable: the lesson, its teacher and any substitute. */
+                            lesson: string | null;
                             marked: boolean;
                             marked_at: string | null;
                             marked_by: string | null;
@@ -5064,6 +5722,8 @@ export interface operations {
                                 has_photo: boolean;
                                 reason: string;
                             } | null;
+                            /** @description Period mode with a published timetable: the lesson, its teacher and any substitute. */
+                            lesson: string | null;
                             marked: boolean;
                             marked_at: string | null;
                             marked_by: string | null;
@@ -7274,6 +7934,767 @@ export interface operations {
                             type: string;
                             visible_to: string[];
                         };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "events.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can: {
+                            approve: boolean;
+                            manage: boolean;
+                        };
+                        data: ({
+                            audience: {
+                                /** @constant */
+                                type: "school";
+                                values: string[];
+                            };
+                            closes_school: boolean;
+                            date: string;
+                            description: null;
+                            end_date: string;
+                            ends: null;
+                            id: string;
+                            /** @enum {string} */
+                            kind: "holiday" | "event";
+                            place: null;
+                            starts: null;
+                            /** @constant */
+                            status: "published";
+                            title: string;
+                        } | {
+                            audience: {
+                                /** @constant */
+                                type: "section";
+                                values: string | string[];
+                            };
+                            closes_school: boolean;
+                            date: string;
+                            description: null;
+                            end_date: string;
+                            ends: null;
+                            id: string;
+                            /** @constant */
+                            kind: "exam";
+                            place: null;
+                            starts: null;
+                            /** @constant */
+                            status: "published";
+                            title: string;
+                        } | {
+                            audience: {
+                                type: string;
+                                values: string[];
+                            };
+                            closes_school: boolean;
+                            created_by: string;
+                            date: string;
+                            decided_by: string | null;
+                            decision_note: string | null;
+                            description: string | null;
+                            end_date: string;
+                            ends: string | null;
+                            id: string;
+                            /** @constant */
+                            kind: "event";
+                            place: string | null;
+                            starts: string | null;
+                            status: string;
+                            title: string;
+                        })[];
+                        from: string;
+                        to: string;
+                    };
+                };
+            };
+        };
+    };
+    "events.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            audience: {
+                                type: string;
+                                values: string[];
+                            };
+                            closes_school: boolean;
+                            created_by: string;
+                            date: string;
+                            decided_by: string | null;
+                            decision_note: string | null;
+                            description: string | null;
+                            end_date: string;
+                            ends: string | null;
+                            id: string;
+                            /** @constant */
+                            kind: "event";
+                            place: string | null;
+                            starts: string | null;
+                            status: string;
+                            title: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "events.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "events.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "events.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            audience: {
+                                type: string;
+                                values: string[];
+                            };
+                            closes_school: boolean;
+                            created_by: string;
+                            date: string;
+                            decided_by: string | null;
+                            decision_note: string | null;
+                            description: string | null;
+                            end_date: string;
+                            ends: string | null;
+                            id: string;
+                            /** @constant */
+                            kind: "event";
+                            place: string | null;
+                            starts: string | null;
+                            status: string;
+                            title: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "events.approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            audience: {
+                                type: string;
+                                values: string[];
+                            };
+                            closes_school: boolean;
+                            created_by: string;
+                            date: string;
+                            decided_by: string | null;
+                            decision_note: string | null;
+                            description: string | null;
+                            end_date: string;
+                            ends: string | null;
+                            id: string;
+                            /** @constant */
+                            kind: "event";
+                            place: string | null;
+                            starts: string | null;
+                            status: string;
+                            title: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "events.event-ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    "Content-Disposition"?: "attachment; filename=\"event.ics\"";
+                    "X-Content-Type-Options"?: "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar; charset=utf-8": string;
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "events.reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            audience: {
+                                type: string;
+                                values: string[];
+                            };
+                            closes_school: boolean;
+                            created_by: string;
+                            date: string;
+                            decided_by: string | null;
+                            decision_note: string | null;
+                            description: string | null;
+                            end_date: string;
+                            ends: string | null;
+                            id: string;
+                            /** @constant */
+                            kind: "event";
+                            place: string | null;
+                            starts: string | null;
+                            status: string;
+                            title: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "events.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    "Content-Disposition"?: "attachment; filename=\"school-calendar.ics\"";
+                    "X-Content-Type-Options"?: "nosniff";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar; charset=utf-8": string;
+                };
+            };
+        };
+    };
+    "events.options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            classes: {
+                                id: string;
+                                name: string;
+                            }[];
+                            roles: [
+                                "principal",
+                                "vice_principal",
+                                "clerk",
+                                "class_teacher",
+                                "subject_teacher",
+                                "staff",
+                                "parent",
+                                "student"
+                            ];
+                            sections: {
+                                id: string;
+                                label: string;
+                            }[];
+                            wings: unknown[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "exams.datesheet.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can: {
+                                assign: boolean;
+                                manage: boolean;
+                            };
+                            class: {
+                                id: string;
+                                name: string | null;
+                            };
+                            exam: {
+                                from: string;
+                                id: string;
+                                name: string;
+                                to: string;
+                            };
+                            published: boolean;
+                            rows: {
+                                date: string | null;
+                                ends: string | null;
+                                papers: string;
+                                starts: string | null;
+                                subject: string | null;
+                                subject_id: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "exams.datesheet.save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    rows: {
+                        /** Format: date */
+                        date: string;
+                        ends: string;
+                        rooms?: (string | null)[];
+                        starts: string;
+                        subject_id: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can: {
+                                assign: boolean;
+                                manage: boolean;
+                            };
+                            class: {
+                                id: string;
+                                name: string | null;
+                            };
+                            exam: {
+                                from: string;
+                                id: string;
+                                name: string;
+                                to: string;
+                            };
+                            published: boolean;
+                            rows: {
+                                date: string | null;
+                                ends: string | null;
+                                papers: string;
+                                starts: string | null;
+                                subject: string | null;
+                                subject_id: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "exams.datesheet.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can: {
+                                assign: boolean;
+                                manage: boolean;
+                            };
+                            class: {
+                                id: string;
+                                name: string | null;
+                            };
+                            exam: {
+                                from: string;
+                                id: string;
+                                name: string;
+                                to: string;
+                            };
+                            published: boolean;
+                            rows: {
+                                date: string | null;
+                                ends: string | null;
+                                papers: string;
+                                starts: string | null;
+                                subject: string | null;
+                                subject_id: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "exams.duties.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            counts: string;
+                            max_per_day: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "exams.datesheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can: {
+                            assign: boolean;
+                            manage: boolean;
+                        };
+                        data: {
+                            classes: {
+                                class_id: string;
+                                name: string | null;
+                                published: boolean;
+                            }[];
+                            from: string;
+                            id: string;
+                            name: string;
+                            to: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "exams.duties.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    exam_slot_id: string;
+                    teacher_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            date: string;
+                            ends: string;
+                            exam_slot_id: string;
+                            id: string;
+                            room: string | null;
+                            section: string;
+                            starts: string;
+                            subject: string;
+                            teacher: string;
+                            teacher_id: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "exams.duties.remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            date: string;
+                            ends: string;
+                            exam_slot_id: string;
+                            id: string;
+                            room: string | null;
+                            section: string;
+                            starts: string;
+                            subject: string;
+                            teacher: string;
+                            teacher_id: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "exams.duties.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            date: string;
+                            ends: string;
+                            exam_slot_id: string;
+                            id: string;
+                            room: string | null;
+                            section: string;
+                            starts: string;
+                            subject: string;
+                            teacher: string;
+                            teacher_id: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "exams.slots.suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slot: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            in_exam: number;
+                            name: string;
+                            staff_id: string;
+                            that_day: number;
+                        }[];
                     };
                 };
             };
@@ -11176,10 +12597,13 @@ export interface operations {
                             id: string;
                             language: string;
                             level: number;
+                            licensed_modules: string;
                             mfa: {
                                 enabled: boolean;
                                 required: boolean;
                             };
+                            /** @description Licensable modules the licence includes and the Chief has switched on (for menus only). */
+                            modules: string;
                             name: string;
                             /** @description For hiding what the user cannot do. The server checks every request anyway. */
                             permissions: string[];
@@ -11393,7 +12817,7 @@ export interface operations {
             content: {
                 "application/json": {
                     email?: boolean;
-                    muted?: ("notice" | "attendance.absent" | "leave.updated" | "leave.waiting" | "results.published" | "marks.correction" | "report_card.published" | "report_card.new_version" | "fees.payment_received" | "fees.waiver_alert" | "fees.reconciliation")[];
+                    muted?: ("notice" | "attendance.absent" | "leave.updated" | "leave.waiting" | "results.published" | "marks.correction" | "report_card.published" | "report_card.new_version" | "fees.payment_received" | "fees.waiver_alert" | "fees.reconciliation" | "timetable.published" | "timetable.arrangement" | "timetable.arrangement_removed" | "events.new" | "events.waiting" | "ptm.open" | "ptm.booking" | "ptm.reminder" | "exams.datesheet" | "exams.duty")[];
                     push?: boolean;
                 };
             };
@@ -13419,7 +14843,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
-                    modules?: ("attendance" | "leave" | "assessment" | "reports" | "fees" | "communication")[];
+                    modules?: ("attendance" | "leave" | "assessment" | "reports" | "fees" | "communication" | "timetable" | "events" | "ptm" | "exam_schedule")[];
                     /** @enum {string} */
                     plan?: "starter" | "standard" | "premium";
                     staff?: number;
@@ -13565,7 +14989,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    modules: ("attendance" | "leave" | "assessment" | "reports" | "fees" | "communication")[];
+                    modules: ("attendance" | "leave" | "assessment" | "reports" | "fees" | "communication" | "timetable" | "events" | "ptm" | "exam_schedule")[];
                     /** @enum {string} */
                     plan: "starter" | "standard" | "premium";
                     staff: number;
@@ -14613,6 +16037,414 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "ptm.bookings.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slot_id: string;
+                    student_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            attendance: string | null;
+                            date: string | null;
+                            ends: string | null;
+                            id: string;
+                            slot_id: string;
+                            starts: string | null;
+                            student: string;
+                            student_id: string;
+                            teacher_id: string;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "ptm.bookings.attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    attended: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            attendance: string | null;
+                            date: string | null;
+                            ends: string | null;
+                            id: string;
+                            slot_id: string;
+                            starts: string | null;
+                            student: string;
+                            student_id: string;
+                            teacher_id: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "ptm.bookings.cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            attendance: string | null;
+                            date: string | null;
+                            ends: string | null;
+                            id: string;
+                            slot_id: string;
+                            starts: string | null;
+                            student: string;
+                            student_id: string;
+                            teacher_id: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "ptm.bookings.move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slot_id: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            active: boolean;
+                            attendance: string | null;
+                            date: string | null;
+                            ends: string | null;
+                            id: string;
+                            slot_id: string;
+                            starts: string | null;
+                            student: string;
+                            student_id: string;
+                            teacher_id: string;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "ptm.classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "ptm.meetings.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        can: {
+                            manage: boolean;
+                        };
+                        data: unknown[][];
+                    };
+                };
+            };
+        };
+    };
+    "ptm.meetings.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    class_ids: string[];
+                    /** Format: date */
+                    date: string;
+                    ends: string;
+                    starts: string;
+                    title: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class_ids: string[];
+                            classes: string[];
+                            date: string;
+                            ends: string;
+                            id: string;
+                            starts: string;
+                            title: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "ptm.meetings.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "ptm.meetings.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "ptm.slots.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ends: string;
+                    minutes: number;
+                    starts: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "ptm.meetings.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            classes: {
+                                attended: number;
+                                booked: number;
+                                children: number;
+                                section: string;
+                            }[];
+                            meeting: {
+                                class_ids: string[];
+                                classes: string[];
+                                date: string;
+                                ends: string;
+                                id: string;
+                                starts: string;
+                                title: string;
+                            };
+                            teachers: {
+                                absent: number;
+                                attended: number;
+                                booked: number;
+                                slots: string;
+                                teacher: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "ptm.slots.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "public.tenants.config": {
@@ -17199,7 +19031,7 @@ export interface operations {
                     ends_at: string;
                     read_only?: boolean;
                     reason: string;
-                    scope: ("settings" | "users" | "audit" | "students" | "attendance" | "leave" | "assessment" | "fees" | "communication")[];
+                    scope: ("settings" | "users" | "audit" | "students" | "attendance" | "leave" | "assessment" | "fees" | "communication" | "timetable" | "events" | "ptm" | "exam_schedule")[];
                 };
             };
         };
@@ -17451,6 +19283,634 @@ export interface operations {
             };
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "timetable.cover": {
+        parameters: {
+            query?: {
+                from?: string | null;
+                leave_request_id?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown[][];
+                        from: string;
+                        to: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "timetable.cover.suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            name: string;
+                            over_daily_load: boolean;
+                            periods_that_day: number;
+                            same_subject: boolean;
+                            staff_id: string;
+                            this_month: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "timetable.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            days: {
+                                date: string;
+                                day: string;
+                                holiday: string | null;
+                                on_leave: boolean;
+                                periods: ({
+                                    ends: string;
+                                    /** @constant */
+                                    kind: "lesson";
+                                    period: number;
+                                    room: string | null;
+                                    section: string;
+                                    section_id: string;
+                                    starts: string;
+                                    subject: string;
+                                } | {
+                                    absent_teacher: string;
+                                    arrangement_id: string;
+                                    ends: string;
+                                    /** @constant */
+                                    kind: "arrangement";
+                                    period: string;
+                                    room: null;
+                                    section: string;
+                                    section_id: string;
+                                    starts: string;
+                                    subject: string;
+                                })[];
+                            }[];
+                            teacher: {
+                                id: string;
+                                name: string;
+                            };
+                            week_start: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "timetable.reports.arrangements": {
+        parameters: {
+            query?: {
+                month?: string | null;
+                staff_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            detail: {
+                                absent_teacher: string;
+                                date: string;
+                                ends: string;
+                                id: string;
+                                period: number;
+                                /** @enum {string} */
+                                role: "took" | "covered";
+                                section: string;
+                                starts: string;
+                                subject: string;
+                                substitute: string;
+                            }[];
+                            month: string;
+                            rows: unknown[];
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "timetable.sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can: {
+                                manage: boolean;
+                                publish: boolean;
+                            };
+                            draft: {
+                                effective_from: string;
+                                id: string;
+                                version: string;
+                            } | null;
+                            id: string;
+                            in_force: {
+                                effective_from: string;
+                                id: string;
+                                version: string;
+                            } | null;
+                            label: string;
+                            order: string | 0;
+                            upcoming: {
+                                effective_from: string | null;
+                                id: string;
+                                version: number;
+                            }[];
+                            wing: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    "timetable.sections.week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            days: {
+                                date: string;
+                                day: string;
+                                holiday: string | null;
+                                periods: {
+                                    ends: string;
+                                    period: string;
+                                    room: string | null;
+                                    starts: string;
+                                    subject: string | null;
+                                    substitute: string | null;
+                                    teacher: string | null;
+                                }[];
+                                version: number | null;
+                            }[];
+                            published: boolean;
+                            section: {
+                                id: string;
+                                label: string;
+                            };
+                            week_start: string;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "timetable.settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            bells: string;
+                            days: unknown[];
+                            max_periods_per_day: number;
+                            max_periods_per_week: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "timetables.index": {
+        parameters: {
+            query: {
+                section_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            created_by: string;
+                            effective_from: string | null;
+                            id: string;
+                            in_force: boolean;
+                            periods: number;
+                            published_at: string | null;
+                            published_by: string | null;
+                            status: string;
+                            version: number;
+                        }[];
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "timetables.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    effective_from?: string | null;
+                    section_id: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            bells: {
+                                ends: string;
+                                period: number;
+                                starts: string;
+                            }[];
+                            can: {
+                                edit: boolean;
+                                publish: boolean;
+                            };
+                            created_by: string;
+                            days: unknown[];
+                            effective_from: string | null;
+                            id: string;
+                            in_force: boolean;
+                            options: {
+                                subject: string | "";
+                                subject_id: string;
+                                teacher: string | "";
+                                teacher_id: string;
+                            }[];
+                            periods: number;
+                            published_at: string | null;
+                            published_by: string | null;
+                            revision: number;
+                            section: {
+                                id: string;
+                                label: string;
+                                wing: string | null;
+                            };
+                            slots: {
+                                day: number;
+                                period: number;
+                                room: string | null;
+                                subject_id: string;
+                                subject_name: string;
+                                teacher_id: string | null;
+                                teacher_name: string | null;
+                            }[];
+                            status: string;
+                            version: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "timetables.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            bells: {
+                                ends: string;
+                                period: number;
+                                starts: string;
+                            }[];
+                            can: {
+                                edit: boolean;
+                                publish: boolean;
+                            };
+                            created_by: string;
+                            days: unknown[];
+                            effective_from: string | null;
+                            id: string;
+                            in_force: boolean;
+                            options: {
+                                subject: string | "";
+                                subject_id: string;
+                                teacher: string | "";
+                                teacher_id: string;
+                            }[];
+                            periods: number;
+                            published_at: string | null;
+                            published_by: string | null;
+                            revision: number;
+                            section: {
+                                id: string;
+                                label: string;
+                                wing: string | null;
+                            };
+                            slots: {
+                                day: number;
+                                period: number;
+                                room: string | null;
+                                subject_id: string;
+                                subject_name: string;
+                                teacher_id: string | null;
+                                teacher_name: string | null;
+                            }[];
+                            status: string;
+                            version: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "timetables.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    effective_from?: string | null;
+                    slots: {
+                        day: number;
+                        period: number;
+                        room?: string | null;
+                        subject_id: string;
+                        teacher_id?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            bells: {
+                                ends: string;
+                                period: number;
+                                starts: string;
+                            }[];
+                            can: {
+                                edit: boolean;
+                                publish: boolean;
+                            };
+                            created_by: string;
+                            days: unknown[];
+                            effective_from: string | null;
+                            id: string;
+                            in_force: boolean;
+                            options: {
+                                subject: string | "";
+                                subject_id: string;
+                                teacher: string | "";
+                                teacher_id: string;
+                            }[];
+                            periods: number;
+                            published_at: string | null;
+                            published_by: string | null;
+                            revision: number;
+                            section: {
+                                id: string;
+                                label: string;
+                                wing: string | null;
+                            };
+                            slots: {
+                                day: number;
+                                period: number;
+                                room: string | null;
+                                subject_id: string;
+                                subject_name: string;
+                                teacher_id: string | null;
+                                teacher_name: string | null;
+                            }[];
+                            status: string;
+                            version: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "timetables.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            deleted: boolean;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "timetables.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    effective_from?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            bells: {
+                                ends: string;
+                                period: number;
+                                starts: string;
+                            }[];
+                            can: {
+                                edit: boolean;
+                                publish: boolean;
+                            };
+                            created_by: string;
+                            days: unknown[];
+                            effective_from: string | null;
+                            id: string;
+                            in_force: boolean;
+                            options: {
+                                subject: string | "";
+                                subject_id: string;
+                                teacher: string | "";
+                                teacher_id: string;
+                            }[];
+                            periods: number;
+                            published_at: string | null;
+                            published_by: string | null;
+                            revision: number;
+                            section: {
+                                id: string;
+                                label: string;
+                                wing: string | null;
+                            };
+                            slots: {
+                                day: number;
+                                period: number;
+                                room: string | null;
+                                subject_id: string;
+                                subject_name: string;
+                                teacher_id: string | null;
+                                teacher_name: string | null;
+                            }[];
+                            status: string;
+                            version: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "users.index": {

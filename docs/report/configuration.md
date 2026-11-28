@@ -77,7 +77,7 @@ Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `W
 | File | Key | What it changes |
 | --- | --- | --- |
 | `licensing.php` | `plans` | Plans a licence may name: `starter`, `standard`, `premium` |
-| `licensing.php` | `modules` | Modules a licence can switch on: attendance, leave, assessment, reports, fees, communication |
+| `licensing.php` | `modules` | Modules a licence can switch on: attendance, leave, assessment, reports, fees, communication, and (v1.5) timetable, events, ptm, exam_schedule |
 | `licensing.php` | `activation.*` | OTP minutes (10), tries (5), sends per 10 minutes (3) |
 | `tenancy.php` | `platform_collections` | Collections that are not school data (decision 0005) |
 | `identity.php` | `languages`, `default_language`, `themes`, `default_theme` | Every language the app ships (any user may pick any of them), English and Match device by default |
@@ -229,6 +229,13 @@ What the attendance keys do:
 | `policies.fees.waiver_by` | principal, chief (principal) | Chief, Principal |
 | `policies.fees.receipt_prefix` | text or null (null) | Chief, Principal |
 | `school.grievance` | `{name, role, email, phone, address}` or null | Chief (School settings); shown on the public profile and Privacy page |
+| `policies.timetable.days` | ISO weekdays 1–7 (1 to 6) | Chief, Principal |
+| `policies.timetable.bells` | `default` plus any wing: a list of `{period, starts, ends}` (8 periods from 08:00) | Chief, Principal |
+| `policies.timetable.max_periods_per_day` · `max_periods_per_week` | 1–12 (6) · 1–72 (30): timetables over them are refused | Chief, Principal |
+| `policies.ptm.change_cutoff_hours` | 0–168 (24): parents change or cancel until then | Chief, Principal |
+| `policies.ptm.remind_before_hours` | 1–168 (24) | Chief, Principal |
+| `policies.exam_schedule.max_duties_per_day` | 1–8 (2) | Chief, Principal |
+| `modules.timetable` · `events` · `ptm` · `exam_schedule` | true/false; can't be on unless licensed | Chief |
 | `policies.exports.chief_alert_rows` | integer (not set: `EXPORT_LARGE_ROWS`, 1,000) | Chief, Principal |
 
 Code settings added in Phase 9: [`config/privacy.php`](../../backend/config/privacy.php) (consent purposes, request due days, retention days per kind, breach hours), [`config/uploads.php`](../../backend/config/uploads.php), [`config/exports.php`](../../backend/config/exports.php), `config/communication.php` `push.*`, `config/cors.php` `app_origins`.

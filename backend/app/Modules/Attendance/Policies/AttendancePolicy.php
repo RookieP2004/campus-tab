@@ -9,6 +9,7 @@ use App\Modules\Attendance\Models\CalendarEvent;
 use App\Modules\Attendance\Models\StaffAttendance;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Models\User;
+use App\Support\Http\ApiException;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -23,13 +24,15 @@ class AttendancePolicy
         private readonly AttendanceRegister $register,
     ) {}
 
-    public function viewRegister(User $actor, Section $section): Response
+    public function viewRegister(User $actor, Section $section, ?string $date = null, int $period = 0): Response
     {
-        $subject = $this->register->subject($section);
+        try {
+            $this->register->assertMayView($actor, $section, $date, $period);
+        } catch (ApiException) {
+            return Response::denyAsNotFound('The record was not found.');
+        }
 
-        return $this->access->allows($actor, 'attendance.view', $subject) || $this->access->allows($actor, 'attendance.mark', $subject)
-            ? Response::allow()
-            : Response::denyAsNotFound('The record was not found.');
+        return Response::allow();
     }
 
     public function view(User $actor, AttendanceDay $day): Response

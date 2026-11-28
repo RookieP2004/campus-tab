@@ -466,6 +466,7 @@ class LeaveWorkflow
         });
 
         $this->tellApplicant($saved);
+        $this->effects->announceReleased($saved);
 
         return $saved;
     }

@@ -26,7 +26,9 @@ return [
 
     // Modules a licence can switch on. Core modules (tenancy, identity,
     // academic structure, people, customisation, audit) are always on.
-    'modules' => ['attendance', 'leave', 'assessment', 'reports', 'fees', 'communication'],
+    // Scheduling (v1.5): timetable and substitution, the school calendar and
+    // events, parent-teacher meetings, the exam date sheet and invigilation.
+    'modules' => ['attendance', 'leave', 'assessment', 'reports', 'fees', 'communication', 'timetable', 'events', 'ptm', 'exam_schedule'],
 
     'activation' => [
         'otp_ttl_minutes' => 10,

@@ -73,7 +73,11 @@
         "assessment": { "type": "boolean" },
         "reports": { "type": "boolean" },
         "fees": { "type": "boolean" },
-        "communication": { "type": "boolean" }
+        "communication": { "type": "boolean" },
+        "timetable": { "type": "boolean" },
+        "events": { "type": "boolean" },
+        "ptm": { "type": "boolean" },
+        "exam_schedule": { "type": "boolean" }
       }
     },
     "sign_in": {
@@ -157,6 +161,56 @@
             "waiver_by": { "enum": ["principal", "chief"] },
             "receipt_prefix": { "type": ["string", "null"], "maxLength": 30 },
             "chief_alert_paise": { "type": "integer", "minimum": 0, "maximum": 100000000000 }
+          }
+        },
+        "timetable": {
+          "description": "Scheduling: school days (ISO weekday numbers), the bell schedule by wing ('default' for every other section) and teacher load limits",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["days", "bells", "max_periods_per_day", "max_periods_per_week"],
+          "properties": {
+            "days": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 7 }, "minItems": 1, "maxItems": 7, "uniqueItems": true },
+            "bells": {
+              "type": "object",
+              "required": ["default"],
+              "propertyNames": { "minLength": 1, "maxLength": 40 },
+              "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["period", "starts", "ends"],
+                  "properties": {
+                    "period": { "type": "integer", "minimum": 1, "maximum": 12 },
+                    "starts": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+                    "ends": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+                  }
+                }
+              }
+            },
+            "max_periods_per_day": { "type": "integer", "minimum": 1, "maximum": 12 },
+            "max_periods_per_week": { "type": "integer", "minimum": 1, "maximum": 72 }
+          }
+        },
+        "ptm": {
+          "description": "Parent-teacher meetings: parents may change or cancel a booking until change_cutoff_hours before the slot; reminders go remind_before_hours before",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["change_cutoff_hours", "remind_before_hours"],
+          "properties": {
+            "change_cutoff_hours": { "type": "integer", "minimum": 0, "maximum": 168 },
+            "remind_before_hours": { "type": "integer", "minimum": 1, "maximum": 168 }
+          }
+        },
+        "exam_schedule": {
+          "description": "Invigilation: the most duties one teacher may get on one day",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_duties_per_day"],
+          "properties": {
+            "max_duties_per_day": { "type": "integer", "minimum": 1, "maximum": 8 }
           }
         }
       }

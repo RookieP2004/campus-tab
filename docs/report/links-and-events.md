@@ -50,6 +50,14 @@ flowchart LR
 | A sign-in ended (Phase 9) | Identity (`SessionIssuer::revoke`) | Communication | event `DeviceSessionEnded` → listener `ForgetPushDevices` (stops push only for a sign-out on purpose, a remote sign-out or an account reset) |
 | Privacy notice published, data request moved, retention report ready (Phase 9) | Privacy | Communication | `Notifier::notify()`, types `privacy.notice`, `privacy.request`, `privacy.retention` (generic texts) |
 | Large export (Phase 9) | `ExportGuard` (Fees, Attendance, People, Privacy) | Communication, Audit | `export.made` audit; type `export.large` to the Chief |
+| Leave approved or cancelled (v1.5) | Leave (`LeaveEffects`) | Timetable | `Cover::periodsForStaff` builds the cover list by period; `Cover::releaseForLeave` frees substitutes on cancel (only when `timetable` is on) |
+| Period-mode register (v1.5) | Attendance (`AttendanceRegister`, `AttendancePolicy`) | Timetable | `PeriodOwners::staffIds`, `lesson` |
+| Busy at a time (v1.5) | Timetable (`TeacherSchedule::busyAt`) | Exam schedule | `Invigilation::busyAt` (only when `exam_schedule` is on) |
+| Invigilation duty given (v1.5) | Exam schedule | Timetable, Leave | `TeacherSchedule::busyAt`, `onLeave` |
+| Closing event approved (v1.5) | Events (`Events::decide`) | Attendance | writes an approved holiday in `calendar_events` in the same transaction |
+| School calendar (v1.5) | Events (`SchoolCalendar`) | Attendance, Assessment | reads holidays and exams |
+| Scheduling notifications (v1.5) | Timetable, Events, Ptm, Exam schedule | Communication | types `timetable.*`, `events.*`, `ptm.*`, `exams.*` (generic texts) |
+| Approvals inbox (v1.5) | Approvals | Events | `EventApprovals` |
 | Every upload (Phase 9) | the `school` middleware group | ClamAV | `ScanUploadedFiles` before any controller |
 
 | Event (planned) | Sent by | Listened to by | Phase |

@@ -10,6 +10,10 @@ use App\Modules\Attendance\Domain\AttendanceSettings;
 use App\Modules\Attendance\Models\AttendanceDay;
 use App\Modules\Attendance\Models\StaffAttendance;
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Modules\Licensing\Domain\Modules;
+use App\Modules\Timetable\Domain\Cover;
+use App\Modules\Timetable\Domain\Timetables;
+use App\Modules\Timetable\Models\Arrangement;
 use Carbon\CarbonImmutable;
 
 /**
@@ -26,10 +30,15 @@ use Carbon\CarbonImmutable;
  *  - Cancelling removes what it added for the days not yet taken, and puts
  *    back anything it had replaced.
  *  - The needs-cover list: the person's teaching assignments (and the
- *    register of a class they teach) for each working day.
+ *    register of a class they teach) for each working day. With the
+ *    timetable module on, it lists their timetabled periods instead, and
+ *    cancelling frees the substitutes arranged for the untaken days.
  */
 class LeaveEffects
 {
+    /** @var array<string, list<Arrangement>> arrangements freed by a cancellation, by request, until announced */
+    private array $released = [];
+
     public function __construct(
         private readonly LeaveSettings $settings,
         private readonly AttendanceSettings $attendance,
@@ -68,6 +77,12 @@ class LeaveEffects
      */
     public function revertStaff(LeaveRequest $request, array $dates): void
     {
+        // Substitutes arranged for those days are freed; they are told after
+        // the commit (announceReleased), never from inside the transaction.
+        if (app(Modules::class)->enabled('timetable')) {
+            $this->released[(string) $request->getKey()] = app(Cover::class)->releaseForLeave((string) $request->getKey(), $dates);
+        }
+
         $rows = StaffAttendance::query()->where('leave_request_id', (string) $request->getKey())->whereIn('date', $dates)->get();
 
         foreach ($rows as $row) {
@@ -76,6 +91,16 @@ class LeaveEffects
             } else {
                 $row->forceDelete();
             }
+        }
+    }
+
+    /** After the cancellation has committed: tell the freed substitutes (once). */
+    public function announceReleased(LeaveRequest $request): void
+    {
+        $rows = $this->released[(string) $request->getKey()] ?? [];
+        unset($this->released[(string) $request->getKey()]);
+        if ($rows !== []) {
+            app(Cover::class)->tellReleased($rows);
         }
     }
 
@@ -142,10 +167,35 @@ class LeaveEffects
             return [];
         }
 
-        $assignments = TeachingAssignment::query()->where('year_id', (string) $year->getKey())->where('teacher_id', $staffId)->get();
         $registers = Section::query()->where('year_id', (string) $year->getKey())->where('class_teacher_id', $staffId)->get();
+        $assignments = TeachingAssignment::query()->where('year_id', (string) $year->getKey())->where('teacher_id', $staffId)->get();
         $sections = Section::query()->whereIn('_id', array_values(array_unique([...$assignments->pluck('section_id')->all(), ...$registers->map(fn ($s) => (string) $s->getKey())->all()])))->get()->keyBy(fn ($s) => (string) $s->getKey());
         $subjects = Subject::query()->whereIn('_id', $assignments->pluck('subject_id')->unique()->values()->all())->get()->keyBy(fn ($s) => (string) $s->getKey());
+
+        // With the timetable module on, cover is by period from the published
+        // timetables. A section with no timetable in force that day still lists
+        // the teacher's lessons there from the teaching assignments.
+        if (app(Modules::class)->enabled('timetable')) {
+            $timetables = app(Timetables::class);
+            $rows = [];
+            foreach ($dates as $date) {
+                foreach ($registers as $section) {
+                    $rows[] = ['date' => $date, 'section_id' => (string) $section->getKey(), 'section' => $section->label, 'subject' => null, 'kind' => 'register', 'period' => null, 'starts' => null, 'ends' => null];
+                }
+                $timetabled = array_keys($timetables->inForceAll($date, $assignments->pluck('section_id')->unique()->values()->all()));
+                foreach ($assignments as $a) {
+                    if (! in_array($a->section_id, $timetabled, true)) {
+                        $rows[] = ['date' => $date, 'section_id' => $a->section_id, 'section' => $sections[$a->section_id]->label ?? '', 'subject' => $subjects[$a->subject_id]->name ?? null, 'kind' => 'lesson', 'period' => null, 'starts' => null, 'ends' => null];
+                    }
+                }
+            }
+            foreach (app(Cover::class)->periodsForStaff($staffId, $dates) as $p) {
+                $rows[] = ['date' => $p['date'], 'section_id' => $p['section_id'], 'section' => $p['section'], 'subject' => $p['subject'], 'kind' => 'period', 'period' => $p['period'], 'starts' => $p['starts'], 'ends' => $p['ends']];
+            }
+            usort($rows, fn ($x, $y) => [$x['date'], $x['kind'] === 'register' ? 0 : 1, (string) $x['starts'], $x['section']] <=> [$y['date'], $y['kind'] === 'register' ? 0 : 1, (string) $y['starts'], $y['section']]);
+
+            return $rows;
+        }
 
         $rows = [];
         foreach ($dates as $date) {

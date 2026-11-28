@@ -48,7 +48,7 @@ type Handler = (request: Request) => Response | Promise<Response | undefined> | 
  * answers (null = signed out, 401). Every request is recorded.
  */
 export const fakeApi = {
-  me: demoUser as typeof demoUser | null,
+  me: demoUser as (typeof demoUser & { modules?: string[] }) | null,
   handlers: [] as Handler[],
   requests: [] as Request[],
 };
