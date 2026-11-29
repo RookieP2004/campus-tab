@@ -36,6 +36,16 @@ Clerk and above (and anyone with a teacher role, if they choose) **set up an aut
 | Parent of Aarav (7-B) and Riya (3-A) | Suresh Patel | `parent@sunrise.test` with the password, **or** "Parent? Sign in with a code" with phone `9800000001` (the SMS code is in `backend/storage/logs/laravel.log`) | none |
 | Student | Aarav Patel (7-B) | login name `sps20260002` | none |
 
+## The platform console
+
+The console is our team's own app at **http://127.0.0.1:5174** (no school code). The demo has no console account: make one with
+
+```bash
+docker compose exec api php artisan platform:create-admin "Demo Admin" admin@campustab.test
+```
+
+Open the set-password email in Mailpit (http://127.0.0.1:8025): the link opens http://127.0.0.1:5174/set-password. Choose a password, sign in at http://127.0.0.1:5174/sign-in and set up an authenticator. A link that has expired or still points at 5173 is sent again with `php artisan platform:create-admin --resend admin@campustab.test`. http://127.0.0.1:5173/console is "page not found".
+
 ## What to look at
 
 - **Anjali Verma** sees only 7-B, including her class-only column *Seat row*.
@@ -102,7 +112,7 @@ What to try:
 
 **A demo school made before scheduling** needs, in this order:
 
-1. The licence amended to include the modules: Platform console → the school → **Change plan, seats or modules**, tick the four modules.
+1. The licence amended to include the modules: Platform console (http://127.0.0.1:5174) → the school → **Change plan, seats or modules**, tick the four modules.
 2. As Vikram Malviya (Chief): **School settings → Modules**, switch them on, Save.
 3. `docker compose exec api php artisan identity:sync-roles SUNRISE-BPL --with-new-permissions`
 4. `docker compose exec api php artisan db:seed --class=DemoSchedulingSeeder`

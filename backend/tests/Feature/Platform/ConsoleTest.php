@@ -30,7 +30,8 @@ uses(RefreshMongoDatabase::class, CreatesSchools::class);
 | school's own log too when it touches a school).
 */
 
-const CONSOLE_ORIGIN = ['Origin' => 'http://127.0.0.1:5173', 'Referer' => 'http://127.0.0.1:5173/'];
+/** The console's own address (CONSOLE_URL, decision 0019). */
+const CONSOLE_ORIGIN = ['Origin' => 'http://127.0.0.1:5174', 'Referer' => 'http://127.0.0.1:5174/'];
 
 /** An active platform admin with password and a real TOTP secret. */
 function consoleAdmin(string $email = 'ravi@campustab.test'): PlatformAdmin
@@ -94,7 +95,7 @@ describe('accounts', function () {
         $admin = PlatformAdmin::query()->where('email', 'meera@campustab.test')->firstOrFail();
         expect($admin->status)->toBe(PlatformAdmin::STATUS_INVITED)
             ->and($admin->hasPassword())->toBeFalse()
-            ->and(Artisan::output())->toContain('/console/set-password?token=');
+            ->and(Artisan::output())->toContain('http://127.0.0.1:5174/set-password?token=')->not->toContain('/console/');
 
         Mail::assertSent(ConsolePasswordLinkMail::class);
         expect(PlatformAuditLog::query()->where('action', 'platform_admin.created')->count())->toBe(1);

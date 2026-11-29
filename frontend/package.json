@@ -8,8 +8,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:console": "vite --config vite.console.config.ts",
     "build": "tsc -b && vite build",
+    "build:console": "tsc -b && vite build --config vite.console.config.ts",
+    "check:bundles": "node scripts/check-bundles.mjs",
     "preview": "vite preview --host 0.0.0.0",
+    "preview:console": "vite preview --config vite.console.config.ts --host 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",

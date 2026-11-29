@@ -1,0 +1,194 @@
+{
+  "console": {
+    "badge": "Platform console",
+    "enrolSubtitle": "Platform accounts must use an authenticator app at every sign-in.",
+    "signIn": {
+      "title": "Platform console",
+      "subtitle": "For the Campus TAB team only. Sign in with your password and authenticator code.",
+      "email": "Work email"
+    },
+    "nav": {
+      "schools": "Schools",
+      "audit": "Audit log",
+      "sessions": "My devices",
+      "alerts": "Alerts"
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Pending",
+      "issued": "Issued",
+      "revoked": "Revoked",
+      "suspended": "Suspended",
+      "grace": "Grace period",
+      "read_only": "Read-only",
+      "inactive": "Inactive"
+    },
+    "schools": {
+      "title": "Schools",
+      "new": "New school",
+      "empty": "No schools yet.",
+      "code": "School code",
+      "codeHint": "Letters, digits and dashes, for example SUNRISE-BPL. People type it at sign-in.",
+      "name": "School name",
+      "email": "Registered email",
+      "phone": "Registered phone",
+      "contactHint": "The activation code, and any Chief recovery code, go to this email and phone.",
+      "create": "Create school",
+      "back": "← All schools",
+      "contact": "Registered contact"
+    },
+    "licence": {
+      "title": "Licence",
+      "issue": "Issue licence key",
+      "amend": "Change plan, seats or modules",
+      "revoke": "Revoke licence",
+      "none": "No licence yet.",
+      "key": "Key",
+      "status": "Status",
+      "plan": "Plan",
+      "seats": "Seats",
+      "seatsValue": "{{students}} students · {{staff}} staff",
+      "valid": "Valid",
+      "modules": "Modules",
+      "students": "Student seats",
+      "staff": "Staff seats",
+      "validTo": "Last valid day",
+      "validToHint": "Leave empty for one year from today.",
+      "keyTitle": "Licence key",
+      "keyOnce": "This key is shown only once and is not stored. Copy it now and give it to the school's contact.",
+      "keyNext": "The school opens Campus TAB, picks \"Activate a new school\" and enters this key. School code: {{school}}.",
+      "keySaved": "I have copied the key",
+      "revokeTitle": "Revoke the licence of {{school}}",
+      "revokeWarning": "The school loses access at once. Its data stays, and a new licence can be issued later.",
+      "reason": "Reason (written to the audit logs)",
+      "typeCode": "Type the school code {{code}} to confirm",
+      "renew": "Renew",
+      "renewIntro": "The licence now ends on {{date}}. Choose a later last valid day. It takes effect at once and is recorded in the school's audit log too."
+    },
+    "recovery": {
+      "title": "Sole Chief Admin recovery",
+      "intro": "Only when the school has exactly one Chief Admin who has lost both the authenticator and the recovery codes. A code goes to the school's registered contact; the school reads it to you. It only resets two-step sign-in: the Chief sets up a new authenticator at the next sign-in. It never sets or shows a password, and the school sees it in its audit log.",
+      "start": "Send recovery code to the school",
+      "sent": "A code was sent to {{to}} for {{chief}}. Ask the school to read it to you.",
+      "code": "Code from the school",
+      "reason": "Why, and how the school proved who they are",
+      "reasonHint": "At least 20 characters. The school sees this.",
+      "complete": "Reset the Chief's two-step sign-in",
+      "done": "Done. The Chief signs in with their own password and sets up a new authenticator."
+    },
+    "audit": {
+      "title": "Platform audit log"
+    },
+    "list": {
+      "until": "until {{date}}",
+      "students": "Students {{used}} / {{limit}}",
+      "staff": "Staff {{used}} / {{limit}}",
+      "active": "Active {{week}} in 7 days, {{month}} in 30",
+      "alerts_one": "{{count}} alert",
+      "alerts_other": "{{count}} alerts"
+    },
+    "usage": {
+      "title": "Usage",
+      "refresh": "Refresh numbers",
+      "computed": "Worked out inside the school {{when}}. Numbers only.",
+      "notYet": "Not worked out yet. It runs every 15 minutes, or use Refresh numbers.",
+      "students": "Students / seats",
+      "staff": "Staff / seats",
+      "active7": "Active users, 7 days",
+      "active30": "Active users, 30 days",
+      "lastActivity": "Last activity",
+      "storage": "Storage used"
+    },
+    "security": {
+      "title": "Security overview",
+      "intro": "Counts only, with no names or content. The details are in the school's own audit log, which needs a support grant from the Chief Admin.",
+      "metric": "Event",
+      "windows": {
+        "last_hour": "Last hour",
+        "24h": "24 hours",
+        "7d": "7 days",
+        "30d": "30 days"
+      },
+      "metrics": {
+        "failed_sign_ins": "Failed sign-ins",
+        "lockouts": "Lockouts",
+        "password_resets": "Password resets",
+        "mfa_resets": "Two-step sign-in resets",
+        "chief_changes": "Chief Admin added or removed"
+      }
+    },
+    "client": {
+      "title": "Client record",
+      "edit": "Edit",
+      "fields": {
+        "contact_person": "Contact person",
+        "phone": "Phone",
+        "email": "Email",
+        "address": "Address",
+        "package_name": "Package",
+        "price": "Price (₹)",
+        "billing_period": "Billing period",
+        "paid_until": "Paid until",
+        "notes": "Notes"
+      },
+      "periods": {
+        "monthly": "Monthly",
+        "quarterly": "Quarterly",
+        "half_yearly": "Half-yearly",
+        "yearly": "Yearly"
+      }
+    },
+    "payments": {
+      "title": "Payments",
+      "add": "Record a payment",
+      "none": "No payments recorded yet.",
+      "appendOnly": "Payments cannot be changed. To put a mistake right, record a correction with a minus amount and a note.",
+      "amount": "Amount (₹)",
+      "amountHint": "Use a minus amount for a correction; a correction needs a note.",
+      "paidOn": "Paid on",
+      "method": "Method",
+      "reference": "Reference",
+      "periodFrom": "Period from",
+      "periodTo": "Period to",
+      "note": "Note",
+      "methods": {
+        "bank_transfer": "Bank transfer",
+        "upi": "UPI",
+        "cheque": "Cheque",
+        "cash": "Cash",
+        "other": "Other"
+      }
+    },
+    "history": {
+      "title": "Licence history",
+      "none": "No licence changes yet.",
+      "actions": {
+        "issued": "Issued",
+        "renewed": "Renewed",
+        "changed": "Changed",
+        "revoked": "Revoked"
+      }
+    },
+    "grants": {
+      "title": "Support grants",
+      "intro": "Time-boxed access the Chief Admin has given our team. Without an active grant we cannot open the school's data.",
+      "none": "No support grants in the last 90 days.",
+      "readOnly": "read-only",
+      "readWrite": "read and write",
+      "status": {
+        "active": "Active",
+        "scheduled": "Scheduled",
+        "ended": "Ended",
+        "revoked": "Revoked"
+      }
+    },
+    "alerts": {
+      "title": "Security alerts",
+      "intro": "Raised when a count at a school jumps, such as a burst of failed sign-ins. Counts only; the details stay in the school's own audit log.",
+      "none": "No open alerts.",
+      "showAll": "Show acknowledged alerts too",
+      "acknowledge": "Acknowledge",
+      "acknowledgedBy": "acknowledged by {{name}}"
+    }
+  }
+}

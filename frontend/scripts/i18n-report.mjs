@@ -32,8 +32,8 @@ language listed in \`frontend/src/i18n/languages.ts\` is compared with English
 below. A missing key is shown in English (i18next falls back key by key), so
 a half-translated language still works.
 
-To translate a language: copy \`frontend/src/locales/en/common.json\` to
-\`frontend/src/locales/<code>/common.json\`, translate the values (keep every
+To translate a language: copy \`frontend/src/locales/en/common.json\` and
+\`console.json\` to \`frontend/src/locales/<code>/\`, translate the values (keep every
 \`{{placeholder}}\`), set \`shipped: true\` in \`languages.ts\` once it is
 complete and reviewed, then run \`npm run i18n:report -w @campus-tab/frontend\`.
 CI runs \`npm run i18n:check -w @campus-tab/frontend\`, which fails when this
@@ -59,10 +59,13 @@ function flatten(value, prefix = '') {
   return Object.entries(value).flatMap(([k, v]) => flatten(v, prefix ? `${prefix}.${k}` : k));
 }
 
+/** Every file of a language: common.json (both apps) and console.json (the console only). */
+const LOCALE_FILES = ['common.json', 'console.json'];
+
 function localeKeys(code) {
-  const file = join(frontend, 'src', 'locales', code, 'common.json');
-  if (!existsSync(file)) return null;
-  return new Set(flatten(JSON.parse(readFileSync(file, 'utf8'))));
+  const files = LOCALE_FILES.map((name) => join(frontend, 'src', 'locales', code, name)).filter((file) => existsSync(file));
+  if (files.length === 0) return null;
+  return new Set(files.flatMap((file) => flatten(JSON.parse(readFileSync(file, 'utf8')))));
 }
 
 function buildTable() {

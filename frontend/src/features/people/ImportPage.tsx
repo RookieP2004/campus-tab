@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { apiGet } from '@/lib/api';
 import { downloadFile } from '@/lib/requests';
 import { type ImportBatch, type ImportEntity, type ImportStatus, imports, peopleKeys } from './api';

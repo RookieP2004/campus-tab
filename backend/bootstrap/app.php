@@ -8,6 +8,7 @@ use App\Modules\Licensing\Http\Middleware\EnsureLicenceAllows;
 use App\Modules\Licensing\Http\Middleware\EnsureModuleEnabled;
 use App\Modules\Platform\Http\Middleware\ConsoleAuthenticate;
 use App\Modules\Platform\Http\Middleware\ConsoleStepUp;
+use App\Modules\Platform\Http\Middleware\PlatformIpAllowList;
 use App\Modules\Tenancy\Http\Middleware\SetTenantFromUser;
 use App\Support\Http\ApiExceptionRenderer;
 use App\Support\Http\AppOriginCors;
@@ -30,10 +31,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands(glob(__DIR__.'/../app/Modules/*/Console', GLOB_ONLYDIR) ?: [])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        // The apps' web views: bearer token only, never cookies (Phase 9).
+        // Which origin may call which API: the platform API only the console's
+        // (CONSOLE_URL); the apps' web views bearer token only (decision 0019).
         $middleware->prepend(AppOriginCors::class);
         // CSP, frame-ancestors, Referrer-Policy, HSTS in production only (Phase 9).
         $middleware->append(SecurityHeaders::class);
+        // Last before routing (after TrustProxies, CORS and the security
+        // headers, as a missing route is): the platform API only from
+        // PLATFORM_ALLOWED_IPS, else the same 404 as a route that does not exist.
+        $middleware->append(PlatformIpAllowList::class);
 
         $middleware->alias([
             'tenant' => SetTenantFromUser::class,

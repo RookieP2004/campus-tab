@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { applyDocumentLanguage } from './index';
 import { findLanguage, languages, shippedLanguages } from './languages';
 
-const locales = import.meta.glob<Record<string, unknown>>('../locales/*/common.json', { eager: true, import: 'default' });
-const localeFor = (code: string) => locales[`../locales/${code}/common.json`];
+// Every file of a language: common.json (both apps) and console.json (the console only).
+const locales = import.meta.glob<Record<string, unknown>>('../locales/*/*.json', { eager: true, import: 'default' });
+const files = (code: string) => Object.keys(locales).filter((k) => k.split('/').at(-2) === code);
+const localeFor = (code: string) => (files(code).length ? Object.assign({}, ...files(code).map((k) => locales[k])) : undefined);
 
 function keys(value: unknown, prefix = ''): string[] {
   if (value === null || typeof value !== 'object') {
@@ -26,6 +28,11 @@ describe('languages', () => {
 
   it('marks Urdu as right-to-left', () => {
     expect(languages.find((l) => l.code === 'ur')?.dir).toBe('rtl');
+  });
+
+  it('gives every shipped language the same files as English', () => {
+    const names = (code: string) => files(code).map((k) => k.split('/').at(-1)).sort();
+    for (const language of shippedLanguages) expect(names(language.code), `${language.code} files`).toEqual(names('en'));
   });
 
   it('sets lang and dir on <html>', () => {

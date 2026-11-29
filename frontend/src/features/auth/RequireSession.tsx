@@ -1,14 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, lazy, type ReactNode, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, lazy, type ReactNode, Suspense, useContext, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import { Button } from '@/components/ui/button';
 import { Alert, Dialog, Spinner } from '@/components/ui/form';
 import { ApiError, api } from '@/lib/api';
 import { useActivity } from '@/stores/activity';
 import { usePreferences } from '@/stores/preferences';
 import { useSchoolCode } from '@/stores/school';
 import { useSessionState } from '@/stores/session';
+import { IdleWarning } from '@/shared/IdleWarning';
 import { isSignedOutError, type Me, signIn, useMe } from './api';
 
 // The sign-in forms (and their form libraries) load only when a session ends.
@@ -37,6 +37,13 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const ended = useSessionState((s) => s.ended);
   const code = useSchoolCode((s) => s.code);
   const setCode = useSchoolCode((s) => s.setCode);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const signOut = async () => {
+    await signIn.logout().catch(() => undefined);
+    queryClient.clear();
+    navigate('/sign-in', { replace: true });
+  };
 
   useEffect(() => {
     if (me.data && me.data.school.code !== code) setCode(me.data.school.code);
@@ -69,7 +76,7 @@ export function RequireSession({ children }: { children: ReactNode }) {
   return (
     <MeContext.Provider value={user}>
       {children}
-      <IdleWarning idleMinutes={user.session.idle_minutes} />
+      <IdleWarning idleMinutes={user.session.idle_minutes} stay={() => void api.GET('/me')} signOut={signOut} />
       <SessionEndedOverlay open={ended || (me.isError && isSignedOutError(me.error))} user={user} />
     </MeContext.Provider>
   );
@@ -92,63 +99,6 @@ function usePreferenceSync(me: Me | null) {
     if (language === me.language && theme === me.theme) return;
     void api.PATCH('/me/preferences', { body: { language: language as Me['language'] as never, theme } });
   }, [language, theme, me]);
-}
-
-/**
- * One minute before the idle limit (counted from the last real request, as
- * the server counts), offer to stay signed in. Background requests never
- * move this clock.
- */
-export function IdleWarning({
-  idleMinutes,
-  stay = () => void api.GET('/me'),
-  signOut,
-}: {
-  idleMinutes: number;
-  /** A real request that counts as use. */
-  stay?: () => void;
-  signOut?: () => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const last = useActivity((s) => s.lastRealRequestAt);
-  const ended = useSessionState((s) => s.ended);
-  const end = useSessionState((s) => s.end);
-  const [now, setNow] = useState(() => Date.now());
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const defaultSignOut = async () => {
-    await signIn.logout().catch(() => undefined);
-    queryClient.clear();
-    navigate('/sign-in', { replace: true });
-  };
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const remaining = Math.ceil((last + idleMinutes * 60_000 - now) / 1000);
-
-  useEffect(() => {
-    if (!ended && remaining <= 0) end('session_expired');
-  }, [remaining, ended, end]);
-
-  const open = !ended && remaining > 0 && remaining <= 60;
-
-  return (
-    <Dialog open={open} title={t('session.idle.title')} onClose={stay}>
-      <p className="text-sm text-muted" aria-live="polite">
-        {t('session.idle.body', { seconds: remaining })}
-      </p>
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={() => void (signOut ?? defaultSignOut)()}>
-          {t('session.signOut')}
-        </Button>
-        {/* A real request: it counts as use and resets the idle time. */}
-        <Button onClick={stay}>{t('session.idle.stay')}</Button>
-      </div>
-    </Dialog>
-  );
 }
 
 function SessionEndedOverlay({ open, user }: { open: boolean; user: Me }) {

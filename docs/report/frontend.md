@@ -6,7 +6,10 @@ The web app in [`frontend/`](../../frontend/) is one React 19 + TypeScript codeb
 
 | Path | What it holds |
 | --- | --- |
-| [`frontend/index.html`](../../frontend/index.html) | Page skeleton; a tiny inline script applies the saved theme before the first paint (no flash) |
+| [`frontend/index.html`](../../frontend/index.html) | The school app's page skeleton; a tiny inline script applies the saved theme before the first paint (no flash) |
+| [`frontend/console/index.html`](../../frontend/console/index.html), [`src/console/`](../../frontend/src/console/) | The platform console: a separate app with its own page, start file, routes and build ([`vite.console.config.ts`](../../frontend/vite.console.config.ts), port 5174, output `dist-console/`; decision 0019) |
+| [`frontend/src/shared/`](../../frontend/src/shared/) | Pieces both apps use: error text, language and theme pickers, the frame before sign-in, MFA step and set-up, new password, idle warning, signed-in devices |
+| [`vite.shared.ts`](../../frontend/vite.shared.ts), [`scripts/check-bundles.mjs`](../../frontend/scripts/check-bundles.mjs) | Settings both builds share, the build report (`build-reports/<app>.json`, never deployed) and the check that neither build contains the other's code (`npm run check:bundles`, in CI) |
 | [`frontend/src/main.tsx`](../../frontend/src/main.tsx) | Loads fonts and CSS, waits for i18next, mounts the router |
 | [`frontend/src/app/routes.tsx`](../../frontend/src/app/routes.tsx) | Route table; every screen is a child of the shell |
 | [`frontend/src/app/Providers.tsx`](../../frontend/src/app/Providers.tsx) | TanStack Query, i18next, and the effects that apply theme and language |
@@ -15,7 +18,7 @@ The web app in [`frontend/`](../../frontend/) is one React 19 + TypeScript codeb
 | `frontend/src/components/ui/` | shadcn/ui components, recoloured with our tokens (Phase 0: `button.tsx`) |
 | `frontend/src/components/brand/` | [`BrandLockup.tsx`](../../frontend/src/components/brand/BrandLockup.tsx): logo + "Campus **TAB**" wordmark |
 | [`frontend/src/i18n/`](../../frontend/src/i18n/) | i18next setup, the language registry, language effect |
-| [`frontend/src/locales/<code>/common.json`](../../frontend/src/locales/) | Translations (en, hi) |
+| [`frontend/src/locales/<code>/common.json`](../../frontend/src/locales/), `console.json` | Translations (en, hi); `console.json` is loaded only by the console |
 | [`frontend/src/stores/preferences.ts`](../../frontend/src/stores/preferences.ts) | Zustand store: language and theme |
 | [`frontend/src/theme/useThemeEffect.ts`](../../frontend/src/theme/useThemeEffect.ts) | Writes `data-theme` on `<html>` |
 | [`frontend/src/lib/`](../../frontend/src/lib/) | `api.ts` (fetch + error shape), `env.ts` (VITE_* settings), `utils.ts` (`cn`) |
@@ -85,7 +88,6 @@ The web app in [`frontend/`](../../frontend/) is one React 19 + TypeScript codeb
 | `/activate` | Licence key → code → Chief Admin |
 | `/mfa/enrol` | QR code, key, recovery codes (download, print) |
 | `/account/sessions` | Signed-in devices |
-| `/console/…` | The platform console ([modules/platform.md](modules/platform.md)) |
 
 Brand stack top-left on every screen: Campus TAB, then the school's logo and name, with the school's accent as a thin strip. Every string is in `locales/en` and `locales/hi`.
 
@@ -111,7 +113,7 @@ Brand stack top-left on every screen: Campus TAB, then the school's logo and nam
 
 - **School page cards:** usage and seats, the security overview (counts), the client record, payments, licence history, support grants.
 - **Renew:** a dialog.
-- **Alerts:** a page at `/console/alerts`.
+- **Alerts:** a page at `/alerts` on the console's own address.
 - **School list:** plan, end date, seats used, active users, modules and open alerts.
 
 ## Phase 3: shell, dashboards, notices and notifications

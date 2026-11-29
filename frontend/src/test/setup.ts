@@ -1,6 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, vi } from 'vitest';
+// The console's strings too, so its tests render real text (src/console/console.test.tsx).
+import '@/console/locales';
 import { i18nReady } from '@/i18n';
 
 // English loads lazily in the app; tests wait for it once before any test runs.

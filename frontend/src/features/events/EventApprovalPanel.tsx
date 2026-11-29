@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, Spinner, Textarea } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { apiGet } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { type CalendarItem, events } from './api';

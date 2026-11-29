@@ -34,7 +34,7 @@ function statsBrowser(object $test): object
 
     $test->flushHeaders();
 
-    return $test->withHeaders(['Origin' => 'http://127.0.0.1:5173', 'Referer' => 'http://127.0.0.1:5173/'])
+    return $test->withHeaders(['Origin' => 'http://127.0.0.1:5174', 'Referer' => 'http://127.0.0.1:5174/'])
         ->withCredentials()->withCookie((string) config('session.cookie'), session()->getId());
 }
 

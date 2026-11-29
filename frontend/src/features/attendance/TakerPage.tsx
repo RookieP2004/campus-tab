@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, Select, Spinner, Textarea } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { ApiError } from '@/lib/api';
 import { downloadFile } from '@/lib/requests';
 import { formatDateTime, formatLongDate } from '@/lib/format';

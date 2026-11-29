@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Select, Spinner, Textarea } from '@/components/ui/form';
-import { DeviceSessionsPanel } from '@/features/auth/DeviceSessionsPage';
-import { errorText } from '@/features/auth/errors';
+import { DeviceSessionsPanel } from '@/shared/DeviceSessionsPanel';
+import { errorText } from '@/shared/errors';
 import { ApiError } from '@/lib/api';
 import { type AmendTerms, type ConsoleSchool, type ConsoleSchoolDetails, type IssueTerms, type LicenceSummary, consoleAuth, consoleSchools } from './api';
 import { StepUpPrompt } from './ConsoleAuthPages';
@@ -51,7 +51,7 @@ export function ConsoleSchoolsPage() {
         <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface">
           {query.data.map((s) => (
             <li key={s.id}>
-              <Link to={`/console/schools/${s.code}`} className="flex items-center justify-between gap-3 p-4 hover:bg-surface-muted">
+              <Link to={`/schools/${s.code}`} className="flex items-center justify-between gap-3 p-4 hover:bg-surface-muted">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{s.name}</p>
                   <p className="font-mono text-xs text-muted">{s.code}</p>
@@ -146,7 +146,7 @@ export function ConsoleSchoolPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/console" className="text-sm text-primary underline-offset-2 hover:underline">
+      <Link to="/" className="text-sm text-primary underline-offset-2 hover:underline">
         {t('console.schools.back')}
       </Link>
       <Card>

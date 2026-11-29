@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Select, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAttendanceSettings, useBelowThreshold, useDailySummary, useMonthlyRegister } from './api';

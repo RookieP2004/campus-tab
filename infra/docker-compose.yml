@@ -31,7 +31,9 @@ x-api-base: &api-base
     APP_ENV: local
     APP_URL: http://127.0.0.1:${API_PORT:-8000}
     FRONTEND_URL: http://127.0.0.1:${WEB_PORT:-5173}
-    SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:${WEB_PORT:-5173},127.0.0.1:${EDGE_PORT:-8088}
+    # The platform console: its own app on its own address (decision 0019).
+    CONSOLE_URL: http://127.0.0.1:${CONSOLE_PORT:-5174}
+    SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:${WEB_PORT:-5173},127.0.0.1:${CONSOLE_PORT:-5174},127.0.0.1:${EDGE_PORT:-8088}
     DB_CONNECTION: mongodb
     MONGODB_URI: mongodb://mongo:27017/?replicaSet=rs0
     MONGODB_DATABASE: campus_tab
@@ -254,7 +256,7 @@ services:
       VITE_API_PROXY_TARGET: http://api:8000
     ports:
       - "${WEB_PORT:-5173}:5173"
-    volumes:
+    volumes: &web-volumes
       - ..:/workspace
       - node_modules_root:/workspace/node_modules
       - node_modules_frontend:/workspace/frontend/node_modules
@@ -262,6 +264,33 @@ services:
       - node_modules_api:/workspace/packages/api/node_modules
     depends_on:
       - api
+    # Healthy once npm packages are installed and Vite answers. The console
+    # waits for it, so the two never install into the same volumes at once.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+      start_period: 20s
+
+  # The platform console (our team only): its own Vite app on its own port
+  # (frontend/console/index.html). The school app on 5173 has no console.
+  console:
+    logging: *logging
+    image: node:22-bookworm-slim
+    working_dir: /workspace
+    entrypoint: ["sh", "/workspace/infra/docker/web/entrypoint.sh"]
+    command: ["npm", "run", "dev:console", "--workspace", "frontend", "--", "--host", "0.0.0.0", "--port", "5174"]
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      VITE_USE_POLLING: "true"
+      VITE_API_PROXY_TARGET: http://api:8000
+    ports:
+      - "${CONSOLE_PORT:-5174}:5174"
+    volumes: *web-volumes
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   clamav_db:

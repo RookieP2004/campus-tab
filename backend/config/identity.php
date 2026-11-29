@@ -11,6 +11,10 @@ return [
     // Where links in emails and texts point (the first FRONTEND_URL).
     'frontend_url' => rtrim(explode(',', (string) env('FRONTEND_URL', 'http://127.0.0.1:5173'))[0], '/'),
 
+    // The platform console: its own app on its own address (decision 0019).
+    // Every console link points here; only this origin may call /platform/*.
+    'console_url' => rtrim((string) env('CONSOLE_URL', 'http://127.0.0.1:5174'), '/'),
+
     // Every language the app ships. Every user may pick any of them for their
     // own screens; English is the default for new accounts.
     'languages' => ['en', 'hi', 'bn', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'ml', 'or', 'ur'],
@@ -112,6 +116,10 @@ return [
     | the same sign-in-every-time rules as school users.
     */
     'platform' => [
+        // Comma-separated IP addresses or CIDR ranges allowed to reach
+        // /api/v1/platform/*; empty allows all. Any other address gets a plain
+        // 404, recorded in the platform audit log (PlatformIpAllowList).
+        'allowed_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('PLATFORM_ALLOWED_IPS', ''))))),
         'idle_minutes' => 15,
         'max_hours' => 8,
         'set_link_hours' => 48,

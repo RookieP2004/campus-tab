@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Select, Spinner, Textarea } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { type ClientRecord, type ConsoleSchoolDetails, type SecurityWindows, consoleSchools } from './api';
 
 /** "1.2 MB" style sizes. */
@@ -479,7 +479,7 @@ export function ConsoleAlertsPage() {
               <div>
                 <p className="font-medium">{a.message}</p>
                 <p className="text-xs text-muted">
-                  <Link to={`/console/schools/${a.school_code}`} className="text-primary underline-offset-2 hover:underline">
+                  <Link to={`/schools/${a.school_code}`} className="text-primary underline-offset-2 hover:underline">
                     {a.school_code}
                   </Link>{' '}
                   · {when(a.raised_at)}

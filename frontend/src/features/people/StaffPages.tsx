@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Spinner, Textarea } from '@/components/ui/form';
-import { errorText, fieldError } from '@/features/auth/errors';
+import { errorText, fieldError } from '@/shared/errors';
 import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { apiGet } from '@/lib/api';

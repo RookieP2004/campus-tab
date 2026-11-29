@@ -26,3 +26,8 @@ export function fieldError(error: unknown, field: string): string | undefined {
   const messages = error.fieldErrors[field];
   return Array.isArray(messages) ? messages[0] : undefined;
 }
+
+/** The session has ended (or may only enrol MFA): sign in again. */
+export function isSignedOutError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.code === 'mfa_enrolment_required');
+}

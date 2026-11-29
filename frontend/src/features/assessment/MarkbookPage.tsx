@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, Dialog, Field, Input, Spinner, Textarea } from '@/components/ui/form';
 import { useOnline } from '@/features/attendance/useOnline';
 import { ApiError } from '@/lib/api';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { apiGet } from '@/lib/api';
 import { cellText, type MarkRow, marks, type PaperDetail, type PaperMove, paperChip, parseCell } from './api';

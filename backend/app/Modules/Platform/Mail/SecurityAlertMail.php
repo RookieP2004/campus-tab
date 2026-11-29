@@ -23,7 +23,7 @@ class SecurityAlertMail extends Mailable
     public function content(): Content
     {
         $message = e($this->alert->message);
-        $url = e(config('identity.frontend_url').'/console/schools/'.$this->alert->school_code);
+        $url = e(config('identity.console_url').'/schools/'.rawurlencode($this->alert->school_code));
 
         return new Content(htmlString: <<<HTML
             <p>{$message}</p>

@@ -1,7 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { fakeApi, json } from '@/test/setup';
-import { renderApp } from '@/test/renderApp';
+import { routes } from '@/app/routes';
+import { consoleRoutes } from '@/console/routes';
+import { renderApp, renderConsole } from '@/test/renderApp';
 
 const path = (r: Request) => new URL(r.url).pathname;
 
@@ -41,7 +43,7 @@ describe('platform console school page', () => {
       return undefined;
     });
 
-    await renderApp('/console/schools/NEW-BPL');
+    await renderConsole('/schools/NEW-BPL');
 
     expect(await screen.findByRole('heading', { name: 'New Public School' })).toBeInTheDocument();
     expect(screen.getByText('470 / 500')).toBeInTheDocument();
@@ -61,5 +63,37 @@ describe('platform console school page', () => {
     // The console never asks the school's own data endpoints.
     const schoolData = fakeApi.requests.filter((r) => /\/api\/v1\/(students|users|staff|audit-logs|config)/.test(path(r)));
     expect(schoolData).toEqual([]);
+  });
+});
+
+/** Every path a route table can match, children joined to their parent. */
+function paths(table: { path?: string; index?: boolean; children?: unknown[] }[], parent = ''): string[] {
+  return table.flatMap((r) => {
+    const joined = r.path?.startsWith('/') ? r.path : `${parent.replace(/\/$/, '')}/${r.path ?? ''}`;
+    const here = r.index ? parent || '/' : r.path ? joined : parent;
+    return [here, ...paths((r.children ?? []) as typeof table, here)];
+  });
+}
+
+describe('two separate apps', () => {
+  it('gives the school app no console routes', () => {
+    expect(paths(routes).filter((p) => p.startsWith('/console'))).toEqual([]);
+  });
+
+  it('gives the console no school screens', () => {
+    expect(paths(consoleRoutes).sort()).toEqual(['/', '/', '/*', '/alerts', '/audit', '/enrol', '/schools/:code', '/sessions', '/set-password', '/sign-in'].sort());
+  });
+
+  it('answers /console in the school app with the normal page-not-found', async () => {
+    await renderApp('/console');
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    expect(fakeApi.requests.filter((r) => path(r).includes('/platform/'))).toEqual([]);
+  });
+
+  it('sends a signed-out visitor to the console sign-in', async () => {
+    fakeApi.me = null;
+    fakeApi.handlers.push((r) => (path(r).endsWith('/platform/me') ? json({ error: { code: 'unauthenticated', message: 'Sign in to continue.' } }, 401) : undefined));
+    await renderConsole('/');
+    expect(await screen.findByRole('heading', { name: 'Platform console' })).toBeInTheDocument();
   });
 });

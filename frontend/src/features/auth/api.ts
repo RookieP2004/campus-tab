@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, api, apiGet, unwrap } from '@/lib/api';
+import { api, apiGet, unwrap } from '@/lib/api';
 import { env } from '@/lib/env';
 import { useAppToken } from '@/stores/appToken';
 
@@ -95,9 +95,7 @@ export function useMe(options: { enabled?: boolean } = {}) {
   });
 }
 
-export function isSignedOutError(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 401 || error.code === 'mfa_enrolment_required');
-}
+export { isSignedOutError } from '@/shared/errors';
 
 /**
  * In the apps the sign-in answer carries a bearer token: it is kept in

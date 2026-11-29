@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Select, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { apiGet } from '@/lib/api';
 import { apiGetBody } from '@/lib/requests';
 import { type BlockType, reports, type Template, type TemplatePresets } from './api';

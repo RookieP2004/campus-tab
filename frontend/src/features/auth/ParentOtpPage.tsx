@@ -8,7 +8,7 @@ import { useSchoolCode } from '@/stores/school';
 import { useSessionState } from '@/stores/session';
 import { meKey, signIn, usePublicConfig } from './api';
 import { AuthLayout } from './AuthLayout';
-import { errorText } from './errors';
+import { errorText } from '@/shared/errors';
 
 /** Parents sign in with their phone and a code sent by SMS. */
 export function ParentOtpPage() {

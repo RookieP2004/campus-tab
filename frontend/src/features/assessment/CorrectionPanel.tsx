@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, Input, Spinner, Textarea } from '@/components/ui/form';
 import { signIn } from '@/features/auth/api';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { ApiError, apiGet } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { cellText, type Correction, marks } from './api';

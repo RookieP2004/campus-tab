@@ -5,11 +5,11 @@ import { Button } from '@/components/ui/button';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { useDashboard } from '@/features/dashboard/api';
 import { useViewPrefs } from '@/stores/view';
-import { LanguagePicker } from './LanguagePicker';
+import { LanguagePicker } from '@/shared/LanguagePicker';
 import { accountItems } from './navItems';
 import { Popover } from './Popover';
 import { useSignOut } from './shellHooks';
-import { ThemePicker } from './ThemePicker';
+import { ThemePicker } from '@/shared/ThemePicker';
 
 function initials(name: string): string {
   return name

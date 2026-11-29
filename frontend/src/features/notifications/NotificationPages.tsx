@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { Switch as Toggle } from '@/components/ui/switch';
 import { type NotificationPreferences, notificationPreferences, preferencesKey, useNotificationActions, useNotifications, usePreferencesQuery } from './api';
 import { NotificationList } from './NotificationList';

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { useSchoolCode } from '@/stores/school';
 import { meKey, mfaEnrolment, usePublicConfig } from './api';
 import { AuthLayout } from './AuthLayout';
-import { MfaEnrolPanel } from './MfaEnrolPanel';
+import { MfaEnrolPanel } from '@/shared/MfaEnrolPanel';
 
 /** First sign-in (or after activation, or an MFA reset): set up the authenticator. */
 export function MfaEnrolPage() {

@@ -1,6 +1,6 @@
 # Platform console
 
-> Status: **built in Phase 1 part C.**
+> Status: **built in Phase 1 part C.** Its own app on its own address since 29 November 2026 ([decision 0019](../decisions/0019-separate-platform-console.md)).
 
 ## 1. What it does (plain words, no code)
 
@@ -73,19 +73,30 @@ Tests: [`tests/Feature/Platform/ConsoleClientsAndStatsTest.php`](../../../backen
 
 ## 2. Who uses it and from which screens
 
-Our platform team only, at `/console` in the web app:
+Our platform team only, in **its own web app on its own address**: `CONSOLE_URL` (locally http://127.0.0.1:5174, the `console` container). The school app (5173) has no console routes: `/console` there is an ordinary "page not found". The Android, iOS, Windows and macOS apps are built from the school app and never contain the console.
+
+| Path (on the console's address) | Screen |
+| --- | --- |
+| `/sign-in`, `/enrol`, `/set-password?token=…` | Sign-in, authenticator set-up, password from the link |
+| `/`, `/schools/{code}` | Schools list, school page |
+| `/alerts`, `/audit`, `/sessions` | Alerts, platform audit log, my browsers |
+
+The app: page [`frontend/console/index.html`](../../../frontend/console/index.html), start file [`src/console/main.tsx`](../../../frontend/src/console/main.tsx), routes [`src/console/routes.tsx`](../../../frontend/src/console/routes.tsx), its own strings in `src/locales/<code>/console.json` (added by [`src/console/locales.ts`](../../../frontend/src/console/locales.ts)), build [`vite.console.config.ts`](../../../frontend/vite.console.config.ts) → `frontend/dist-console/`. Code both apps use lives in [`src/shared/`](../../../frontend/src/shared/).
 
 | Screen | File |
 | --- | --- |
 | Sign-in (password, then code or recovery code) | [`ConsoleAuthPages.tsx`](../../../frontend/src/features/console/ConsoleAuthPages.tsx) `ConsoleSignInPage` |
-| Authenticator set-up (QR code, typed key, recovery codes once) | same file, `ConsoleEnrolPage` (uses [`MfaEnrolPanel.tsx`](../../../frontend/src/features/auth/MfaEnrolPanel.tsx)) |
+| Authenticator set-up (QR code, typed key, recovery codes once) | same file, `ConsoleEnrolPage` (uses [`shared/MfaEnrolPanel.tsx`](../../../frontend/src/shared/MfaEnrolPanel.tsx)) |
 | Set password from the link | same file, `ConsoleSetPasswordPage` |
 | Frame, idle warning, sign-in over the page | [`ConsoleLayout.tsx`](../../../frontend/src/features/console/ConsoleLayout.tsx) |
 | Schools list, new school, school page (licence, revoke, recovery), audit log, my devices | [`ConsoleSchoolsPages.tsx`](../../../frontend/src/features/console/ConsoleSchoolsPages.tsx) |
 
 ## 3. Requests it handles
 
-All of them are under `/api/v1/platform`. Sign-in works only from the web app (session cookie). Any other client gets `403 console_browser_only`.
+All of them are under `/api/v1/platform`. Sign-in works only from the console in a browser (session cookie). Any other client gets `403 console_browser_only`.
+
+- **Origin:** a browser may call these only from the console's origin (`CONSOLE_URL`), with credentials. Every other origin, the school app and the phone and desktop apps included, gets no CORS headers. The school API does not answer the console's origin. Both in [`AppOriginCors`](../../../backend/app/Support/Http/AppOriginCors.php).
+- **Address:** with `PLATFORM_ALLOWED_IPS` set, any other IP address gets exactly the 404 of a route that does not exist (same body, same headers), before any route or sign-in runs, and the attempt is written to the platform audit log as `console.ip_refused` (at most once a minute per address) ([`PlatformIpAllowList`](../../../backend/app/Modules/Platform/Http/Middleware/PlatformIpAllowList.php)).
 
 | Method and path | Input | Output | Guard |
 | --- | --- | --- | --- |
@@ -129,7 +140,11 @@ Errors:
 | [`Platform/Console/CreateAdminCommand.php`](../../../backend/app/Modules/Platform/Console/CreateAdminCommand.php) | `platform:create-admin` |
 | [`Platform/Console/RevokeLicenceCommand.php`](../../../backend/app/Modules/Platform/Console/RevokeLicenceCommand.php) | `platform:revoke-licence` |
 | [`Audit/Domain/PlatformAuditRecorder.php`](../../../backend/app/Modules/Audit/Domain/PlatformAuditRecorder.php), [`Audit/Models/PlatformAuditLog.php`](../../../backend/app/Modules/Audit/Models/PlatformAuditLog.php) | The platform audit log (append-only) and its copy into a school's log |
+| [`Platform/Http/Middleware/PlatformIpAllowList.php`](../../../backend/app/Modules/Platform/Http/Middleware/PlatformIpAllowList.php) | Global, last before routing: `/api/v1/platform/*` only from `PLATFORM_ALLOWED_IPS`, else a plain 404, audited |
+| [`Support/Http/AppOriginCors.php`](../../../backend/app/Support/Http/AppOriginCors.php) | CORS: platform API from the console's origin only; school API from the school app's (and the apps' local origins without credentials) |
 | [`frontend/src/features/console/`](../../../frontend/src/features/console/) | The console screens |
+| [`frontend/src/console/`](../../../frontend/src/console/), [`frontend/console/index.html`](../../../frontend/console/index.html), [`vite.console.config.ts`](../../../frontend/vite.console.config.ts) | The console app: start file, routes, strings, build |
+| [`frontend/scripts/check-bundles.mjs`](../../../frontend/scripts/check-bundles.mjs) | Fails when console code is in the school build, or school code in the console build |
 
 `platform:create-school` (Tenancy) and `platform:issue-licence` (Licensing) now go through `SchoolConsole`, so they are audited the same way.
 
@@ -176,6 +191,11 @@ All three are platform collections (no `tenant_id`), listed in `config/tenancy.p
 
 ## 8. Settings that change its behaviour
 
+`config/identity.php`:
+
+- `console_url` (`CONSOLE_URL`, local default http://127.0.0.1:5174): every console link (set-password, security alert email) and the only origin the platform API answers
+- `platform.allowed_ips` (`PLATFORM_ALLOWED_IPS`, comma-separated IPs or CIDR ranges; empty allows all). Behind a load balancer the address comes from `TrustProxies`
+
 `config/identity.php` → `platform`:
 
 - `idle_minutes` 15, `max_hours` 8, `set_link_hours` 48
@@ -189,6 +209,7 @@ Lockout and IP limits reuse `identity.sign_in`. Rate limiter `console`: 20 a min
 - Platform admins hold no school permissions. The console routes are a separate guard (`console`) and are never in the `school` group, and a route test enforces both.
 - A console session never opens a school route, and signing in to a school in the same browser ends the console session (one identity per browser).
 - Revoke and sole-Chief recovery need step-up; revoke also needs the school code typed again.
+- School and platform credentials never open each other's routes: a school token or school browser session gets nothing from `/platform/*`, and a platform token opens a school route only as a support session for an active grant from that school's Chief (a plain platform token, even with every ability, gets `403 school_account_required`).
 - Recovery runs only with exactly one active Chief. With two, the other Chief resets MFA inside the school (`POST /users/{id}/mfa-reset`).
 
 ## 10. How to change it
@@ -209,12 +230,13 @@ Lockout and IP limits reuse `identity.sign_in`. Rate limiter `console`: 20 a min
   - create, issue, change and revoke, each in both audit logs
   - revoke from the command line
   - sole-Chief recovery: step-up, two Chiefs refused, code and reason, only MFA reset, a security entry visible to the school, and the Chief must enrol again
+- **[`tests/Feature/Platform/ConsoleSeparationTest.php`](../../../backend/tests/Feature/Platform/ConsoleSeparationTest.php):** links point at `CONSOLE_URL`; CORS per origin; the allowed-IP 404 matches a missing route and is audited once a minute; ranges; school and platform credentials stay apart both ways.
 - **[`RoutePermissionTest.php`](../../../backend/tests/Feature/Identity/RoutePermissionTest.php):** console routes are behind `console` and need step-up where required.
-- **Front end:** [`auth.test.tsx`](../../../frontend/src/features/auth/auth.test.tsx) covers the shared sign-in and idle code.
+- **Front end:** [`auth.test.tsx`](../../../frontend/src/features/auth/auth.test.tsx) covers the shared sign-in and idle code; [`console/console.test.tsx`](../../../frontend/src/console/console.test.tsx): the school page, the school router has no `/console` routes, `/console` in the school app is "page not found", the console has no school screens, a signed-out visitor goes to the console sign-in. CI also runs `check:bundles`.
 
 ## 12. Decisions and limits
 
-[decisions/0010-platform-console.md](../decisions/0010-platform-console.md).
+[decisions/0010-platform-console.md](../decisions/0010-platform-console.md), [decisions/0019-separate-platform-console.md](../decisions/0019-separate-platform-console.md).
 
 **Limits:**
 
@@ -227,3 +249,4 @@ Lockout and IP limits reuse `identity.sign_in`. Rate limiter `console`: 20 a min
 | --- | --- | --- | --- |
 | 2026-11-27 | Phase 1 part C | Module built | Phase 1 items 10 and 11 with the owner's rules for part C |
 | 2026-11-27 | 1C | Client records and payments; usage and security numbers from a scheduled job inside each school; alerts; renew; the school page shows licence history and support grants | The owner's additions to part C |
+| 2026-11-29 | Console split | Its own app on its own address (5174, `CONSOLE_URL`): own page, router and build; links use `CONSOLE_URL`; platform API only from the console origin and `PLATFORM_ALLOWED_IPS`; bundle check | Owner: keep the console out of the school app and the phone and desktop apps (decision 0019) |

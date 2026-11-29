@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Select, Spinner } from '@/components/ui/form';
 import { allSections, useClasses } from '@/features/academic/api';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { ApiError } from '@/lib/api';
 import { type AdmitInput, type GuardianInput, peopleKeys, students, useSeats } from './api';
 import { IdFields } from './StudentProfilePage';

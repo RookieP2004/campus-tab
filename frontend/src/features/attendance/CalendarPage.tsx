@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Dialog, Field, Input, Select, Spinner, Textarea } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { formatDate } from '@/lib/format';
 import { apiGetBody } from '@/lib/requests';
 import { calendar, type CalendarEntry, type CalendarList, monthRange } from './api';

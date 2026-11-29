@@ -18,7 +18,8 @@ function page<M extends Record<string, unknown>>(load: () => Promise<M>, name: k
  * Route table.
  *  - Before sign-in: school code, sign-in (password + MFA, or parent SMS
  *    code), password links, licence activation, MFA enrolment.
- *  - /console: the platform console (our team only), its own sign-in.
+ *  - The platform console is a separate app (src/console/routes.tsx) on
+ *    its own address: this table has no /console routes.
  *  - Everything else needs a signed-in school user (RequireSession), inside
  *    the shell. Each phase adds its screens as children of the shell, with
  *    page(() => import(...), 'Name') so they stay in their own chunk.
@@ -34,20 +35,6 @@ export const routes: RouteObject[] = [
 
   // The page a report card's QR code opens: public, no sign-in.
   { path: '/verify/:school/:code', lazy: page(() => import('@/features/reports/VerifyPage'), 'VerifyPage') },
-  { path: '/console/sign-in', lazy: page(() => import('@/features/console/ConsoleAuthPages'), 'ConsoleSignInPage') },
-  { path: '/console/enrol', lazy: page(() => import('@/features/console/ConsoleAuthPages'), 'ConsoleEnrolPage') },
-  { path: '/console/set-password', lazy: page(() => import('@/features/console/ConsoleAuthPages'), 'ConsoleSetPasswordPage') },
-  {
-    path: '/console',
-    lazy: page(() => import('@/features/console/ConsoleLayout'), 'ConsoleLayout'),
-    children: [
-      { index: true, lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleSchoolsPage') },
-      { path: 'schools/:code', lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleSchoolPage') },
-      { path: 'alerts', lazy: page(() => import('@/features/console/ConsoleSchoolExtras'), 'ConsoleAlertsPage') },
-      { path: 'audit', lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleAuditPage') },
-      { path: 'sessions', lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleSessionsPage') },
-    ],
-  },
 
   {
     path: '/',
