@@ -130,8 +130,14 @@ jobs:
       - name: Vitest
         run: npm run test --workspace @campus-tab/frontend
 
-      - name: Build
+      - name: Build the school app
         run: npm run build --workspace @campus-tab/frontend
+
+      - name: Build the platform console
+        run: npm run build:console --workspace @campus-tab/frontend
+
+      - name: School app and console contain none of each other's code
+        run: npm run check:bundles --workspace @campus-tab/frontend
 
       - name: No tracking or third-party analytics (DPDP)
         run: node .github/scripts/no-trackers.mjs

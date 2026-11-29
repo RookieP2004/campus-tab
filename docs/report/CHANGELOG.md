@@ -2,6 +2,25 @@
 
 Every session adds an entry at the top: date, phase, what changed, why, files touched, report pages updated and how to test it.
 
+## 2026-11-29 · v1.6 · The platform console is its own app on its own address
+
+**What changed:**
+
+1. **Two front-end builds.** The console has its own page (`frontend/console/index.html`), start file and router (`src/console/`), strings (`locales/<code>/console.json`) and build (`vite.console.config.ts` → `dist-console/`). The school app's router has no `/console` routes: http://127.0.0.1:5173/console is the normal "page not found". Code both apps use moved to `src/shared/`. `npm run check:bundles` (also in CI) fails if either build contains the other's code. The phone and desktop apps are built from the school app only.
+2. **Local stack:** a `console` service on `CONSOLE_PORT` (5174); `web` now has a health check and the console waits for it.
+3. **Back end:** `CONSOLE_URL` for every console link (set-password, security alert email). The platform API answers only the console's origin (CORS), and with `PLATFORM_ALLOWED_IPS` set, any other IP gets the 404 of a missing route, recorded as `console.ip_refused` in the platform audit log (once a minute per address).
+4. **Tests:** school and platform credentials stay apart in both directions; CORS per origin; the IP rule; links; the route tables of both apps.
+
+**Existing checkouts:** add `127.0.0.1:5174` to `SANCTUM_STATEFUL_DOMAINS` in `backend/.env` (`php artisan serve` reads that file over Docker's settings); without it the console gets no session (`403 console_browser_only`). Then `docker compose up -d`.
+
+**Why:** The owner asked to move the console out of the school web app (decision 0019).
+
+**Files:** `frontend/{console/index.html,vite.config.ts,vite.console.config.ts,vite.shared.ts,package.json,scripts/check-bundles.mjs,scripts/i18n-report.mjs}`, `frontend/src/{console/,shared/,app/routes.tsx,i18n/index.ts,locales/*/console.json,features/console/,features/auth/,test/}` (and import paths of the moved shared files across `features/`), `infra/{docker-compose.yml,.env.example}`, `backend/{.env.example,bootstrap/app.php,config/{identity,cors,sanctum}.php}`, `backend/app/Support/Http/AppOriginCors.php`, `backend/app/Modules/Platform/{Http/Middleware/PlatformIpAllowList.php,Domain/PlatformAdmins.php,Mail/SecurityAlertMail.php}`, `backend/tests/Feature/Platform/{ConsoleSeparationTest,ConsoleTest,ConsoleClientsAndStatsTest}.php`, `.github/{workflows/ci.yml,scripts/no-trackers.mjs}`, `.gitignore`, `README.md`.
+
+**Report pages updated:** `decisions/0019-separate-platform-console.md` (new), `modules/platform.md`, `modules/identity-and-access.md`, `frontend.md`, `configuration.md`, `apps.md`, `how-to/demo-school.md`, `pilot/before-going-live.md`, `README.md`, `languages.md` (generated; its key count was out of date).
+
+**How to test:** `docker compose exec api php vendor/bin/pest tests/Feature/Platform`; `docker compose exec web npm run build -w @campus-tab/frontend && docker compose exec web npm run build:console -w @campus-tab/frontend && docker compose exec web npm run check:bundles -w @campus-tab/frontend`; open http://127.0.0.1:5173 (school sign-in), http://127.0.0.1:5173/console (not found) and http://127.0.0.1:5174 (console sign-in).
+
 ## 2026-11-28 · v1.5 · Scheduling: second round of code-review fixes
 
 **What changed:** ten fixes from a second `/code-review high` pass, each with a regression test.

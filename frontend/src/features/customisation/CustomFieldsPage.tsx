@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Select, Spinner, Textarea } from '@/components/ui/form';
 import { allSections, type SchoolClass, type Subject, useClasses, useSubjects } from '@/features/academic/api';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { holds, scopeOf } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { type FieldScope, type FieldType, localLabel } from '@/features/people/api';

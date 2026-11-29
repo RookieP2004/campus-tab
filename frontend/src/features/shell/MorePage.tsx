@@ -4,11 +4,11 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/form';
 import { useCurrentUser } from '@/features/auth/RequireSession';
-import { LanguagePicker } from './LanguagePicker';
+import { LanguagePicker } from '@/shared/LanguagePicker';
 import { accountItems, type NavItemDefinition, visibleNavItems } from './navItems';
 import { useSignOut } from './shellHooks';
 import { ServerStatus } from './ServerStatus';
-import { ThemePicker } from './ThemePicker';
+import { ThemePicker } from '@/shared/ThemePicker';
 
 function LinkList({ items }: { items: NavItemDefinition[] }) {
   const { t } = useTranslation();

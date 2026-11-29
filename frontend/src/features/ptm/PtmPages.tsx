@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Select, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { apiGet } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { apiGetBody } from '@/lib/requests';

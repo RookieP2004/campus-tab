@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Alert, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { formatNumber } from '@/lib/format';

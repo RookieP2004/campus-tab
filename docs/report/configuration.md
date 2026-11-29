@@ -16,8 +16,10 @@ Defined in [`backend/.env.example`](../../backend/.env.example). In Docker, [`in
 | `APP_KEY` | generated on first start | Encryption key; secret |
 | `APP_DEBUG` | `true` | Shows exception details in 500 errors; must be `false` outside development |
 | `APP_URL` | `http://127.0.0.1:8000` | The API's own address |
-| `FRONTEND_URL` | `http://127.0.0.1:5173` | The web app's address; the only origin CORS allows (comma-separate several) |
-| `SANCTUM_STATEFUL_DOMAINS` | `127.0.0.1:5173` | Hosts whose requests get sign-in cookies (Phase 1) |
+| `FRONTEND_URL` | `http://127.0.0.1:5173` | The school web app's address; the only browser origin the school API allows (comma-separate several) |
+| `CONSOLE_URL` | `http://127.0.0.1:5174` | The platform console's own address: every console link, and the only origin the platform API answers (decision 0019) |
+| `PLATFORM_ALLOWED_IPS` | empty (all allowed) | IP addresses or CIDR ranges, comma-separated, that may reach `/api/v1/platform/*`; any other gets a plain 404, audited. Production: the office IP |
+| `SANCTUM_STATEFUL_DOMAINS` | `127.0.0.1:5173,127.0.0.1:5174` | Hosts whose requests get sign-in cookies (Phase 1): the school app and the console |
 | `DB_CONNECTION` | `mongodb` | Always `mongodb` |
 | `MONGODB_URI` | `mongodb://mongo:27017/?replicaSet=rs0` | MongoDB address; must name the replica set |
 | `MONGODB_DATABASE` | `campus_tab` | Database name (tests force `campus_tab_test`) |
@@ -70,7 +72,7 @@ Set on the `web` container only: `VITE_USE_POLLING=true` (watch files by polling
 
 ## Host ports (local stack)
 
-Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `WEB_PORT` 5173, `REVERB_PORT` 8080, `MONGO_PORT` 27017, `REDIS_PORT` 6379, `MAILPIT_SMTP_PORT` 1025, `MAILPIT_UI_PORT` 8025.
+Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `WEB_PORT` 5173, `CONSOLE_PORT` 5174, `REVERB_PORT` 8080, `MONGO_PORT` 27017, `REDIS_PORT` 6379, `MAILPIT_SMTP_PORT` 1025, `MAILPIT_UI_PORT` 8025.
 
 ## Code settings (`backend/config/`)
 

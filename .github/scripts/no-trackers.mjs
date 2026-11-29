@@ -41,7 +41,7 @@ function walk(dir) {
     }
   }
 }
-for (const dir of ['frontend/dist', 'apps/mobile/android/app/src/main/AndroidManifest.xml']) {
+for (const dir of ['frontend/dist', 'frontend/dist-console', 'apps/mobile/android/app/src/main/AndroidManifest.xml']) {
   if (existsSync(dir) && statSync(dir).isDirectory()) walk(dir);
 }
 

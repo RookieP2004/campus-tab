@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Select, Spinner } from '@/components/ui/form';
 import { StudentResultsTab } from '@/features/assessment/StudentResultsTab';
 import { StudentAttendance } from '@/features/attendance/StudentAttendance';
-import { errorText, fieldError } from '@/features/auth/errors';
+import { errorText, fieldError } from '@/shared/errors';
 import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { apiGet } from '@/lib/api';

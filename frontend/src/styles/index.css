@@ -2,8 +2,10 @@
 @import "@campus-tab/ui/tokens.css";
 @import "@campus-tab/ui/theme.css";
 
-/* Let Tailwind see class names used inside packages/ui. */
+/* Let Tailwind see class names used inside packages/ui, and in src/ for the
+   console, whose build starts from frontend/console/. */
 @source "../../../packages/ui/src";
+@source "..";
 
 @layer base {
   html {

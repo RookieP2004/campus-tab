@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Alert, Card, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { holds, scopeOf } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { apiGet } from '@/lib/api';

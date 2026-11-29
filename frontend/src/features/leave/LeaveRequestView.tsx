@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Dialog, Field, Input, Textarea } from '@/components/ui/form';
 import { Link } from 'react-router';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { formatDate, formatDateTime } from '@/lib/format';

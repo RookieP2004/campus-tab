@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Select } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { rupees } from '@/features/fees/api';
 import { StepUpField } from '@/features/fees/StepUpField';
 import { isStepUpRequest, useStepUp } from '@/features/fees/useStepUp';

@@ -1,37 +1,45 @@
 /// <reference types="vitest/config" />
-import { fileURLToPath, URL } from 'node:url';
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, mergeConfig, type Plugin } from 'vite';
+import { moduleReport, sharedConfig } from './vite.shared';
 
-const usePolling = process.env.VITE_USE_POLLING === 'true';
+/**
+ * The school app: index.html, port 5173, output dist/ (also what the
+ * Android, iOS, Windows and macOS apps are built from). The platform
+ * console is a separate build (vite.console.config.ts).
+ *
+ * The browser always opens the app at http://127.0.0.1:5173 (never
+ * "localhost"), so sign-in cookies stay on one host.
+ */
 
-// The browser always opens the app at http://127.0.0.1:5173 (never
-// "localhost"), so sign-in cookies set in Phase 1 stay on one host.
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  // Logo and favicon are served straight from packages/ui/assets/.
-  publicDir: fileURLToPath(new URL('../packages/ui/assets', import.meta.url)),
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+/**
+ * The dev server would otherwise serve frontend/console/ (the console's
+ * page) and the console's source files. Here a visit to /console is just
+ * an unknown address: the school page loads and its router answers "page
+ * not found"; console files are a plain 404. The production build never
+ * contains them (scripts/check-bundles.mjs).
+ */
+function hideConsole(): Plugin {
+  return {
+    name: 'campus-tab-hide-console',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0] ?? '';
+        if (/^\/console(\/[^.]*|\/index\.html)?$/.test(path)) {
+          req.url = '/';
+        } else if (/^\/(console\/|src\/console\/|src\/features\/console\/|src\/locales\/[^/]+\/console\.json)/.test(path)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        next();
+      });
     },
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    strictPort: true,
-    // Docker on Windows does not forward file-change events from the D:
-    // drive into the container, so watch by polling.
-    watch: usePolling ? { usePolling: true, interval: 300 } : undefined,
-    hmr: { host: '127.0.0.1', clientPort: 5173 },
-    proxy: {
-      // Same-origin API calls: the browser talks to 127.0.0.1:5173 and Vite
-      // forwards /api and /sanctum to the api container.
-      '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false },
-      '/sanctum': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000', changeOrigin: false },
-    },
-  },
+  };
+}
+
+export default mergeConfig(sharedConfig(5173), defineConfig({
+  plugins: [hideConsole(), moduleReport('school')],
   preview: {
     host: '0.0.0.0',
     port: 4173,
@@ -47,4 +55,4 @@ export default defineConfig({
     maxWorkers: 2,
     testTimeout: 15_000,
   },
-});
+}));

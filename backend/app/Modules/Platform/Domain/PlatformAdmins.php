@@ -67,7 +67,7 @@ class PlatformAdmins
             'password_link_expires_at' => now()->addHours($hours),
         ])->save();
 
-        $url = config('identity.frontend_url').'/console/set-password?token='.$token;
+        $url = config('identity.console_url').'/set-password?token='.$token;
         Mail::to($admin->email)->send(new ConsolePasswordLinkMail($url, $hours));
 
         $this->audit->record('platform_admin.password_link_sent', null, entity: 'platform_admins', entityId: (string) $admin->getKey());

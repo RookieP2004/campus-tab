@@ -21,8 +21,23 @@ When it is up:
 | What | Where |
 | --- | --- |
 | API health check | http://127.0.0.1:8000/api/v1/health |
-| Web app (Vite dev server) | http://127.0.0.1:5173 |
+| School web app (Vite dev server) | http://127.0.0.1:5173 |
+| Platform console, our team only (its own Vite dev server) | http://127.0.0.1:5174 |
 | Mailpit (test email inbox) | http://127.0.0.1:8025 |
+
+Ports (change them in `infra/.env` if one is taken):
+
+| Port | Variable | Service |
+| --- | --- | --- |
+| 8000 | `API_PORT` | API (`api`) |
+| 5173 | `WEB_PORT` | School web app (`web`) |
+| 5174 | `CONSOLE_PORT` | Platform console (`console`); the school app has no console routes |
+| 8080 | `REVERB_PORT` | WebSockets (`reverb`) |
+| 27017 | `MONGO_PORT` | MongoDB |
+| 6379 | `REDIS_PORT` | Redis |
+| 1025, 8025 | `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT` | Mailpit |
+
+A console admin is made on the server only: `docker compose exec api php artisan platform:create-admin "Name" admin@campustab.test`. The set-password link goes to Mailpit and opens the console on 5174.
 
 Useful commands (run from `infra/`):
 

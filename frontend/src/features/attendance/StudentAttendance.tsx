@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Spinner } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { type AttendanceCode, useAttendanceSettings, useStudentAttendance } from './api';

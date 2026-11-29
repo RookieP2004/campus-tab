@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Alert, Spinner } from '@/components/ui/form';
 import { AuthLayout } from '@/features/auth/AuthLayout';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { ApiError, apiGet } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import type { Verification } from './api';

@@ -5,10 +5,10 @@ import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 import { BrandLockup } from '@/components/brand/BrandLockup';
 import { Button } from '@/components/ui/button';
 import { Dialog, Spinner } from '@/components/ui/form';
-import { isSignedOutError } from '@/features/auth/api';
-import { IdleWarning } from '@/features/auth/RequireSession';
-import { LanguagePicker } from '@/features/shell/LanguagePicker';
-import { ThemePicker } from '@/features/shell/ThemePicker';
+import { isSignedOutError } from '@/shared/errors';
+import { IdleWarning } from '@/shared/IdleWarning';
+import { LanguagePicker } from '@/shared/LanguagePicker';
+import { ThemePicker } from '@/shared/ThemePicker';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useActivity } from '@/stores/activity';
@@ -38,20 +38,20 @@ export function ConsoleLayout() {
 
   const admin = me.data;
 
-  if (!admin) return <Navigate to="/console/sign-in" replace />;
-  if (me.data?.session.mfa_enrolment_only || me.data?.mfa.enabled === false) return <Navigate to="/console/enrol" replace />;
+  if (!admin) return <Navigate to="/sign-in" replace />;
+  if (me.data?.session.mfa_enrolment_only || me.data?.mfa.enabled === false) return <Navigate to="/enrol" replace />;
 
   const signOut = async () => {
     await consoleAuth.logout().catch(() => undefined);
     queryClient.clear();
-    navigate('/console/sign-in', { replace: true });
+    navigate('/sign-in', { replace: true });
   };
 
   const links = [
-    { to: '/console', label: t('console.nav.schools'), icon: Building2, end: true },
-    { to: '/console/alerts', label: t('console.nav.alerts'), icon: Bell, end: false },
-    { to: '/console/audit', label: t('console.nav.audit'), icon: History, end: false },
-    { to: '/console/sessions', label: t('console.nav.sessions'), icon: MonitorSmartphone, end: false },
+    { to: '/', label: t('console.nav.schools'), icon: Building2, end: true },
+    { to: '/alerts', label: t('console.nav.alerts'), icon: Bell, end: false },
+    { to: '/audit', label: t('console.nav.audit'), icon: History, end: false },
+    { to: '/sessions', label: t('console.nav.sessions'), icon: MonitorSmartphone, end: false },
   ];
 
   return (
@@ -100,7 +100,7 @@ export function ConsoleLayout() {
           onDone={async (enrolOnly) => {
             useActivity.getState().touch();
             useSessionState.getState().resume();
-            if (enrolOnly) navigate('/console/enrol', { replace: true });
+            if (enrolOnly) navigate('/enrol', { replace: true });
             await queryClient.invalidateQueries();
           }}
         />

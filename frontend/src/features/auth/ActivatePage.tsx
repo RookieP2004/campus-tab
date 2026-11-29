@@ -11,7 +11,7 @@ import { useSchoolCode } from '@/stores/school';
 import { useSessionState } from '@/stores/session';
 import { activation } from './api';
 import { AuthLayout } from './AuthLayout';
-import { errorText, fieldError } from './errors';
+import { errorText, fieldError } from '@/shared/errors';
 
 type Step = { step: 'key' } | { step: 'chief'; key: string; school: { code: string; name: string }; sentTo: string };
 

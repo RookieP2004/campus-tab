@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Alert, Field, Input } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
-import { ApiError } from '@/lib/api';
 import { type SignInResult, signIn } from './api';
-import { errorText } from './errors';
+import { errorText } from '@/shared/errors';
+import { MfaStep } from '@/shared/MfaStep';
 
 type Completed = Exclude<SignInResult, { mfa_required: true }>;
 
@@ -31,7 +31,7 @@ export function SignInForm({
   const [challenge, setChallenge] = useState<string | null>(null);
 
   if (challenge) {
-    return <MfaStep challenge={challenge} onSignedIn={onSignedIn} onRestart={() => setChallenge(null)} />;
+    return <MfaStep challenge={challenge} verify={signIn.mfa} onSignedIn={onSignedIn} onRestart={() => setChallenge(null)} />;
   }
 
   return (
@@ -88,87 +88,6 @@ function PasswordStep({
       <Button type="submit" disabled={form.formState.isSubmitting}>
         {form.formState.isSubmitting ? t('common.working') : submitLabel}
       </Button>
-    </form>
-  );
-}
-
-export function MfaStep({
-  challenge,
-  onSignedIn,
-  onRestart,
-  verify = signIn.mfa,
-}: {
-  challenge: string;
-  onSignedIn: (result: Completed) => void;
-  onRestart: () => void;
-  verify?: (body: { challenge: string; code: string }) => Promise<SignInResult>;
-}) {
-  const { t } = useTranslation();
-  const [useRecovery, setUseRecovery] = useState(false);
-  const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (code.trim() === '') {
-      setError(t(useRecovery ? 'auth.errors.recoveryRequired' : 'auth.errors.codeRequired'));
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await verify({ challenge, code: code.trim() });
-      if (!result.mfa_required) onSignedIn(result);
-    } catch (e) {
-      setCode('');
-      if (e instanceof ApiError && (e.code === 'mfa_challenge_expired' || e.status === 401)) {
-        onRestart();
-        return;
-      }
-      setError(errorText(t, e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      <p className="text-sm text-muted">{t(useRecovery ? 'auth.mfa.recoveryIntro' : 'auth.mfa.intro')}</p>
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      <Field label={t(useRecovery ? 'auth.mfa.recoveryCode' : 'auth.mfa.code')}>
-        {(props) => (
-          <Input
-            {...props}
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoComplete="one-time-code"
-            inputMode={useRecovery ? 'text' : 'numeric'}
-            maxLength={useRecovery ? 11 : 6}
-            autoFocus
-            className="font-mono tracking-widest"
-          />
-        )}
-      </Field>
-      <Button type="submit" disabled={busy}>
-        {busy ? t('common.working') : t('auth.mfa.submit')}
-      </Button>
-      <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <button
-          type="button"
-          className="text-primary underline-offset-2 hover:underline"
-          onClick={() => {
-            setUseRecovery((v) => !v);
-            setCode('');
-            setError(null);
-          }}
-        >
-          {t(useRecovery ? 'auth.mfa.useApp' : 'auth.mfa.useRecovery')}
-        </button>
-        <button type="button" className="text-muted underline-offset-2 hover:underline" onClick={onRestart}>
-          {t('auth.mfa.startAgain')}
-        </button>
-      </div>
     </form>
   );
 }

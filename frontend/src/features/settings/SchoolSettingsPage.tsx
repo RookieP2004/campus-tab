@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Select, Spinner } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
-import { errorText, fieldError } from '@/features/auth/errors';
+import { errorText, fieldError } from '@/shared/errors';
 import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { ApiError, apiGet } from '@/lib/api';

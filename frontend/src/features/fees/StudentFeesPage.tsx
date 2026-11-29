@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Select, Spinner, Textarea } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { apiGet } from '@/lib/api';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { type AdjustmentKind, adjustmentKinds, demandChip, fees, rupees, type StudentFees, validRupees } from './api';

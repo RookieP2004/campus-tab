@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Spinner, Textarea } from '@/components/ui/form';
 import { allSections, useClasses } from '@/features/academic/api';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { holds, scopeOf } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { formatBytes, formatDate, formatDateTime } from '@/lib/format';

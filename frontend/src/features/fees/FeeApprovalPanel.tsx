@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, Spinner, Textarea } from '@/components/ui/form';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { apiGet } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { type Adjustment, type Cancellation, type Closing, fees, rupees } from './api';

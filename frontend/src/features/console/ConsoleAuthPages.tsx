@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Field, Input } from '@/components/ui/form';
-import { AuthLayout } from '@/features/auth/AuthLayout';
-import { errorText } from '@/features/auth/errors';
-import { MfaEnrolPanel } from '@/features/auth/MfaEnrolPanel';
-import { NewPasswordForm } from '@/features/auth/PasswordPages';
-import { MfaStep } from '@/features/auth/SignInForm';
+import { AuthFrame } from '@/shared/AuthFrame';
+import { errorText } from '@/shared/errors';
+import { MfaEnrolPanel } from '@/shared/MfaEnrolPanel';
+import { NewPasswordForm } from '@/shared/NewPasswordForm';
+import { MfaStep } from '@/shared/MfaStep';
 import { useSessionState } from '@/stores/session';
 import { consoleAuth, consoleMeKey } from './api';
 
@@ -25,7 +25,7 @@ export function ConsoleSignInForm({ initialEmail, onDone }: { initialEmail?: str
     return (
       <MfaStep
         challenge={challenge}
-        verify={consoleAuth.verify as never}
+        verify={consoleAuth.verify}
         onRestart={() => setChallenge(null)}
         onSignedIn={(result) => onDone(result.mfa_enrolment_required)}
       />
@@ -76,15 +76,15 @@ export function ConsoleSignInPage() {
   const resume = useSessionState((s) => s.resume);
 
   return (
-    <AuthLayout title={t('console.signIn.title')} subtitle={t('console.signIn.subtitle')}>
+    <AuthFrame title={t('console.signIn.title')} subtitle={t('console.signIn.subtitle')}>
       <ConsoleSignInForm
         onDone={async (enrolOnly) => {
           resume();
           await queryClient.invalidateQueries({ queryKey: consoleMeKey });
-          navigate(enrolOnly ? '/console/enrol' : '/console', { replace: true });
+          navigate(enrolOnly ? '/enrol' : '/', { replace: true });
         }}
       />
-    </AuthLayout>
+    </AuthFrame>
   );
 }
 
@@ -94,17 +94,17 @@ export function ConsoleEnrolPage() {
   const queryClient = useQueryClient();
 
   return (
-    <AuthLayout title={t('auth.enrol.title')} subtitle={t('console.enrolSubtitle')}>
+    <AuthFrame title={t('auth.enrol.title')} subtitle={t('console.enrolSubtitle')}>
       <MfaEnrolPanel
         start={consoleAuth.enrolStart}
         confirm={consoleAuth.enrolConfirm}
         accountLabel="Campus TAB platform console"
         onFinished={async () => {
           await queryClient.invalidateQueries({ queryKey: consoleMeKey });
-          navigate('/console', { replace: true });
+          navigate('/', { replace: true });
         }}
       />
-    </AuthLayout>
+    </AuthFrame>
   );
 }
 
@@ -114,16 +114,16 @@ export function ConsoleSetPasswordPage() {
   const token = params.get('token') ?? '';
 
   return (
-    <AuthLayout title={t('auth.password.setTitle')} subtitle={t('auth.password.rules')}>
+    <AuthFrame title={t('auth.password.setTitle')} subtitle={t('auth.password.rules')}>
       {token ? (
         <NewPasswordForm
           submit={(password, confirmation) => consoleAuth.setPassword({ token, password, password_confirmation: confirmation })}
-          doneLink="/console/sign-in"
+          doneLink="/sign-in"
         />
       ) : (
         <Alert tone="danger">{t('auth.apiErrors.password_link_invalid')}</Alert>
       )}
-    </AuthLayout>
+    </AuthFrame>
   );
 }
 

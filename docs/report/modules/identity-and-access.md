@@ -34,7 +34,7 @@ _Screens arrive in Phase 1 part C: school-code entry, sign-in (password + MFA, O
 - **School code** ([`SchoolCodePage.tsx`](../../../frontend/src/features/auth/SchoolCodePage.tsx)), showing the school's public branding.
 - **Sign-in** with password, then an MFA code or a recovery code ([`SignInPage.tsx`](../../../frontend/src/features/auth/SignInPage.tsx), [`SignInForm.tsx`](../../../frontend/src/features/auth/SignInForm.tsx)).
 - **Parent SMS-code sign-in** ([`ParentOtpPage.tsx`](../../../frontend/src/features/auth/ParentOtpPage.tsx)).
-- **MFA enrolment** ([`MfaEnrolPage.tsx`](../../../frontend/src/features/auth/MfaEnrolPage.tsx), [`MfaEnrolPanel.tsx`](../../../frontend/src/features/auth/MfaEnrolPanel.tsx)):
+- **MFA enrolment** ([`MfaEnrolPage.tsx`](../../../frontend/src/features/auth/MfaEnrolPage.tsx), [`MfaEnrolPanel.tsx`](../../../frontend/src/shared/MfaEnrolPanel.tsx)):
   - the QR code is drawn in the browser, so the secret never goes to another service
   - the key is shown for typing in
   - the recovery codes are shown once, with download and print

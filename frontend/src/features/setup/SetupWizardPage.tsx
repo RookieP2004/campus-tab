@@ -6,7 +6,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Field, Input, Select, Spinner } from '@/components/ui/form';
 import { academicKeys, allSections, structure, useAssignments, useClasses, useSubjects, useYears } from '@/features/academic/api';
-import { errorText, fieldError } from '@/features/auth/errors';
+import { errorText, fieldError } from '@/shared/errors';
 import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { peopleKeys, type PasswordSetup, useStaffList } from '@/features/people/api';

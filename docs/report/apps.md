@@ -13,6 +13,9 @@ One React build runs in four app shells: Capacitor 8 for Android and iOS, Tauri 
 
 ## 2. Who uses it and from which screens
 
+The apps are built from the school app only (`frontend/dist`). The platform console is a separate build and is never in them (decision 0019; `npm run check:bundles` proves it).
+
+
 Everyone, from the same screens as the web app. App-only code:
 
 | File | What it does |

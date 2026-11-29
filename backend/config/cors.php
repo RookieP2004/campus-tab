@@ -19,8 +19,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    // Only the web app may call the API from a browser; set FRONTEND_URL
-    // (comma-separated for several) per environment.
+    // Only the school web app may call the school API from a browser; set
+    // FRONTEND_URL (comma-separated for several) per environment. The
+    // platform API answers only CONSOLE_URL (App\Support\Http\AppOriginCors).
     'allowed_origins' => array_values(array_filter(explode(',', (string) env('FRONTEND_URL', 'http://127.0.0.1:5173')))),
 
     'allowed_origins_patterns' => [],

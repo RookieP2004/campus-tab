@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card } from '@/components/ui/form';
 import { allSections, useClasses } from '@/features/academic/api';
-import { errorText } from '@/features/auth/errors';
+import { errorText } from '@/shared/errors';
 import { ApiError } from '@/lib/api';
 import { type SetupCodeSheet, students } from './api';
 import { PageHeader, TableFrame, td, th } from './ui';
