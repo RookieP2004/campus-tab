@@ -252,6 +252,7 @@ Screens are in [`features/assessment/`](../../frontend/src/features/assessment/)
 - Open the app at **http://127.0.0.1:5173**, never `localhost`: sign-in cookies (Phase 1) are tied to one host name.
 - The dev server runs in the `web` container, binds to `0.0.0.0` and watches files by polling, because Docker on Windows does not pass file-change events from the D: drive.
 - `node_modules` folders live in Docker volumes; run npm through `docker compose run --rm web …` (see [operations.md](operations.md)).
+- **No PostCSS config.** Tailwind runs through its Vite plugin (`@tailwindcss/vite`). [`vite.shared.ts`](../../frontend/vite.shared.ts) sets `css.postcss` to an empty inline config, so Vite never searches the folders above the project for `postcss.config.*`. A stray `D:\postcss.config.mjs` once broke the CSS of the no-Docker setup ("Cannot find module '@tailwindcss/postcss'"). Don't add a PostCSS config to the project.
 
 ## Languages load on demand (2026-11-28)
 
