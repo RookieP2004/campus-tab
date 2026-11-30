@@ -18,6 +18,7 @@ use App\Modules\People\Domain\Electives;
 use App\Modules\People\Domain\Families;
 use App\Modules\People\Models\Enrolment;
 use App\Modules\People\Models\Student;
+use App\Modules\Reports\Domain\Pdf\OffPdfRenderer;
 use App\Modules\Reports\Domain\Pdf\PdfRenderer;
 use App\Modules\Reports\Jobs\ProcessReportCardRun;
 use App\Modules\Reports\Models\ReportCard;
@@ -373,15 +374,20 @@ class ReportCards
             'admission_no' => $student?->admission_no,
             'roll_no' => $enrolment?->roll_no,
         ], self::verifyUrl($tenant->code, $code));
-        $bytes = $this->pdf->render($html);
-        $path = 'tenants/'.$tenantId.'/report-cards/'.$card->year_id.'/'.$card->student_id.'/v'.$card->version.'-'.Str::lower(Str::random(8)).'.pdf';
-        SchoolFiles::disk()->put($path, $bytes);
+        // With PDFs off (a demo PC without Docker) the card is published without one.
+        $pdf = null;
+        if (! $this->pdf instanceof OffPdfRenderer) {
+            $bytes = $this->pdf->render($html);
+            $path = 'tenants/'.$tenantId.'/report-cards/'.$card->year_id.'/'.$card->student_id.'/v'.$card->version.'-'.Str::lower(Str::random(8)).'.pdf';
+            SchoolFiles::disk()->put($path, $bytes);
+            $pdf = ['path' => $path, 'size' => strlen($bytes), 'sha256' => hash('sha256', $bytes)];
+        }
 
-        DB::connection('mongodb')->transaction(function () use ($card, $by, $action, $code, $path, $bytes, $alsoInside): void {
+        DB::connection('mongodb')->transaction(function () use ($card, $by, $action, $code, $pdf, $alsoInside): void {
             $card->fill([
                 'status' => ReportCard::PUBLISHED,
                 'verify_hash' => hash('sha256', $code),
-                'pdf' => ['path' => $path, 'size' => strlen($bytes), 'sha256' => hash('sha256', $bytes)],
+                'pdf' => $pdf,
                 'published_by' => $by,
                 'history' => [...$card->history, $this->entry($action, $by)],
             ])->save();

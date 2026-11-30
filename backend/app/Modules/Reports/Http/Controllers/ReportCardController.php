@@ -8,6 +8,7 @@ use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Models\User;
 use App\Modules\People\Models\Student;
 use App\Modules\Reports\Domain\CardAccess;
+use App\Modules\Reports\Domain\Pdf\OffPdfRenderer;
 use App\Modules\Reports\Domain\ReportCards;
 use App\Modules\Reports\Domain\ResultBuilder;
 use App\Modules\Reports\Models\ReportCard;
@@ -144,12 +145,15 @@ class ReportCardController
     {
         $user = $this->user($request);
         $card = $this->find($user, $id);
-        if ($card->pdf === null) {
+        if ($card->pdf === null && ! OffPdfRenderer::active()) {
             throw new ApiException('no_pdf', 'This card has no PDF yet: it is made when the card is published.', 409);
         }
         // The PDF is the whole card: not for a subject teacher, who sees only their subjects.
         if (! $this->access->mayDownload($user, $card)) {
             throw new ApiException('forbidden', 'Only the Class Mentor, the school leaders and the family can open the whole card.', 403);
+        }
+        if ($card->pdf === null) {
+            throw OffPdfRenderer::unavailable();
         }
 
         return response()->json(['data' => [

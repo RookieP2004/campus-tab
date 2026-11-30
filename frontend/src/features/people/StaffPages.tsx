@@ -14,6 +14,7 @@ import { type Allocation, type PasswordSetup, peopleKeys, staff, type StaffProfi
 import { completeAllocation, emptyAllocation, isEmptyAllocation } from './allocation';
 import { AllocationFields } from './AllocationFields';
 import { Checkbox, PageHeader, StatusChip } from './ui';
+import { roleNames } from './roleNames';
 
 /**
  * Roles a school can give staff. The server refuses any the person may not
@@ -107,7 +108,7 @@ function StaffListItem({ row, canApprove, onApproved }: { row: StaffRow; canAppr
         <div className="min-w-0">
           <p className="truncate font-medium">{row.name}</p>
           <p className="truncate text-xs text-muted">
-            {[row.designation, row.employee_code, (row.roles.length > 0 ? row.roles : (row.requested_roles ?? [])).map((r) => t(`roles.${r}`, { defaultValue: r })).join(', ')]
+            {[row.designation, row.employee_code, roleNames(t, row.roles.length > 0 ? row.roles : (row.requested_roles ?? []), row.subjects).join(', ')]
               .filter(Boolean)
               .join(' · ')}
           </p>
@@ -337,7 +338,7 @@ export function StaffProfilePage() {
   if (query.isError) return <Alert tone="danger">{errorText(t, query.error)}</Alert>;
 
   const s = query.data;
-  const roleNames = (s.roles.length > 0 ? s.roles : (s.requested_roles ?? [])).map((r) => t(`roles.${r}`, { defaultValue: r }));
+  const roleList = roleNames(t, s.roles.length > 0 ? s.roles : (s.requested_roles ?? []), s.subjects);
 
   return (
     <div className="flex flex-col gap-4">
@@ -374,7 +375,7 @@ export function StaffProfilePage() {
           <ProfileItem label={t('staff.form.phone')} value={s.phone} />
           <ProfileItem label={t('staff.profile.type')} value={s.type ? t(`staff.type.${s.type}`) : null} />
           <ProfileItem label={t('staff.profile.joined')} value={s.joined_on} />
-          <ProfileItem label={s.roles.length > 0 ? t('staff.form.roles') : t('staff.profile.requestedRoles')} value={roleNames.join(', ')} />
+          <ProfileItem label={s.roles.length > 0 ? t('staff.form.roles') : t('staff.profile.requestedRoles')} value={roleList.join(', ')} />
           <ProfileItem
             label={t('staff.profile.account')}
             value={s.account ? `${t(`staff.account.${s.account.status}`, { defaultValue: s.account.status })} · ${s.account.mfa ? t('staff.profile.mfaOn') : t('staff.profile.mfaOff')}` : t('staff.profile.noAccount')}

@@ -62,9 +62,11 @@ class StaffController
         }
 
         $users = User::query()->whereIn('_id', $query->clone()->pluck('user_id')->filter()->values()->all())->get()->keyBy(fn (User $u) => (string) $u->getKey());
+        $staff = $query->get();
+        $subjects = app(Structure::class)->subjectNamesByTeacher($staff->map(fn (Staff $s) => (string) $s->getKey())->all());
 
         return response()->json([
-            'data' => $query->get()->map(fn (Staff $s) => $this->row($s, $users[$s->user_id ?? ''] ?? null))->values(),
+            'data' => $staff->map(fn (Staff $s) => $this->row($s, $users[$s->user_id ?? ''] ?? null, $subjects[(string) $s->getKey()] ?? []))->values(),
             'can' => [
                 'create' => $access->allows($this->user($request), 'staff.create'),
                 'draft' => $access->allows($this->user($request), 'staff.draft'),
@@ -227,10 +229,13 @@ class StaffController
     }
 
     /**
+     * @param  list<string>|null  $subjects  the subjects they teach this year (worked out when not given)
      * @return array<string, mixed>
      */
-    private function row(Staff $s, ?User $user): array
+    private function row(Staff $s, ?User $user, ?array $subjects = null): array
     {
+        $subjects ??= app(Structure::class)->subjectNamesByTeacher([(string) $s->getKey()])[(string) $s->getKey()] ?? [];
+
         return [
             'id' => (string) $s->getKey(),
             'employee_code' => $s->employee_code,
@@ -243,6 +248,8 @@ class StaffController
             'joined_on' => $s->joined_on,
             'wings' => $s->wings,
             'roles' => $user !== null ? $user->roles : [],
+            // What they teach this year, shown beside "Subject Teacher".
+            'subjects' => $subjects,
             'account' => $user === null ? null : ['status' => $user->status, 'mfa' => $user->mfaEnabled()],
             'requested_roles' => $s->requested_roles,
             'drafted_by' => $s->drafted_by,

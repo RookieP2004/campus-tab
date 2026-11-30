@@ -9,6 +9,7 @@ import { LanguagePicker } from '@/shared/LanguagePicker';
 import { accountItems } from './navItems';
 import { Popover } from './Popover';
 import { useSignOut } from './shellHooks';
+import { roleName, roleNames } from '@/features/people/roleNames';
 
 function initials(name: string): string {
   return name
@@ -53,7 +54,7 @@ export function ProfileMenu() {
         <div className="flex flex-col gap-3">
           <div>
             <p className="text-sm font-semibold">{me.name}</p>
-            <p className="text-xs text-muted">{me.roles.map((r) => t(`roles.${r}`, { defaultValue: r })).join(' · ')}</p>
+            <p className="text-xs text-muted">{roleNames(t, me.roles, me.subjects).join(' · ')}</p>
           </div>
           <RoleSwitcher onChosen={close} />
           <LanguagePicker className="w-full [&_select]:w-full" />
@@ -108,7 +109,7 @@ function RoleSwitcher({ onChosen }: { onChosen: () => void }) {
             }}
             className="size-4 accent-[var(--ct-primary-solid)]"
           />
-          {t(`roles.${role.name}`, { defaultValue: role.label })}
+          {roleName(t, role.name, me.subjects, role.label)}
         </label>
       ))}
     </fieldset>

@@ -6315,6 +6315,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             date: string;
+                            /** @description The Principal's attendance is not taken (StaffAttendanceService::tracked). */
                             staff: {
                                 can_enter: boolean;
                                 designation: string | null;
@@ -6334,6 +6335,7 @@ export interface operations {
                                 } | null;
                                 roles: string | string[];
                                 staff_id: string;
+                                subjects: string | string[];
                             }[];
                         };
                     };
@@ -6489,7 +6491,7 @@ export interface operations {
                             ok: number;
                             rows: {
                                 label: string;
-                                messages: (string | ("No active staff member has employee_code ." | "date must be a past or today's date, YYYY-MM-DD."))[];
+                                messages: (string | ("No active staff member has employee_code ." | "The Principal's attendance is not taken ()." | "date must be a past or today's date, YYYY-MM-DD."))[];
                                 row: number;
                                 /** @enum {string} */
                                 status: "ok" | "error";
@@ -7702,6 +7704,8 @@ export interface operations {
                             requested_at: string | null;
                             requested_by: string;
                             requested_by_role: string | null;
+                            /** @description What they taught when they asked, shown beside "Subject Teacher". */
+                            requested_by_subjects: string | string[];
                             self_approved: boolean;
                             status: string;
                             student: string;
@@ -7762,6 +7766,8 @@ export interface operations {
                             requested_at: string | null;
                             requested_by: string;
                             requested_by_role: string | null;
+                            /** @description What they taught when they asked, shown beside "Subject Teacher". */
+                            requested_by_subjects: string | string[];
                             self_approved: boolean;
                             status: string;
                             student: string;
@@ -7815,6 +7821,8 @@ export interface operations {
                             requested_at: string | null;
                             requested_by: string;
                             requested_by_role: string | null;
+                            /** @description What they taught when they asked, shown beside "Subject Teacher". */
+                            requested_by_subjects: string | string[];
                             self_approved: boolean;
                             status: string;
                             student: string;
@@ -7872,6 +7880,8 @@ export interface operations {
                             requested_at: string | null;
                             requested_by: string;
                             requested_by_role: string | null;
+                            /** @description What they taught when they asked, shown beside "Subject Teacher". */
+                            requested_by_subjects: string | string[];
                             self_approved: boolean;
                             status: string;
                             student: string;
@@ -7930,6 +7940,8 @@ export interface operations {
                             requested_at: string | null;
                             requested_by: string;
                             requested_by_role: string | null;
+                            /** @description What they taught when they asked, shown beside "Subject Teacher". */
+                            requested_by_subjects: string | string[];
                             self_approved: boolean;
                             status: string;
                             student: string;
@@ -12965,6 +12977,8 @@ export interface operations {
                                 ends_at: string | null;
                                 idle_minutes: number;
                             };
+                            /** @description What they teach this year, shown beside "Subject Teacher" wherever their role is. */
+                            subjects: string;
                             /** @description For the socket: the private channel is school.<tenant_id>.user.<id>. */
                             tenant_id: string;
                         };
@@ -17239,6 +17253,8 @@ export interface operations {
                             }[];
                             id: string;
                             issued_at: string | null;
+                            /** @description REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here. */
+                            pdf_off: boolean;
                             reissue_reason: string | null;
                             remarks: string[] | {
                                 subjects: unknown[];
@@ -17385,6 +17401,8 @@ export interface operations {
                             }[];
                             id: string;
                             issued_at: string | null;
+                            /** @description REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here. */
+                            pdf_off: boolean;
                             reissue_reason: string | null;
                             remarks: string[] | {
                                 subjects: unknown[];
@@ -17461,6 +17479,8 @@ export interface operations {
                             }[];
                             id: string;
                             issued_at: string | null;
+                            /** @description REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here. */
+                            pdf_off: boolean;
                             reissue_reason: string | null;
                             remarks: string[] | {
                                 subjects: unknown[];
@@ -17535,6 +17555,8 @@ export interface operations {
                                 }[];
                                 id: string;
                                 issued_at: string | null;
+                                /** @description REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here. */
+                                pdf_off: boolean;
                                 reissue_reason: string | null;
                                 remarks: string[] | {
                                     subjects: unknown[];
@@ -17677,6 +17699,8 @@ export interface operations {
                                 }[];
                                 id: string;
                                 issued_at: string | null;
+                                /** @description REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here. */
+                                pdf_off: boolean;
                                 reissue_reason: string | null;
                                 remarks: string[] | {
                                     subjects: unknown[];
@@ -17833,6 +17857,8 @@ export interface operations {
                                 }[];
                                 id: string;
                                 issued_at: string | null;
+                                /** @description REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here. */
+                                pdf_off: boolean;
                                 reissue_reason: string | null;
                                 remarks: string[] | {
                                     subjects: unknown[];
@@ -18562,6 +18588,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: string | string[];
                             type: string;
                             wings: string[];
                         }[];
@@ -18652,6 +18680,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: null;
                             teaches: string;
                             type: string;
                             wings: string[];
@@ -18716,6 +18746,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: null;
                             teaches: string;
                             type: string;
                             wings: string[];
@@ -18792,6 +18824,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: null;
                             teaches: string;
                             type: string;
                             wings: string[];
@@ -18869,6 +18903,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: null;
                             teaches: string;
                             type: string;
                             wings: string[];
@@ -18952,6 +18988,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: null;
                             teaches: string;
                             type: string;
                             wings: string[];
@@ -19017,6 +19055,8 @@ export interface operations {
                             requested_roles: string[];
                             roles: string[];
                             status: string;
+                            /** @description What they teach this year, shown beside "Subject Teacher". */
+                            subjects: null;
                             teaches: string;
                             type: string;
                             wings: string[];

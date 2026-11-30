@@ -6,6 +6,7 @@ use App\Support\Integrations\Integrations;
 use App\Support\Sms\SmsSender;
 use App\Support\Uploads\ClamAvScanner;
 use App\Support\Uploads\FakeVirusScanner;
+use App\Support\Uploads\OffVirusScanner;
 use App\Support\Uploads\VirusScanner;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
@@ -41,7 +42,13 @@ class AppServiceProvider extends ServiceProvider
                 throw new RuntimeException('VIRUS_SCAN_DRIVER=fake is allowed only in tests.');
             }
 
+            // `off` (no scanning) is for a demo PC without Docker only: anywhere else it is refused, like the log mailer.
+            if ($driver === 'off' && ! $this->app->environment('local')) {
+                throw new RuntimeException('VIRUS_SCAN_DRIVER [off] is allowed only when APP_ENV=local. Run ClamAV and use VIRUS_SCAN_DRIVER=clamav for '.$this->app->environment().'.');
+            }
+
             return match ($driver) {
+                'off' => new OffVirusScanner,
                 'fake' => new FakeVirusScanner,
                 'clamav' => new ClamAvScanner((string) config('uploads.clamav.host'), (int) config('uploads.clamav.port'), (float) config('uploads.clamav.timeout')),
                 default => throw new RuntimeException("Unknown VIRUS_SCAN_DRIVER [{$driver}]."),

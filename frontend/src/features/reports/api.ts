@@ -61,6 +61,8 @@ export interface ReportCard {
   attendance: CardAttendance | null;
   reissue_reason: string | null;
   has_pdf: boolean;
+  /** REPORTS_PDF_DRIVER=off (a demo PC without Docker): Download PDF explains there are no PDFs here. */
+  pdf_off?: boolean;
   history: HistoryEntry[];
   can: { remark_class: boolean; remark_subjects: string[]; review: boolean; reissue: boolean; download: boolean };
 }

@@ -24,6 +24,7 @@ import {
   useStaffDay,
 } from './api';
 import { codeTone, monthOf } from './codes';
+import { roleNames } from '@/features/people/roleNames';
 
 const STAFF_CODES: StaffRecord['status'][] = ['P', 'A', 'L', 'HD', 'LV'];
 
@@ -240,7 +241,7 @@ export function StaffAttendancePage() {
             <li key={s.staff_id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
               <div className="min-w-40 flex-1">
                 <p className="font-semibold">{s.name}</p>
-                <p className="text-xs text-muted">{[s.designation, ...s.roles.map((r) => t(`roles.${r}`, { defaultValue: r }))].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-muted">{[s.designation, ...roleNames(t, s.roles, s.subjects)].filter(Boolean).join(' · ')}</p>
               </div>
               {s.record ? (
                 <div className="flex flex-wrap items-center gap-2">

@@ -4,6 +4,7 @@ use App\Modules\Attendance\Domain\StaffAttendanceService;
 use App\Modules\Attendance\Models\StaffAttendance;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Domain\Role;
+use App\Modules\Identity\Models\SchoolRole;
 use App\Modules\People\Models\Staff;
 use App\Modules\Tenancy\Domain\SchoolConfigService;
 use Carbon\CarbonImmutable;
@@ -58,14 +59,14 @@ dataset('allowed pairs', [
     'Vice Principal records the Clerk' => [Role::VicePrincipal, [], Role::Clerk],
     'Principal records the Clerk' => [Role::Principal, [], Role::Clerk],
     'Principal records the Vice Principal' => [Role::Principal, [], Role::VicePrincipal],
-    'Chief records the Principal' => [Role::Chief, [], Role::Principal],
 ]);
 
 dataset('refused pairs', [
     'Attendance Officer cannot record the Vice Principal' => [Role::Clerk, ['attendance_officer'], Role::VicePrincipal, 'level_too_low'],
-    'Attendance Officer cannot record the Principal' => [Role::Clerk, ['attendance_officer'], Role::Principal, 'level_too_low'],
+    'nobody records the Principal: not the Attendance Officer' => [Role::Clerk, ['attendance_officer'], Role::Principal, 'not_tracked'],
     'Attendance Officer cannot record another Clerk' => [Role::Clerk, ['attendance_officer'], Role::Clerk, 'level_too_low'],
-    'Vice Principal cannot record the Principal' => [Role::VicePrincipal, [], Role::Principal, 'level_too_low'],
+    'nobody records the Principal: not the Vice Principal' => [Role::VicePrincipal, [], Role::Principal, 'not_tracked'],
+    'nobody records the Principal: not the Chief' => [Role::Chief, [], Role::Principal, 'not_tracked'],
     'Principal cannot record the Chief' => [Role::Principal, [], Role::Chief, 'level_too_low'],
     'a Clerk without the duty cannot record a teacher' => [Role::Clerk, [], Role::ClassTeacher, 'permission_denied'],
     'a Class Mentor cannot record staff' => [Role::ClassTeacher, [], Role::Staff, 'permission_denied'],
@@ -111,7 +112,8 @@ it('tells the screen which rows the person may enter by hand: never their own, o
 
     expect($rows[(string) $staff['staff']->getKey()]['can_enter'])->toBeTrue()
         ->and($rows[(string) $officer['staff']->getKey()]['can_enter'])->toBeFalse()
-        ->and($rows[(string) $principal['staff']->getKey()]['can_enter'])->toBeFalse();
+        // The Principal is not listed at all: their attendance is not taken.
+        ->and($rows->has((string) $principal['staff']->getKey()))->toBeFalse();
 });
 
 it('needs a reason for a manual entry', function () {
@@ -200,4 +202,74 @@ it('gives the QR token for a window and accepts the one before it', function () 
         $later = $service->qrToken(CarbonImmutable::now()->addMinutes(5));
         expect($now['token'])->not->toBe($later['token'])->and(strlen($now['token']))->toBe(32);
     });
+});
+
+describe('the Principal\'s attendance is not taken', function () {
+    it('gives the Principal no check-in of their own, and refuses one even with the ability', function () {
+        $principal = member($this, Role::Principal);
+
+        expect($this->inSchool($this->tenant, fn () => $this->freshUser($this->tenant, $principal['user'])->permissions()))->not->toContain('staff_attendance.mark:own');
+        $this->actingWithToken($principal['user'])->postJson('/api/v1/attendance/staff/check-in', ['method' => 'app'])->assertForbidden();
+
+        // A school that kept the old ability on its Principal role is refused all the same.
+        $this->inSchool($this->tenant, function (): void {
+            $role = SchoolRole::query()->where('name', 'principal')->firstOrFail();
+            $role->forceFill(['permissions' => [...$role->permissions, 'staff_attendance.mark:own']])->save();
+        });
+        app('auth')->forgetGuards();
+        $this->actingWithToken($principal['user'])->postJson('/api/v1/attendance/staff/check-in', ['method' => 'app'])
+            ->assertForbidden()->assertJsonPath('error.code', 'not_tracked');
+        $this->inSchool($this->tenant, fn () => expect(StaffAttendance::query()->count())->toBe(0));
+    });
+
+    it('leaves the Principal out of the office\'s staff day and its counts, and nobody records them', function () {
+        $principal = member($this, Role::Principal);
+        $teacher = member($this, Role::SubjectTeacher);
+        $this->actingWithToken($teacher['user'])->postJson('/api/v1/attendance/staff/check-in', ['method' => 'app'])->assertCreated();
+
+        $ids = collect($this->actingWithToken($this->chief)->getJson('/api/v1/attendance/staff')->assertOk()->json('data.staff'))->pluck('staff_id');
+        expect($ids)->toContain((string) $teacher['staff']->getKey())->not->toContain((string) $principal['staff']->getKey());
+
+        $summary = $this->actingWithToken($this->chief)->getJson('/api/v1/attendance/summary?date=2026-12-03')->assertOk()->json('data.staff');
+        expect($summary['total'])->toBe(1)->and($summary['present'])->toBe(1)->and($summary['not_in'])->toBe(0);
+
+        manualEntry($this, ['user' => $this->chief], $principal)->assertForbidden()->assertJsonPath('error.code', 'not_tracked');
+    });
+
+    it('refuses the Principal\'s row in a biometric import', function () {
+        $principal = member($this, Role::Principal);
+        $result = $this->inSchool($this->tenant, fn () => app(StaffAttendanceService::class)->importBiometric([
+            ['employee_code' => $principal['staff']->employee_code, 'date' => '2026-12-02', 'in' => '08:00', 'out' => '15:00'],
+        ], commit: true));
+
+        expect($result['rows'][0]['status'])->toBe('error')
+            ->and($result['rows'][0]['messages'][0])->toContain("The Principal's attendance is not taken")
+            ->and($result['written'])->toBe(0);
+    });
+});
+
+it('shows what each teacher teaches beside their role: the staff list, the profile, the staff day and their own account', function () {
+    $sections = $this->makeClass($this->tenant, '7', ['A', 'B']);
+    $math = $this->makeSubject($this->tenant, 'MATH', 'Mathematics');
+    $sci = $this->makeSubject($this->tenant, 'SCI', 'Science');
+    $teacher = member($this, Role::SubjectTeacher);
+    $clerk = member($this, Role::Clerk);
+    $this->assignTeacher($this->tenant, $sections['A'], $sci, $teacher['staff']);
+    $this->assignTeacher($this->tenant, $sections['B'], $sci, $teacher['staff']);
+    $this->assignTeacher($this->tenant, $sections['A'], $math, $teacher['staff']);
+
+    $staffList = collect($this->actingWithToken($this->chief)->getJson('/api/v1/staff')->assertOk()->json('data'))->keyBy('id');
+    expect($staffList[(string) $teacher['staff']->getKey()]['subjects'])->toBe(['Mathematics', 'Science'])
+        ->and($staffList[(string) $clerk['staff']->getKey()]['subjects'])->toBe([]);
+
+    $this->actingWithToken($this->chief)->getJson('/api/v1/staff/'.$teacher['staff']->getKey())->assertOk()->assertJsonPath('data.subjects', ['Mathematics', 'Science']);
+
+    $day = collect($this->actingWithToken($this->chief)->getJson('/api/v1/attendance/staff')->assertOk()->json('data.staff'))->keyBy('staff_id');
+    expect($day[(string) $teacher['staff']->getKey()]['subjects'])->toBe(['Mathematics', 'Science']);
+
+    // And for the teacher themself, wherever their own role shows (the account menu, "viewing as").
+    app('auth')->forgetGuards();
+    $this->actingWithToken($teacher['user'])->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.subjects', ['Mathematics', 'Science']);
+    app('auth')->forgetGuards();
+    $this->actingWithToken($clerk['user'])->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.subjects', []);
 });

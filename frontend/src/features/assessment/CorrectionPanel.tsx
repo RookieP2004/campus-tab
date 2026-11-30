@@ -11,6 +11,7 @@ import { errorText } from '@/shared/errors';
 import { ApiError, apiGet } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { cellText, type Correction, marks } from './api';
+import { roleName } from '@/features/people/roleNames';
 
 /**
  * A correction to a locked mark, in the Principal's approvals inbox.
@@ -101,7 +102,7 @@ export function CorrectionPanel({ id }: { id: string }) {
         <p className="text-sm">“{c.reason}”</p>
         <p className="text-xs text-muted">
           {t('tests.correction.askedBy', { name: c.requested_by ?? '' })}
-          {c.requested_by_role ? ` (${t(`roles.${c.requested_by_role}`, { defaultValue: c.requested_by_role })})` : ''} · {formatDateTime(c.requested_at, i18n.language)}
+          {c.requested_by_role ? ` (${roleName(t, c.requested_by_role, c.requested_by_subjects)})` : ''} · {formatDateTime(c.requested_at, i18n.language)}
         </p>
       </section>
       <p className="text-sm">

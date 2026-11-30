@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/features/auth/RequireSession';
 import { formatLongDate, hourInIndia } from '@/lib/format';
 import { useDashboard } from './api';
 import { CardView } from './cards';
+import { roleName } from '@/features/people/roleNames';
 
 /**
  * My dashboard (Main.dc.html for the Principal, ParentHome.dc.html for a
@@ -31,7 +32,7 @@ export function DashboardPage() {
           <p className="text-sm text-muted">{formatLongDate(new Date(), i18n.language)}</p>
           <h1 className="text-2xl font-semibold tracking-tight">{t(`dashboard.greeting.${greeting}`, { name: me.name })}</h1>
         </div>
-        {data?.role ? <p className="text-sm text-muted">{t('dashboard.viewingAs', { role: t(`roles.${data.role}`, { defaultValue: data.role }) })}</p> : null}
+        {data?.role ? <p className="text-sm text-muted">{t('dashboard.viewingAs', { role: roleName(t, data.role, me.subjects) })}</p> : null}
       </div>
 
       {isPending ? <Spinner label={t('common.loading')} /> : null}

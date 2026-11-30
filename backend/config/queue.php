@@ -64,6 +64,18 @@ return [
             'after_commit' => false,
         ],
 
+        // Running without Docker (docs/report/how-to/run-without-docker.md):
+        // jobs in the MongoDB `jobs` collection, worked by `php artisan
+        // queue:work`, with no Redis or Horizon.
+        'mongodb' => [
+            'driver' => 'mongodb',
+            'connection' => 'mongodb',
+            'collection' => 'jobs',
+            'queue' => env('MONGODB_QUEUE', 'default'),
+            'retry_after' => (int) env('MONGODB_QUEUE_RETRY_AFTER', 90),
+            'after_commit' => false,
+        ],
+
         'redis' => [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),

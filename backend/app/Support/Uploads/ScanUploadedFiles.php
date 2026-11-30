@@ -21,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  *    content) and a warning in the log.
  *  - Scanner down: 503 virus_scan_unavailable; the upload is refused
  *    (fail closed). Everything else keeps working.
+ *  - Scanning off (VIRUS_SCAN_DRIVER=off, a demo PC without Docker, local
+ *    only): the upload is accepted and audited as upload.not_scanned (field,
+ *    size and SHA-256, never the content).
  */
 class ScanUploadedFiles
 {
@@ -30,6 +33,15 @@ class ScanUploadedFiles
     {
         foreach (self::flatten($request->allFiles()) as $field => $file) {
             if (! $file->isValid()) {
+                continue;
+            }
+
+            if ($this->scanner instanceof OffVirusScanner) {
+                $this->audit->record('upload.not_scanned', 'security', 'upload', meta: [
+                    'field' => $field, 'size' => $file->getSize(), 'sha256' => hash_file('sha256', (string) $file->getRealPath()),
+                    'route' => $request->route()?->getName(), 'scanner' => 'off',
+                ]);
+
                 continue;
             }
             try {

@@ -168,7 +168,10 @@ it('changes a locked mark only when the Principal approves, with MFA and a typed
 
     $id = $this->actingWithToken($this->teacher['user'])->postJson('/api/v1/corrections', [
         'paper_id' => $paper, 'student_id' => $student, 'value' => 36, 'reason' => 'Page 3 was not totalled',
-    ])->assertCreated()->assertJsonPath('data.old.value', 32)->assertJsonPath('data.new.value', 36)->json('data.id');
+    ])->assertCreated()->assertJsonPath('data.old.value', 32)->assertJsonPath('data.new.value', 36)
+        // Who asked, with what they teach: "Subject Teacher (Science)".
+        ->assertJsonPath('data.requested_by_role', 'subject_teacher')->assertJsonPath('data.requested_by_subjects', ['Science'])
+        ->json('data.id');
 
     // Still 32 while it waits.
     expect(paperRecord($this, $paper)->marksByStudent()[$student]['value'])->toEqual(32.0);

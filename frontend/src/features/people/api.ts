@@ -159,6 +159,8 @@ export interface StaffRow {
   joined_on: string | null;
   wings: string[] | null;
   roles: string[];
+  /** The subjects they teach this year, shown beside "Subject Teacher". */
+  subjects?: string[];
   account: { status: string; mfa: boolean } | null;
   requested_roles: string[] | null;
   drafted_by: { id: string; name: string } | null;

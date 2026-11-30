@@ -48,6 +48,9 @@ trait RefreshMongoDatabase
             );
         }
 
+        // Only a local server: never a remote one such as Atlas in backend/.env.
+        LocalTestDatabase::assertLocal((string) $connection->getConfig('dsn'));
+
         $database = $connection->getDatabase();
 
         if (! isset(self::$migratedCollections[$name])) {
