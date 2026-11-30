@@ -46,6 +46,11 @@ export function sharedConfig(port: number): UserConfig {
 
   return {
     plugins: [react(), tailwindcss()],
+    // Tailwind runs through its Vite plugin, so no PostCSS config is needed.
+    // An empty inline config stops Vite from searching for postcss.config.*
+    // in the folders above the project (a stray D:\postcss.config.mjs once
+    // broke the CSS of the no-Docker setup).
+    css: { postcss: {} },
     // Logo and favicon are served straight from packages/ui/assets/.
     publicDir: fileURLToPath(new URL('../packages/ui/assets', import.meta.url)),
     // VITE_* settings come from frontend/.env for both apps.
