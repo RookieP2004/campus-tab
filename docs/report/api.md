@@ -241,6 +241,9 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | POST | `/api/v1/platform/auth/mfa/verify` | platform.auth.mfa.verify | `ConsoleAuthController` | api, throttle:console |
 | POST | `/api/v1/platform/auth/password/set` | platform.auth.password.set | `ConsoleAuthController` | api, throttle:console |
 | POST | `/api/v1/platform/auth/step-up` | platform.auth.step-up | `ConsoleAuthController` | api, console, throttle:console |
+| GET | `/api/v1/platform/integrations` | platform.integrations.index | `ConsoleIntegrationController` | api, console |
+| POST | `/api/v1/platform/integrations/live-check` | platform.integrations.live-check | `ConsoleIntegrationController` | api, console |
+| POST | `/api/v1/platform/integrations/{channel}/test` | platform.integrations.test | `ConsoleIntegrationController` | api, console |
 | GET | `/api/v1/platform/me` | platform.me | `ConsoleAuthController` | api, console |
 | POST | `/api/v1/platform/me/mfa/enrol` | platform.me.mfa.enrol | `ConsoleAuthController` | api, console |
 | POST | `/api/v1/platform/me/mfa/enrol/confirm` | platform.me.mfa.enrol.confirm | `ConsoleAuthController` | api, console |
@@ -249,6 +252,7 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | GET | `/api/v1/platform/options` | platform.options | `ConsoleSchoolController` | api, console |
 | GET | `/api/v1/platform/schools` | platform.schools.index | `ConsoleSchoolController` | api, console |
 | POST | `/api/v1/platform/schools` | platform.schools.store | `ConsoleSchoolController` | api, console |
+| GET | `/api/v1/platform/schools/code-suggestion` | platform.schools.code-suggestion | `ConsoleSchoolController` | api, console |
 | GET | `/api/v1/platform/schools/{code}` | platform.schools.show | `ConsoleSchoolController` | api, console |
 | POST | `/api/v1/platform/schools/{code}/chief-recovery` | platform.schools.chief-recovery.start | `ConsoleSchoolController` | api, console, console.step-up:chief_recovery |
 | POST | `/api/v1/platform/schools/{code}/chief-recovery/complete` | platform.schools.chief-recovery.complete | `ConsoleSchoolController` | api, console, console.step-up:chief_recovery, throttle:console |
@@ -324,12 +328,16 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | PUT | `/api/v1/roles/{name}` | roles.update | `RoleController` | api, school, permission:roles.edit, step-up:role_edit |
 | POST | `/api/v1/sections` | sections.store | `StructureController` | api, school, permission:academic.manage |
 | DELETE | `/api/v1/sections/{id}` | sections.destroy | `StructureController` | api, school, permission:academic.manage |
-| PATCH | `/api/v1/sections/{id}` | sections.update | `StructureController` | api, school, permission:academic.manage |
+| PATCH | `/api/v1/sections/{id}` | sections.update | `StructureController` | api, school, permission:academic.manage,academic.allocate |
+| GET | `/api/v1/sections/{id}/electives` | sections.electives.show | `ElectivesController` | api, school, permission:students.edit |
+| PUT | `/api/v1/sections/{id}/electives` | sections.electives.update | `ElectivesController` | api, school, permission:students.edit |
 | POST | `/api/v1/sections/{id}/student-setup-codes` | sections.student-setup-codes | `StudentController` | api, school, permission:students.login_codes |
 | GET | `/api/v1/staff` | staff.index | `StaffController` | api, school, permission:staff.view |
 | POST | `/api/v1/staff` | staff.store | `StaffController` | api, school, permission:staff.create,staff.draft |
+| POST | `/api/v1/staff/allocation-preview` | staff.allocation-preview | `StaffController` | api, school, permission:academic.view |
 | GET | `/api/v1/staff/{id}` | staff.show | `StaffController` | api, school, permission:staff.view |
 | PATCH | `/api/v1/staff/{id}` | staff.update | `StaffController` | api, school, permission:staff.edit |
+| PUT | `/api/v1/staff/{id}/allocation` | staff.allocation | `StaffController` | api, school, permission:academic.manage,academic.allocate |
 | POST | `/api/v1/staff/{id}/approve` | staff.approve | `StaffController` | api, school, permission:staff.approve |
 | POST | `/api/v1/staff/{id}/deactivate` | staff.deactivate | `StaffController` | api, school, permission:staff.deactivate |
 | POST | `/api/v1/staff/{id}/reject` | staff.reject | `StaffController` | api, school, permission:staff.approve |
@@ -339,6 +347,7 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | DELETE | `/api/v1/students/{id}` | students.destroy | `StudentController` | api, school, permission:students.admit |
 | GET | `/api/v1/students/{id}` | students.show | `StudentController` | api, school, permission:students.view |
 | PATCH | `/api/v1/students/{id}` | students.update | `StudentController` | api, school, permission:students.edit |
+| PUT | `/api/v1/students/{id}/electives` | students.electives.update | `ElectivesController` | api, school, permission:students.edit |
 | GET | `/api/v1/students/{id}/fees` | students.fees | `StudentFeesController` | api, school, module:fees, permission:fees.dues_view |
 | POST | `/api/v1/students/{id}/guardians` | students.guardians.store | `StudentController` | api, school, permission:guardians.manage |
 | GET | `/api/v1/subjects` | subjects.index | `StructureController` | api, school, permission:academic.view |
@@ -350,8 +359,8 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | GET | `/api/v1/support-grants/{id}/activity` | support-grants.activity | `SupportGrantController` | api, school, permission:support.view |
 | POST | `/api/v1/support-grants/{id}/revoke` | support-grants.revoke | `SupportGrantController` | api, school, permission:support.grant |
 | GET | `/api/v1/teaching-assignments` | teaching-assignments.index | `StructureController` | api, school, permission:academic.view |
-| POST | `/api/v1/teaching-assignments` | teaching-assignments.store | `StructureController` | api, school, permission:academic.manage |
-| DELETE | `/api/v1/teaching-assignments/{id}` | teaching-assignments.destroy | `StructureController` | api, school, permission:academic.manage |
+| POST | `/api/v1/teaching-assignments` | teaching-assignments.store | `StructureController` | api, school, permission:academic.manage,academic.allocate |
+| DELETE | `/api/v1/teaching-assignments/{id}` | teaching-assignments.destroy | `StructureController` | api, school, permission:academic.manage,academic.allocate |
 | GET | `/api/v1/timetable/cover` | timetable.cover | `CoverController` | api, school, module:timetable, permission:timetable.arrange |
 | GET | `/api/v1/timetable/cover/suggestions` | timetable.cover.suggestions | `CoverController` | api, school, module:timetable, permission:timetable.arrange |
 | GET | `/api/v1/timetable/me` | timetable.me | `TimetableController` | api, school, module:timetable, permission:timetable.view |

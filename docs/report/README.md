@@ -84,10 +84,11 @@ The thirteen business modules from the blueprint each have a page in [modules/](
 | ExamSchedule | [`backend/app/Modules/ExamSchedule/`](../../backend/app/Modules/ExamSchedule/) | 9 | [modules/exam-schedule.md](modules/exam-schedule.md) |
 | Fees | [`backend/app/Modules/Fees/`](../../backend/app/Modules/Fees/) | 41 | [modules/fees.md](modules/fees.md) |
 | Identity | [`backend/app/Modules/Identity/`](../../backend/app/Modules/Identity/) | 33 | [modules/identity-and-access.md](modules/identity-and-access.md) |
+| Integrations | [`backend/app/Modules/Integrations/`](../../backend/app/Modules/Integrations/) | 3 | [modules/integrations.md](modules/integrations.md) |
 | Leave | [`backend/app/Modules/Leave/`](../../backend/app/Modules/Leave/) | 27 | [modules/leave.md](modules/leave.md) |
 | Licensing | [`backend/app/Modules/Licensing/`](../../backend/app/Modules/Licensing/) | 2 | [modules/licensing.md](modules/licensing.md) |
-| People | [`backend/app/Modules/People/`](../../backend/app/Modules/People/) | 23 | [modules/people.md](modules/people.md) |
-| Platform | [`backend/app/Modules/Platform/`](../../backend/app/Modules/Platform/) | 26 | [modules/platform.md](modules/platform.md) |
+| People | [`backend/app/Modules/People/`](../../backend/app/Modules/People/) | 28 | [modules/people.md](modules/people.md) |
+| Platform | [`backend/app/Modules/Platform/`](../../backend/app/Modules/Platform/) | 27 | [modules/platform.md](modules/platform.md) |
 | Privacy | [`backend/app/Modules/Privacy/`](../../backend/app/Modules/Privacy/) | 16 | [modules/privacy.md](modules/privacy.md) |
 | Ptm | [`backend/app/Modules/Ptm/`](../../backend/app/Modules/Ptm/) | 12 | [modules/ptm.md](modules/ptm.md) |
 | Reports | [`backend/app/Modules/Reports/`](../../backend/app/Modules/Reports/) | 23 | [modules/reports.md](modules/reports.md) |
