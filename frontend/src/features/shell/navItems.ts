@@ -79,7 +79,7 @@ export const navItems: NavItemDefinition[] = [
     ],
   },
   { to: '/notices', label: 'nav.notices', icon: Megaphone, permission: ['notices.view'] },
-  { to: '/setup', label: 'nav.setup', icon: Settings2, permission: ['academic.manage'] },
+  { to: '/setup', label: 'nav.setup', icon: Settings2, permission: ['academic.manage', 'academic.allocate'] },
   { to: '/students', label: 'nav.students', icon: Users, permission: ['students.view'] },
   { to: '/staff', label: 'nav.staff', icon: UserRound, permission: ['staff.view'] },
   { to: '/settings/school', label: 'nav.schoolSettings', icon: Building2, permission: ['config.view', 'config.edit'] },
@@ -104,7 +104,7 @@ export function visibleNavItems(me: Pick<Me, 'permissions'> & Partial<Pick<Me, '
 
 /**
  * The role's main job, the second bottom tab on phones ("two taps to the
- * daily job"): Attendance for class teachers, check-in for staff, approvals
+ * daily job"): Attendance for Class Mentors, check-in for staff, approvals
  * for the Principal; other roles get their closest screen.
  */
 export function mainJob(role: string | null | undefined, me: Pick<Me, 'permissions' | 'scope'>): NavItemDefinition | null {

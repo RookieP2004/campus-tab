@@ -37,7 +37,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed> $snapshot
  * @property array{class_teacher?: string|null, subjects?: array<string, string>} $remarks
  * @property array<string, string> $co_scholastic
- * @property array{present_halves: int, working: int}|null $attendance
+ * @property array{present_halves: int, working: int, mode?: string, percent?: float|null, periods_attended?: float, periods_held?: float}|null $attendance
  * @property array{path: string, size: int, sha256: string}|null $pdf
  * @property string|null $verify_hash
  * @property Carbon|null $issued_at

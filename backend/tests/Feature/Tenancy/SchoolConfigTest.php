@@ -225,7 +225,7 @@ describe('edit rights by section', function () {
         'Principal' => [Role::Principal, 200],
         'Vice Principal' => [Role::VicePrincipal, 403],
         'Clerk' => [Role::Clerk, 403],
-        'Class Teacher' => [Role::ClassTeacher, 403],
+        'Class Mentor' => [Role::ClassTeacher, 403],
         'Parent' => [Role::Parent, 403],
     ]);
 

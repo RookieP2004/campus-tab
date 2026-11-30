@@ -460,7 +460,7 @@ export function StaffQrPage() {
       {qr.error ? <Alert tone="danger">{errorText(t, qr.error)}</Alert> : null}
       {qr.data ? (
         <>
-          {/* White background in both themes so every camera can read it. */}
+          {/* Always white so every camera can read it. */}
           <div className="rounded-card bg-white p-4">
             <QRCodeSVG value={qr.data.token} size={260} level="M" title={t('attendance.qr.alt')} />
           </div>

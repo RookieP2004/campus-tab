@@ -219,7 +219,57 @@ class UserAdmin
             throw new ApiException('roles_required', 'Give the account at least one role.', 422);
         }
 
+        self::assertDutyEligible($wanted);
+
         return $wanted;
+    }
+
+    /**
+     * Duties that may not sit beside some roles. Staff Affairs changes
+     * teachers' classes and subjects, so it goes only to people who are not
+     * teachers themselves (a Clerk or other non-teaching staff). Checked on
+     * the whole set, so a holder cannot later be made a teacher either. Any
+     * other role holding a class- or subject-scoped permission (a custom
+     * role made with POST /roles) counts as a teacher role as well.
+     */
+    public const DUTY_NOT_WITH = [
+        'staff_affairs' => ['class_teacher', 'subject_teacher'],
+    ];
+
+    /** Permission scopes that make a role a teacher role (TEACHER roles act on these). */
+    private const TEACHER_SCOPES = ['class', 'subject'];
+
+    /**
+     * @param  list<string>  $roles
+     */
+    public static function assertDutyEligible(array $roles): void
+    {
+        foreach (self::DUTY_NOT_WITH as $duty => $excluded) {
+            if (! in_array($duty, $roles, true)) {
+                continue;
+            }
+
+            // A custom role acting on a class or a subject is a teacher role too.
+            $registry = app(RoleRegistry::class);
+            $teacherLike = array_filter($roles, function (string $name) use ($registry, $duty): bool {
+                $role = $name === $duty ? null : $registry->find($name);
+
+                foreach ($role instanceof SchoolRole ? (array) $role->permissions : [] as $permission) {
+                    if (in_array(PermissionCatalogue::parse((string) $permission)['scope'] ?? null, self::TEACHER_SCOPES, true)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+            $clash = array_values(array_unique(array_merge(array_intersect($roles, $excluded), $teacherLike)));
+
+            if (in_array($duty, $roles, true) && $clash !== []) {
+                throw new ApiException('duty_not_eligible', 'Staff Affairs is for non-teaching staff: it cannot go to someone who is a Class Mentor or Subject Teacher, or holds another role that acts on a class or subject.', 422, [
+                    'duty' => $duty, 'roles' => $clash,
+                ]);
+            }
+        }
     }
 
     private function assertNotLastChief(User $target): void

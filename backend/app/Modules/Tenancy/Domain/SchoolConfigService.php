@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\Gate;
  */
 class SchoolConfigService
 {
+    /** Fired with [previous, saved] SchoolConfig after a settings change is committed. */
+    public const SAVED_EVENT = 'school-config.saved';
+
     public function __construct(
         private readonly ConfigSchema $schema,
         private readonly TenantContext $context,
@@ -107,7 +110,7 @@ class SchoolConfigService
 
         Gate::forUser($actor)->authorize('update', [SchoolConfig::class, ConfigDiff::paths($diff)]);
 
-        return DB::connection('mongodb')->transaction(function () use ($actor, $body, $diff, $current, $reason, $rolledBackFrom): SchoolConfig {
+        $saved = DB::connection('mongodb')->transaction(function () use ($actor, $body, $diff, $current, $reason, $rolledBackFrom): SchoolConfig {
             $next = $current->version + 1;
 
             $moved = Tenant::query()
@@ -128,6 +131,11 @@ class SchoolConfigService
                 'rolled_back_from' => $rolledBackFrom,
             ]);
         });
+
+        // After the commit, for modules that act on a setting turned on (e.g. People's automatic parent logins).
+        event(self::SAVED_EVENT, [$current, $saved]);
+
+        return $saved;
     }
 
     public function rollback(User $actor, int $toVersion, int $expectedVersion, ?string $reason = null): SchoolConfig

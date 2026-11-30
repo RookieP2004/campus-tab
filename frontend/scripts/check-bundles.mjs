@@ -12,7 +12,7 @@
  *   npm run check:bundles -w @campus-tab/frontend     exit 1 on any leak
  *
  * Shared by both (allowed in either): src/shared, src/components, src/lib,
- * src/stores, src/i18n, src/theme, src/styles, src/app/Providers.tsx,
+ * src/stores, src/i18n, src/styles, src/app/Providers.tsx,
  * src/app/queryClient.ts, src/locales/<code>/common.json, packages/*.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';

@@ -1800,7 +1800,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["guardians.parent-login.store"];
+        post?: never;
         delete: operations["guardians.parent-login.destroy"];
         options?: never;
         head?: never;
@@ -2900,6 +2900,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/platform/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platform.integrations.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/integrations/{channel}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform.integrations.test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/integrations/live-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["platform.integrations.live-check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/platform/me": {
         parameters: {
             query?: never;
@@ -3166,6 +3214,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["platform.schools.stats.refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/platform/schools/code-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A new free code for the name and city; the form shows it read-only and sends it back to create the school */
+        get: operations["platform.schools.code-suggestion"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4099,7 +4164,27 @@ export interface paths {
         delete: operations["sections.destroy"];
         options?: never;
         head?: never;
+        /**
+         * Name, wing and room need academic.manage. The Class Mentor alone
+         *     (class_teacher_id) also takes academic.allocate (Staff Affairs)
+         */
         patch: operations["sections.update"];
+        trace?: never;
+    };
+    "/sections/{id}/electives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sections.electives.show"];
+        put: operations["sections.electives.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/sections/{id}/student-setup-codes": {
@@ -4150,6 +4235,27 @@ export interface paths {
         patch: operations["staff.update"];
         trace?: never;
     };
+    "/staff/{id}/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Sets an active teacher's classes and subjects this year to exactly these
+         *     (academic.manage or academic.allocate; never one's own under the Staff
+         *     Affairs rule). The teachers concerned and the Principal(s) are told
+         */
+        put: operations["staff.allocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/{id}/approve": {
         parameters: {
             query?: never;
@@ -4198,6 +4304,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/allocation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What saving an allocation would do: whom each choice replaces (and,
+         *     with exact, what the teacher would lose), and any choice that is gone.
+         *     Nothing is written. Anyone who may see the school's structure may ask
+         */
+        post: operations["staff.allocation-preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/students": {
         parameters: {
             query?: never;
@@ -4228,6 +4355,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["students.update"];
+        trace?: never;
+    };
+    "/students/{id}/electives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["students.electives.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/students/{id}/fees": {
@@ -4367,6 +4510,7 @@ export interface paths {
         };
         get: operations["teaching-assignments.index"];
         put?: never;
+        /** academic.manage or academic.allocate; a pair that has a teacher moves to this one */
         post: operations["teaching-assignments.store"];
         delete?: never;
         options?: never;
@@ -4666,7 +4810,35 @@ export interface paths {
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: never;
+    schemas: {
+        /**
+         * TeacherAllocations
+         * @description One teacher's classes and subjects in the current year, set from the
+         *     staff screens (Add staff, the staff profile, a Clerk's draft):
+         *
+         *       class_mentor_section_id  the section they are Class Mentor of (Section.class_teacher_id), or null
+         *       teaching                 subject-section pairs (TeachingAssignment records)
+         *
+         *     Nothing is stored twice: applying writes the same Section and
+         *     TeachingAssignment records School setup edits, through Structure::assign
+         *     (one teacher per subject-section, so a pair that has someone moves to
+         *     this teacher). A Clerk's draft keeps the allocation on the draft
+         *     (Staff.proposed_allocation) until the Principal approves it.
+         *
+         *     preview() checks every section and subject still exists in the current
+         *     year and says whom each choice replaces, so the screen can show "This
+         *      * replaces <name>" before saving; it is checked again when applied.
+         */
+        TeacherAllocations: {
+            "": {
+                class_mentor_section_id?: string | null;
+                teaching?: {
+                    section_id: string;
+                    subject_id: string;
+                }[];
+            } | null;
+        };
+    };
     responses: {
         /** @description Unauthenticated */
         AuthenticationException: {
@@ -4726,6 +4898,7 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type SchemaTeacherAllocations = components['schemas']['TeacherAllocations'];
 export type ResponseAuthenticationException = components['responses']['AuthenticationException'];
 export type ResponseAuthorizationException = components['responses']['AuthorizationException'];
 export type ResponseModelNotFoundException = components['responses']['ModelNotFoundException'];
@@ -5531,7 +5704,22 @@ export interface operations {
                     "application/json": {
                         data: {
                             dates: string[];
+                            half_days: string[];
                             late_entries: string;
+                            /** @constant */
+                            mode: "daily";
+                            month: string;
+                            section: {
+                                id: string;
+                                label: string;
+                            };
+                            students: unknown[][];
+                        } | {
+                            dates: string[];
+                            half_days: unknown[];
+                            late_entries: unknown[];
+                            /** @constant */
+                            mode: "period";
                             month: string;
                             section: {
                                 id: string;
@@ -5565,8 +5753,22 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            codes: [
+                                "P",
+                                "A",
+                                "L"
+                            ] | [
+                                "P",
+                                "A",
+                                "L",
+                                "HD"
+                            ];
                             date: string;
                             day_id: string | null;
+                            half_day: {
+                                periods: number;
+                                title: string;
+                            } | null;
                             holiday: {
                                 title: string;
                             } | null;
@@ -5577,13 +5779,24 @@ export interface operations {
                                 has_photo: boolean;
                                 reason: string;
                             } | null;
-                            /** @description Period mode with a published timetable: the lesson, its teacher and any substitute. */
-                            lesson: string | null;
+                            /** @description Period mode with a published timetable: the lesson, its teacher, any substitute, and whether nobody covers it. */
+                            lesson: {
+                                ends: string | null;
+                                starts: string | null;
+                                subject: string | null;
+                                subject_id: string | null;
+                                substitute: string | null;
+                                teacher: string | null;
+                                uncovered: boolean;
+                            } | null;
                             marked: boolean;
                             marked_at: string | null;
                             marked_by: string | null;
                             mode: string;
                             period: number;
+                            /** @description Period mode: how many periods are held that day and which are marked already. */
+                            periods_held: number | null;
+                            periods_marked: number[] | null;
                             rules: {
                                 can_save: boolean;
                                 late_entry_until: string;
@@ -5634,7 +5847,18 @@ export interface operations {
                                 /** @constant */
                                 refusal: "attendance_window_closed";
                                 /** @constant */
-                                refusal_message: "The edit window for this day has closed. Ask the Clerk or the Principal to make the change, with a reason.";
+                                refusal_message: "The edit window for this register has closed. Ask the Clerk or the Principal to make the change, with a reason.";
+                                window_closes_at: string;
+                            } | {
+                                can_save: boolean;
+                                late_entry_until: string;
+                                needs_reason: boolean;
+                                office_only: boolean;
+                                reason_kind: null;
+                                /** @constant */
+                                refusal: "period_has_teacher";
+                                /** @constant */
+                                refusal_message: "This period has its own teacher (or a substitute), who marks it. The Class Mentor marks a period only when nobody covers it.";
                                 window_closes_at: string;
                             } | {
                                 can_save: boolean;
@@ -5710,8 +5934,22 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            codes: [
+                                "P",
+                                "A",
+                                "L"
+                            ] | [
+                                "P",
+                                "A",
+                                "L",
+                                "HD"
+                            ];
                             date: string;
                             day_id: string | null;
+                            half_day: {
+                                periods: number;
+                                title: string;
+                            } | null;
                             holiday: {
                                 title: string;
                             } | null;
@@ -5722,13 +5960,24 @@ export interface operations {
                                 has_photo: boolean;
                                 reason: string;
                             } | null;
-                            /** @description Period mode with a published timetable: the lesson, its teacher and any substitute. */
-                            lesson: string | null;
+                            /** @description Period mode with a published timetable: the lesson, its teacher, any substitute, and whether nobody covers it. */
+                            lesson: {
+                                ends: string | null;
+                                starts: string | null;
+                                subject: string | null;
+                                subject_id: string | null;
+                                substitute: string | null;
+                                teacher: string | null;
+                                uncovered: boolean;
+                            } | null;
                             marked: boolean;
                             marked_at: string | null;
                             marked_by: string | null;
                             mode: string;
                             period: number;
+                            /** @description Period mode: how many periods are held that day and which are marked already. */
+                            periods_held: number | null;
+                            periods_marked: number[] | null;
                             rules: {
                                 can_save: boolean;
                                 late_entry_until: string;
@@ -5779,7 +6028,18 @@ export interface operations {
                                 /** @constant */
                                 refusal: "attendance_window_closed";
                                 /** @constant */
-                                refusal_message: "The edit window for this day has closed. Ask the Clerk or the Principal to make the change, with a reason.";
+                                refusal_message: "The edit window for this register has closed. Ask the Clerk or the Principal to make the change, with a reason.";
+                                window_closes_at: string;
+                            } | {
+                                can_save: boolean;
+                                late_entry_until: string;
+                                needs_reason: boolean;
+                                office_only: boolean;
+                                reason_kind: null;
+                                /** @constant */
+                                refusal: "period_has_teacher";
+                                /** @constant */
+                                refusal_message: "This period has its own teacher (or a substitute), who marks it. The Class Mentor marks a period only when nobody covers it.";
                                 window_closes_at: string;
                             } | {
                                 can_save: boolean;
@@ -5867,7 +6127,7 @@ export interface operations {
                             ok: number;
                             rows: {
                                 label: string;
-                                messages: (string | ("A full Aadhaar number is not allowed in any column." | "status must be P, A, L or HD."))[];
+                                messages: (string | "A full Aadhaar number is not allowed in any column.")[];
                                 row: number;
                                 /** @enum {string} */
                                 status: "ok" | "error";
@@ -5922,7 +6182,18 @@ export interface operations {
                                 /** @constant */
                                 refusal: "attendance_window_closed";
                                 /** @constant */
-                                refusal_message: "The edit window for this day has closed. Ask the Clerk or the Principal to make the change, with a reason.";
+                                refusal_message: "The edit window for this register has closed. Ask the Clerk or the Principal to make the change, with a reason.";
+                                window_closes_at: string;
+                            } | {
+                                can_save: boolean;
+                                late_entry_until: string;
+                                needs_reason: boolean;
+                                office_only: boolean;
+                                reason_kind: null;
+                                /** @constant */
+                                refusal: "period_has_teacher";
+                                /** @constant */
+                                refusal_message: "This period has its own teacher (or a substitute), who marks it. The Class Mentor marks a period only when nobody covers it.";
                                 window_closes_at: string;
                             } | {
                                 can_save: boolean;
@@ -6007,6 +6278,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             edit_window_hours: number;
+                            half_day_periods: unknown;
                             late_entry_days: number;
                             min_percent_alert: number;
                             periods_per_day: number;
@@ -6330,8 +6602,34 @@ export interface operations {
                                 late_entry: boolean;
                                 status: string | null;
                             }[];
+                            /** @constant */
+                            mode: "daily";
                             month: string;
                             percent: number | null;
+                            periods: null;
+                            student: {
+                                id: string;
+                                name: string;
+                            };
+                            threshold: number;
+                        } | {
+                            days: {
+                                date: string;
+                                late_entry: boolean;
+                                percent: number | null | ("A" | "P" | "LV" | "H");
+                                periods: unknown[];
+                                status: number | null | ("A" | "P" | "LV" | "H");
+                            }[];
+                            /** @constant */
+                            mode: "period";
+                            month: string;
+                            percent: number | null;
+                            periods: {
+                                /** @constant */
+                                attended: 0;
+                                /** @constant */
+                                held: 0;
+                            };
                             student: {
                                 id: string;
                                 name: string;
@@ -6360,14 +6658,43 @@ export interface operations {
                     "application/json": {
                         data: {
                             date: string;
-                            sections: {
+                            /** @enum {string} */
+                            mode: "period" | "daily";
+                            periods_held: number | null;
+                            sections: ({
+                                counts: {
+                                    /** @constant */
+                                    A: 0;
+                                    /** @constant */
+                                    H: 0;
+                                    /** @constant */
+                                    HD: 0;
+                                    /** @constant */
+                                    L: 0;
+                                    /** @constant */
+                                    LV: 0;
+                                    /** @constant */
+                                    P: 0;
+                                };
+                                late_entry: boolean;
+                                marked: boolean;
+                                partial: number;
+                                percent: number | null;
+                                periods: {
+                                    held: number;
+                                    marked: unknown[];
+                                    unmarked: unknown[];
+                                };
+                                section: string;
+                                section_id: string;
+                            } | {
                                 counts: string;
                                 late_entry: boolean;
                                 marked: string;
                                 percent: number | null;
                                 section: string;
                                 section_id: string;
-                            }[];
+                            })[];
                             staff: {
                                 late: number;
                                 not_in: unknown;
@@ -6380,8 +6707,7 @@ export interface operations {
                                 /** @constant */
                                 marked_sections: 0;
                                 percent: number | null;
-                                /** @constant */
-                                present: 0;
+                                present: number;
                                 sections: number;
                                 /** @constant */
                                 students: 0;
@@ -6755,6 +7081,7 @@ export interface operations {
                             decision_note: string | null;
                             end_date: string;
                             id: string;
+                            periods: number | string | null;
                             status: string;
                             title: string;
                             type: string;
@@ -6787,6 +7114,7 @@ export interface operations {
                             decision_note: string | null;
                             end_date: string;
                             id: string;
+                            periods: number | string | null;
                             status: string;
                             title: string;
                             type: string;
@@ -6847,6 +7175,7 @@ export interface operations {
                             decision_note: string | null;
                             end_date: string;
                             id: string;
+                            periods: number | string | null;
                             status: string;
                             title: string;
                             type: string;
@@ -6881,6 +7210,7 @@ export interface operations {
                             decision_note: string | null;
                             end_date: string;
                             id: string;
+                            periods: number | string | null;
                             status: string;
                             title: string;
                             type: string;
@@ -6914,6 +7244,7 @@ export interface operations {
                             decision_note: string | null;
                             end_date: string;
                             id: string;
+                            periods: number | string | null;
                             status: string;
                             title: string;
                             type: string;
@@ -8373,7 +8704,7 @@ export interface operations {
                                 name: string;
                                 to: string;
                             };
-                            published: boolean;
+                            published: string;
                             rows: {
                                 date: string | null;
                                 ends: string | null;
@@ -8433,7 +8764,7 @@ export interface operations {
                                 name: string;
                                 to: string;
                             };
-                            published: boolean;
+                            published: string;
                             rows: {
                                 date: string | null;
                                 ends: string | null;
@@ -8482,7 +8813,7 @@ export interface operations {
                                 name: string;
                                 to: string;
                             };
-                            published: boolean;
+                            published: string;
                             rows: {
                                 date: string | null;
                                 ends: string | null;
@@ -9565,6 +9896,8 @@ export interface operations {
                             has_secret: boolean;
                             has_webhook_secret: boolean;
                             key_id: string;
+                            /** @enum {string|null} */
+                            mode: "test" | "live" | null;
                             provider: string;
                             status: string;
                             updated_at: string | null;
@@ -10425,6 +10758,7 @@ export interface operations {
                             id: string;
                             name: string;
                             parent_login: boolean;
+                            parent_login_off: boolean;
                             phone: string | null;
                             relation: string | null;
                             student_ids: string[];
@@ -10435,43 +10769,6 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
-        };
-    };
-    "guardians.parent-login.store": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            email: string | null;
-                            id: string;
-                            name: string;
-                            parent_login: {
-                                children: number;
-                                phone: string;
-                                user_id: string;
-                            };
-                            phone: string | null;
-                            relation: string | null;
-                            student_ids: string[];
-                        };
-                    };
-                };
-            };
-            403: components["responses"]["AuthorizationException"];
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "guardians.parent-login.destroy": {
@@ -10496,6 +10793,7 @@ export interface operations {
                             id: string;
                             name: string;
                             parent_login: boolean;
+                            parent_login_off: boolean;
                             phone: string | null;
                             relation: string | null;
                             student_ids: string[];
@@ -12617,6 +12915,7 @@ export interface operations {
                             scope: {
                                 children: string[];
                                 class_sections: string[];
+                                elective_sections?: string[];
                                 subject_sections: string[];
                                 wings: string[];
                             };
@@ -12627,7 +12926,6 @@ export interface operations {
                             };
                             /** @description For the socket: the private channel is school.<tenant_id>.user.<id>. */
                             tenant_id: string;
-                            theme: string;
                         };
                     };
                 };
@@ -12817,7 +13115,7 @@ export interface operations {
             content: {
                 "application/json": {
                     email?: boolean;
-                    muted?: ("notice" | "attendance.absent" | "leave.updated" | "leave.waiting" | "results.published" | "marks.correction" | "report_card.published" | "report_card.new_version" | "fees.payment_received" | "fees.waiver_alert" | "fees.reconciliation" | "timetable.published" | "timetable.arrangement" | "timetable.arrangement_removed" | "events.new" | "events.waiting" | "ptm.open" | "ptm.booking" | "ptm.reminder" | "exams.datesheet" | "exams.duty")[];
+                    muted?: ("notice" | "attendance.absent" | "leave.updated" | "leave.waiting" | "results.published" | "marks.correction" | "report_card.published" | "report_card.new_version" | "fees.payment_received" | "fees.waiver_alert" | "fees.reconciliation" | "timetable.published" | "timetable.arrangement" | "timetable.arrangement_removed" | "events.new" | "events.waiting" | "ptm.open" | "ptm.booking" | "ptm.reminder" | "exams.datesheet" | "exams.duty" | "academic.allocation")[];
                     push?: boolean;
                 };
             };
@@ -12976,8 +13274,6 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     language?: "en" | "hi" | "bn" | "mr" | "gu" | "pa" | "ta" | "te" | "kn" | "ml" | "or" | "ur";
-                    /** @enum {string} */
-                    theme?: "light" | "dark" | "system";
                 };
             };
         };
@@ -12990,7 +13286,6 @@ export interface operations {
                     "application/json": {
                         data: {
                             language: string;
-                            theme: string;
                         };
                     };
                 };
@@ -14287,6 +14582,91 @@ export interface operations {
             };
         };
     };
+    "platform.integrations.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            checked_at: string;
+                            live: boolean;
+                            recipient: {
+                                email: string | null;
+                                phone: string | null;
+                            };
+                            services: unknown[][];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platform.integrations.test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            channel: string;
+                            driver: string;
+                            to: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "platform.integrations.live-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            checked_at: string;
+                            live: boolean;
+                            recipient: {
+                                email: string | null;
+                                phone: string | null;
+                            };
+                            services: unknown[][];
+                        };
+                    };
+                };
+            };
+        };
+    };
     "platform.me": {
         parameters: {
             query?: never;
@@ -14475,6 +14855,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            city: string | null;
                             client: {
                                 billing_period: string | null;
                                 package_name: string | null;
@@ -14535,7 +14916,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    code: string;
+                    city?: string | null;
+                    code?: string | null;
                     email?: string | null;
                     name: string;
                     phone?: string | null;
@@ -14550,6 +14932,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            city: string | null;
                             client: {
                                 billing_period: string | null;
                                 package_name: string | null;
@@ -14630,6 +15013,7 @@ export interface operations {
                                 raised_at: string;
                                 school_code: string;
                             }[];
+                            city: string | null;
                             client: {
                                 billing_period: string | null;
                                 package_name: string | null;
@@ -15116,6 +15500,7 @@ export interface operations {
                                 raised_at: string;
                                 school_code: string;
                             }[];
+                            city: string | null;
                             client: {
                                 billing_period: string | null;
                                 package_name: string | null;
@@ -15194,6 +15579,33 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "platform.schools.code-suggestion": {
+        parameters: {
+            query: {
+                city?: string | null;
+                name: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            code: string | null;
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "platform.support.sessions": {
@@ -16510,6 +16922,7 @@ export interface operations {
         responses: {
             200: {
                 headers: {
+                    "Transfer-Encoding": "chunked";
                     [name: string]: unknown;
                 };
                 content: {
@@ -16759,6 +17172,10 @@ export interface operations {
                     "application/json": {
                         data: {
                             attendance: {
+                                mode?: string;
+                                percent?: number | null;
+                                periods_attended?: number;
+                                periods_held?: number;
                                 present_halves: number;
                                 working: number;
                             } | null;
@@ -16772,7 +17189,7 @@ export interface operations {
                             co_scholastic: {
                                 [key: string]: string;
                             };
-                            /** @description The areas and grades the class teacher chooses from (only for whoever may set them). */
+                            /** @description The areas and grades the Class Mentor chooses from (only for whoever may set them). */
                             co_scholastic_options: string | null;
                             current: boolean;
                             has_pdf: boolean;
@@ -16901,6 +17318,10 @@ export interface operations {
                     "application/json": {
                         data: {
                             attendance: {
+                                mode?: string;
+                                percent?: number | null;
+                                periods_attended?: number;
+                                periods_held?: number;
                                 present_halves: number;
                                 working: number;
                             } | null;
@@ -16914,7 +17335,7 @@ export interface operations {
                             co_scholastic: {
                                 [key: string]: string;
                             };
-                            /** @description The areas and grades the class teacher chooses from (only for whoever may set them). */
+                            /** @description The areas and grades the Class Mentor chooses from (only for whoever may set them). */
                             co_scholastic_options: string | null;
                             current: boolean;
                             has_pdf: boolean;
@@ -16973,6 +17394,10 @@ export interface operations {
                     "application/json": {
                         data: {
                             attendance: {
+                                mode?: string;
+                                percent?: number | null;
+                                periods_attended?: number;
+                                periods_held?: number;
                                 present_halves: number;
                                 working: number;
                             } | null;
@@ -16986,7 +17411,7 @@ export interface operations {
                             co_scholastic: {
                                 [key: string]: string;
                             };
-                            /** @description The areas and grades the class teacher chooses from (only for whoever may set them). */
+                            /** @description The areas and grades the Class Mentor chooses from (only for whoever may set them). */
                             co_scholastic_options: string | null;
                             current: boolean;
                             has_pdf: boolean;
@@ -17043,6 +17468,10 @@ export interface operations {
                         data: {
                             cards: {
                                 attendance: {
+                                    mode?: string;
+                                    percent?: number | null;
+                                    periods_attended?: number;
+                                    periods_held?: number;
                                     present_halves: number;
                                     working: number;
                                 } | null;
@@ -17056,7 +17485,7 @@ export interface operations {
                                 co_scholastic: {
                                     [key: string]: string;
                                 };
-                                /** @description The areas and grades the class teacher chooses from (only for whoever may set them). */
+                                /** @description The areas and grades the Class Mentor chooses from (only for whoever may set them). */
                                 co_scholastic_options: string | null;
                                 current: boolean;
                                 has_pdf: boolean;
@@ -17181,6 +17610,10 @@ export interface operations {
                             };
                             cards: {
                                 attendance: {
+                                    mode?: string;
+                                    percent?: number | null;
+                                    periods_attended?: number;
+                                    periods_held?: number;
                                     present_halves: number;
                                     working: number;
                                 } | null;
@@ -17194,7 +17627,7 @@ export interface operations {
                                 co_scholastic: {
                                     [key: string]: string;
                                 };
-                                /** @description The areas and grades the class teacher chooses from (only for whoever may set them). */
+                                /** @description The areas and grades the Class Mentor chooses from (only for whoever may set them). */
                                 co_scholastic_options: string | null;
                                 current: boolean;
                                 has_pdf: boolean;
@@ -17333,6 +17766,10 @@ export interface operations {
                         data: {
                             cards: {
                                 attendance: {
+                                    mode?: string;
+                                    percent?: number | null;
+                                    periods_attended?: number;
+                                    periods_held?: number;
                                     present_halves: number;
                                     working: number;
                                 } | null;
@@ -17346,7 +17783,7 @@ export interface operations {
                                 co_scholastic: {
                                     [key: string]: string;
                                 };
-                                /** @description The areas and grades the class teacher chooses from (only for whoever may set them). */
+                                /** @description The areas and grades the Class Mentor chooses from (only for whoever may set them). */
                                 co_scholastic_options: string | null;
                                 current: boolean;
                                 has_pdf: boolean;
@@ -17908,6 +18345,98 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "sections.electives.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            section: {
+                                id: string;
+                                label: string;
+                            };
+                            students: {
+                                admission_no: string;
+                                electives: unknown[];
+                                id: string;
+                                name: string;
+                                roll_no: string | null;
+                            }[];
+                            subjects: {
+                                code: string;
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+        };
+    };
+    "sections.electives.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    choices: string[][];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            section: {
+                                id: string;
+                                label: string;
+                            };
+                            students: {
+                                admission_no: string;
+                                electives: unknown[];
+                                id: string;
+                                name: string;
+                                roll_no: string | null;
+                            }[];
+                            subjects: {
+                                code: string;
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                        meta: {
+                            changed: number;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "sections.student-setup-codes": {
         parameters: {
             query?: never;
@@ -17985,6 +18514,10 @@ export interface operations {
                             joined_on: string | null;
                             name: string;
                             phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
                             requested_roles: string[];
                             roles: string[];
                             status: string;
@@ -18007,6 +18540,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    allocation: {
+                        class_mentor_section_id?: string | null;
+                        teaching?: {
+                            section_id: string;
+                            subject_id: string;
+                        }[];
+                    } | null;
                     designation?: string | null;
                     /** Format: email */
                     email?: string | null;
@@ -18034,6 +18574,11 @@ export interface operations {
                                 mfa: boolean;
                                 status: string;
                             } | null;
+                            /** @description The form's starting point: this year's classes and subjects. */
+                            allocation: {
+                                class_mentor_section_id: string;
+                                teaching: string;
+                            } | null;
                             class_teacher_of: {
                                 [key: string]: unknown;
                             };
@@ -18057,6 +18602,12 @@ export interface operations {
                                 to: string | null;
                             } | null;
                             phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
+                            /** @description A draft's proposal, checked now (who it replaces, anything gone meanwhile). */
+                            proposed_allocation_preview: string | null;
                             requested_roles: string[];
                             roles: string[];
                             status: string;
@@ -18093,6 +18644,11 @@ export interface operations {
                                 mfa: boolean;
                                 status: string;
                             } | null;
+                            /** @description The form's starting point: this year's classes and subjects. */
+                            allocation: {
+                                class_mentor_section_id: string;
+                                teaching: string;
+                            } | null;
                             class_teacher_of: {
                                 [key: string]: unknown;
                             };
@@ -18110,6 +18666,12 @@ export interface operations {
                             joined_on: string | null;
                             name: string;
                             phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
+                            /** @description A draft's proposal, checked now (who it replaces, anything gone meanwhile). */
+                            proposed_allocation_preview: string | null;
                             requested_roles: string[];
                             roles: string[];
                             status: string;
@@ -18158,6 +18720,11 @@ export interface operations {
                                 mfa: boolean;
                                 status: string;
                             } | null;
+                            /** @description The form's starting point: this year's classes and subjects. */
+                            allocation: {
+                                class_mentor_section_id: string;
+                                teaching: string;
+                            } | null;
                             class_teacher_of: {
                                 [key: string]: unknown;
                             };
@@ -18175,6 +18742,89 @@ export interface operations {
                             joined_on: string | null;
                             name: string;
                             phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
+                            /** @description A draft's proposal, checked now (who it replaces, anything gone meanwhile). */
+                            proposed_allocation_preview: string | null;
+                            requested_roles: string[];
+                            roles: string[];
+                            status: string;
+                            teaches: string;
+                            type: string;
+                            wings: string[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TeacherAllocations"] & {
+                    allocation: {
+                        class_mentor_section_id?: string | null;
+                        teaching?: {
+                            section_id: string;
+                            subject_id: string;
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            account: {
+                                mfa: boolean;
+                                status: string;
+                            } | null;
+                            /** @description The form's starting point: this year's classes and subjects. */
+                            allocation: {
+                                class_mentor_section_id: string;
+                                teaching: string;
+                            } | null;
+                            class_teacher_of: {
+                                [key: string]: unknown;
+                            };
+                            custom: {
+                                [key: string]: unknown;
+                            };
+                            designation: string | null;
+                            drafted_by: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            email: string | null;
+                            employee_code: string;
+                            id: string;
+                            joined_on: string | null;
+                            name: string;
+                            phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
+                            /** @description A draft's proposal, checked now (who it replaces, anything gone meanwhile). */
+                            proposed_allocation_preview: string | null;
                             requested_roles: string[];
                             roles: string[];
                             status: string;
@@ -18199,7 +18849,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    allocation: {
+                        class_mentor_section_id?: string | null;
+                        teaching?: {
+                            section_id: string;
+                            subject_id: string;
+                        }[];
+                    } | null;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -18211,6 +18873,11 @@ export interface operations {
                             account: {
                                 mfa: boolean;
                                 status: string;
+                            } | null;
+                            /** @description The form's starting point: this year's classes and subjects. */
+                            allocation: {
+                                class_mentor_section_id: string;
+                                teaching: string;
                             } | null;
                             class_teacher_of: {
                                 [key: string]: unknown;
@@ -18235,6 +18902,12 @@ export interface operations {
                                 to: string | null;
                             } | null;
                             phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
+                            /** @description A draft's proposal, checked now (who it replaces, anything gone meanwhile). */
+                            proposed_allocation_preview: string | null;
                             requested_roles: string[];
                             roles: string[];
                             status: string;
@@ -18247,6 +18920,7 @@ export interface operations {
             };
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "staff.deactivate": {
@@ -18271,6 +18945,11 @@ export interface operations {
                                 mfa: boolean;
                                 status: string;
                             } | null;
+                            /** @description The form's starting point: this year's classes and subjects. */
+                            allocation: {
+                                class_mentor_section_id: string;
+                                teaching: string;
+                            } | null;
                             class_teacher_of: {
                                 [key: string]: unknown;
                             };
@@ -18288,6 +18967,12 @@ export interface operations {
                             joined_on: string | null;
                             name: string;
                             phone: string | null;
+                            proposed_allocation: {
+                                class_mentor_section_id: string | null;
+                                teaching: unknown[];
+                            } | null;
+                            /** @description A draft's proposal, checked now (who it replaces, anything gone meanwhile). */
+                            proposed_allocation_preview: string | null;
                             requested_roles: string[];
                             roles: string[];
                             status: string;
@@ -18327,6 +19012,94 @@ export interface operations {
                     "application/json": {
                         data: {
                             rejected: boolean;
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.allocation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TeacherAllocations"] & {
+                    allocation: {
+                        class_mentor_section_id?: string | null;
+                        teaching?: {
+                            section_id: string;
+                            subject_id: string;
+                        }[];
+                    } | null;
+                    exact?: boolean;
+                    staff_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            class_mentor: {
+                                replaces: {
+                                    id: string;
+                                    name: string | null;
+                                } | null;
+                                section_id: string | null;
+                                section_label: string;
+                            };
+                            problems: ({
+                                /** @constant */
+                                code: "section_not_found";
+                                /** @constant */
+                                field: "class_mentor_section_id";
+                                /** @constant */
+                                message: "The Class Mentor section is no longer in the current year. Choose another.";
+                            } | {
+                                /** @constant */
+                                code: "section_not_found";
+                                field: string;
+                                /** @constant */
+                                message: "A section is no longer in the current year. Choose another.";
+                            } | {
+                                /** @constant */
+                                code: "subject_not_found";
+                                field: string;
+                                /** @constant */
+                                message: "A subject no longer exists. Choose another.";
+                            })[];
+                            removes: {
+                                class_mentor_of: {
+                                    section_id: string;
+                                    section_label: string;
+                                }[];
+                                teaching: {
+                                    id: string;
+                                    section_id: string;
+                                    subject_id: string;
+                                }[];
+                            };
+                            teaching: {
+                                replaces: {
+                                    id: string | null;
+                                    name: string | null;
+                                } | null;
+                                section_id: string;
+                                section_label: string | null;
+                                subject_id: string;
+                                subject_name: string | null;
+                            }[];
                         };
                     };
                 };
@@ -18391,7 +19164,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    admission_no: string;
+                    /**
+                     * @description Always automatic (AdmissionNumbers): refused rather than ignored, so a
+                     *      caller never believes its number was kept. Blank is the same as none.
+                     */
+                    admission_no?: string;
                     confirm_not_duplicate?: boolean;
                     consents?: boolean[];
                     custom?: string[];
@@ -18426,6 +19203,7 @@ export interface operations {
                     "application/json": {
                         data: {
                             admission_no: string;
+                            admission_no_assigned: boolean;
                             can: {
                                 delete: boolean;
                                 edit: boolean;
@@ -18450,16 +19228,40 @@ export interface operations {
                             consents: string;
                             custom: string;
                             dob: string;
+                            /** @description The electives they take in their section (decision 0021). */
+                            electives: {
+                                can_set: boolean;
+                                chosen: unknown[];
+                                offered: {
+                                    code: string;
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
                             gender: string;
-                            guardians: {
+                            /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
+                            guardians: ({
                                 email: string | null;
                                 id: string;
                                 name: string;
                                 parent_login: boolean;
+                                parent_login_off: boolean;
                                 phone: string | null;
                                 relation: string | null;
                                 student_ids: string[];
-                            }[];
+                            } | {
+                                email: string | null;
+                                id: string;
+                                name: string;
+                                parent_login: boolean;
+                                parent_login_off: boolean;
+                                phone: string | null;
+                                relation: string | null;
+                                siblings: unknown;
+                                student_ids: [
+                                    string
+                                ];
+                            })[];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;
@@ -18528,16 +19330,40 @@ export interface operations {
                             consents: string;
                             custom: string;
                             dob: string;
+                            /** @description The electives they take in their section (decision 0021). */
+                            electives: {
+                                can_set: boolean;
+                                chosen: unknown[];
+                                offered: {
+                                    code: string;
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
                             gender: string;
-                            guardians: {
+                            /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
+                            guardians: ({
                                 email: string | null;
                                 id: string;
                                 name: string;
                                 parent_login: boolean;
+                                parent_login_off: boolean;
                                 phone: string | null;
                                 relation: string | null;
                                 student_ids: string[];
-                            }[];
+                            } | {
+                                email: string | null;
+                                id: string;
+                                name: string;
+                                parent_login: boolean;
+                                parent_login_off: boolean;
+                                phone: string | null;
+                                relation: string | null;
+                                siblings: unknown;
+                                student_ids: [
+                                    string
+                                ];
+                            })[];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;
@@ -18601,6 +19427,8 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    /** @description Only so StudentRecords can refuse a change (admission_no_fixed). */
+                    admission_no?: string | null;
                     consents?: boolean[];
                     custom?: string[];
                     /** Format: date */
@@ -18652,16 +19480,40 @@ export interface operations {
                             consents: string;
                             custom: string;
                             dob: string;
+                            /** @description The electives they take in their section (decision 0021). */
+                            electives: {
+                                can_set: boolean;
+                                chosen: unknown[];
+                                offered: {
+                                    code: string;
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
                             gender: string;
-                            guardians: {
+                            /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
+                            guardians: ({
                                 email: string | null;
                                 id: string;
                                 name: string;
                                 parent_login: boolean;
+                                parent_login_off: boolean;
                                 phone: string | null;
                                 relation: string | null;
                                 student_ids: string[];
-                            }[];
+                            } | {
+                                email: string | null;
+                                id: string;
+                                name: string;
+                                parent_login: boolean;
+                                parent_login_off: boolean;
+                                phone: string | null;
+                                relation: string | null;
+                                siblings: unknown;
+                                student_ids: [
+                                    string
+                                ];
+                            })[];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;
@@ -18679,6 +19531,46 @@ export interface operations {
                             };
                             status: string;
                         };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "students.electives.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    subject_ids: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            can_set: boolean;
+                            chosen: unknown[];
+                            offered: {
+                                code: string;
+                                id: string;
+                                name: string;
+                            }[];
+                        } | null;
                     };
                 };
             };
@@ -18764,16 +19656,40 @@ export interface operations {
                             consents: string;
                             custom: string;
                             dob: string;
+                            /** @description The electives they take in their section (decision 0021). */
+                            electives: {
+                                can_set: boolean;
+                                chosen: unknown[];
+                                offered: {
+                                    code: string;
+                                    id: string;
+                                    name: string;
+                                }[];
+                            } | null;
                             gender: string;
-                            guardians: {
+                            /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
+                            guardians: ({
                                 email: string | null;
                                 id: string;
                                 name: string;
                                 parent_login: boolean;
+                                parent_login_off: boolean;
                                 phone: string | null;
                                 relation: string | null;
                                 student_ids: string[];
-                            }[];
+                            } | {
+                                email: string | null;
+                                id: string;
+                                name: string;
+                                parent_login: boolean;
+                                parent_login_off: boolean;
+                                phone: string | null;
+                                relation: string | null;
+                                siblings: unknown;
+                                student_ids: [
+                                    string
+                                ];
+                            })[];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;

@@ -37,6 +37,7 @@ class RoleAdmin
         }
 
         $permissions = $this->checkPermissions($actor, $role->duty, $permissions, $role->permissions ?? []);
+        $this->assertNoDutyClash($role, $permissions);
 
         $role->forceFill(array_filter([
             'permissions' => $permissions,
@@ -120,5 +121,29 @@ class RoleAdmin
         }
 
         return false;
+    }
+
+    /**
+     * Giving a role a class- or subject-scoped permission makes it a teacher
+     * role, which may not sit beside the Staff Affairs duty
+     * (UserAdmin::assertDutyEligible). Refused while anyone holds both.
+     *
+     * @param  list<string>  $permissions
+     */
+    private function assertNoDutyClash(SchoolRole $role, array $permissions): void
+    {
+        $teacherLike = array_filter($permissions, fn (string $p): bool => in_array(PermissionCatalogue::parse($p)['scope'] ?? null, ['class', 'subject'], true));
+
+        if ($teacherLike === []) {
+            return;
+        }
+
+        foreach (array_keys(UserAdmin::DUTY_NOT_WITH) as $duty) {
+            if ($duty !== $role->name && User::query()->where('roles', $role->name)->where('roles', $duty)->exists()) {
+                throw new ApiException('duty_not_eligible', 'Someone holds this role together with Staff Affairs, which is for non-teaching staff: a role that acts on a class or subject cannot sit beside it. Take the duty or the role away from them first.', 422, [
+                    'duty' => $duty, 'roles' => [$role->name],
+                ]);
+            }
+        }
     }
 }

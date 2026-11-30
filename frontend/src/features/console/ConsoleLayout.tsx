@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Building2, History, LogOut, MonitorSmartphone } from 'lucide-react';
+import { Bell, Building2, History, LogOut, MonitorSmartphone, PlugZap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router';
 import { BrandLockup } from '@/components/brand/BrandLockup';
@@ -8,7 +8,6 @@ import { Dialog, Spinner } from '@/components/ui/form';
 import { isSignedOutError } from '@/shared/errors';
 import { IdleWarning } from '@/shared/IdleWarning';
 import { LanguagePicker } from '@/shared/LanguagePicker';
-import { ThemePicker } from '@/shared/ThemePicker';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useActivity } from '@/stores/activity';
@@ -19,7 +18,9 @@ import { ConsoleSignInForm } from './ConsoleAuthPages';
 /**
  * The platform console frame (our team only): its own sign-in, the same
  * idle rules as school users, and sign-in again over the page when the
- * session ends, so nothing typed is lost.
+ * session ends, so nothing typed is lost. The same fixed look as the school
+ * app: the dark menu (a left sidebar from 1024 px, a strip along the top
+ * below that) beside a light main area.
  */
 export function ConsoleLayout() {
   const { t } = useTranslation();
@@ -51,47 +52,55 @@ export function ConsoleLayout() {
     { to: '/', label: t('console.nav.schools'), icon: Building2, end: true },
     { to: '/alerts', label: t('console.nav.alerts'), icon: Bell, end: false },
     { to: '/audit', label: t('console.nav.audit'), icon: History, end: false },
+    { to: '/integrations', label: t('console.nav.integrations'), icon: PlugZap, end: false },
     { to: '/sessions', label: t('console.nav.sessions'), icon: MonitorSmartphone, end: false },
   ];
 
   return (
-    <div className="min-h-dvh bg-bg text-fg">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 lg:px-8">
-        <div className="flex items-center gap-3" data-testid="brand-stack">
+    <div className="min-h-dvh bg-bg text-fg lg:flex">
+      <aside
+        className="ct-nav flex flex-col gap-3 bg-nav px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:gap-5 lg:overflow-y-auto lg:px-3.5 lg:py-5"
+        data-layout="sidebar"
+      >
+        <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:px-1.5" data-testid="brand-stack">
           <BrandLockup size="compact" />
-          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">{t('console.badge')}</span>
+          <span className="rounded-full bg-nav-active px-2.5 py-1 text-xs font-semibold text-nav-active-fg">{t('console.badge')}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-sm text-muted sm:inline">{admin.name}</span>
+        <nav aria-label={t('a11y.mainNavigation')}>
+          <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-0.5">
+            {links.map(({ to, label, icon: Icon, end }) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex h-11 items-center gap-2.5 rounded-lg px-3 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring',
+                      isActive ? 'bg-nav-active font-semibold text-nav-active-fg' : 'text-nav-fg hover:bg-nav-surface',
+                    )
+                  }
+                >
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center justify-end gap-2 border-b border-border bg-surface px-4 py-3 lg:px-8">
+          <span className="me-auto hidden text-sm text-muted sm:inline">{admin.name}</span>
           <LanguagePicker />
-          <ThemePicker />
           <Button variant="outline" size="sm" onClick={() => void signOut()}>
             <LogOut aria-hidden="true" />
             {t('session.signOut')}
           </Button>
-        </div>
-      </header>
-      <nav aria-label={t('a11y.mainNavigation')} className="border-b border-border bg-surface px-2 lg:px-6">
-        <ul className="flex gap-1 relative overflow-x-auto">
-          {links.map(({ to, label, icon: Icon, end }) => (
-            <li key={to}>
-              <NavLink
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn('flex h-11 items-center gap-2 border-b-2 px-3 text-sm whitespace-nowrap', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-fg hover:text-primary')
-                }
-              >
-                <Icon aria-hidden="true" className="size-4" />
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main id="main" className="mx-auto max-w-6xl px-4 py-6 lg:px-8">
-        <Outlet />
-      </main>
+        </header>
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-8">
+          <Outlet />
+        </main>
+      </div>
       <IdleWarning idleMinutes={admin.session.idle_minutes} stay={() => void api.GET('/platform/me')} signOut={signOut} />
       <Dialog open={ended || (me.isError && isSignedOutError(me.error))} dismissible={false} title={t('session.ended.title')}>
         <p className="text-sm text-muted">{t('session.ended.body')}</p>

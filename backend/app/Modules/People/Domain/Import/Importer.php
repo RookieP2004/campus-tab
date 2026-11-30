@@ -16,10 +16,10 @@ use App\Modules\People\Models\ImportBatch;
 use App\Modules\People\Models\Staff;
 use App\Modules\People\Models\Student;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Privacy\Aadhaar;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use OpenSpout\Common\Exception\IOException;
 use Throwable;
 
@@ -33,6 +33,11 @@ use Throwable;
  *     (student seats, or staff seats for staff with accounts) comes first:
  *     rows past the licence's seats block the commit.
  *  2. The report can be downloaded as a spreadsheet.
+ *     Existing students may keep their old admission_no (at most 30
+ *     characters, with a letter or digit, unused in the school or the recycle
+ *     bin and in the file, any letter case). A blank one is marked
+ *     admission_no_assigned: it gets the next automatic number at commit, in
+ *     row order (AdmissionNumbers); the dry run takes no number.
  *  3. The commit (a queued job) checks again and creates the ok rows. Every
  *     record is written to the audit log under the batch id, plus one
  *     import.committed entry.
@@ -44,7 +49,7 @@ class Importer
     public const ENTITIES = ['students', 'staff'];
 
     private const STUDENT_COLUMNS = [
-        'admission_no' => true, 'name' => true, 'dob' => true, 'gender' => true, 'class' => true, 'section' => true, 'roll_no' => false,
+        'admission_no' => false, 'name' => true, 'dob' => true, 'gender' => true, 'class' => true, 'section' => true, 'roll_no' => false,
         'guardian_name' => true, 'guardian_relation' => false, 'guardian_phone' => true, 'guardian_email' => false,
         'guardian2_name' => false, 'guardian2_relation' => false, 'guardian2_phone' => false,
         'pen' => false, 'consent_pen' => false, 'apaar' => false, 'consent_apaar' => false, 'aadhaar_last4' => false,
@@ -102,7 +107,8 @@ class Importer
         $batch->forceFill(['status' => $commit ? 'committing' : 'validating', 'error' => null])->save();
 
         try {
-            $rows = Spreadsheet::read(Storage::disk('local')->path($batch->file_path), $batch->file_name);
+            // The upload may sit in a bucket; the reader needs a local file.
+            $rows = SchoolFiles::withLocalCopy($batch->file_path, fn (string $local) => Spreadsheet::read($local, $batch->file_name));
             $checked = $batch->entity === 'students' ? $this->checkStudents($rows, $actor) : $this->checkStaff($rows, $actor);
             $summary = $this->summarise($batch->entity, $checked);
 
@@ -144,6 +150,12 @@ class Importer
         $total = count($checked);
         $created = 0;
 
+        // Rows keeping an old admission number first (stable, so blank rows stay in row
+        // order): an automatic number then never takes one that a later row keeps.
+        if ($batch->entity === 'students') {
+            usort($checked, fn (array $a, array $b) => (($a['payload']['admission_no'] ?? '') === '') <=> (($b['payload']['admission_no'] ?? '') === ''));
+        }
+
         AuditRecorder::withMeta(['import_batch_id' => $batchId], function () use ($batch, $actor, $tenant, $checked, $batchId, $total, &$created): void {
             foreach ($checked as $i => $row) {
                 if ($row['status'] === 'ok' && isset($row['payload'])) {
@@ -181,7 +193,7 @@ class Importer
         $classes = SchoolClass::query()->where('year_id', (string) $year->getKey())->get()->keyBy(fn (SchoolClass $c) => mb_strtolower($c->grade));
         $sections = Section::query()->where('year_id', (string) $year->getKey())->get();
         $custom = $this->customColumns($actor, 'students')->keyBy('key');
-        $existingAdmissions = array_flip(Student::query()->withTrashed()->pluck('admission_no')->all());
+        $existingAdmissions = array_flip(array_map('mb_strtoupper', Student::query()->withTrashed()->pluck('admission_no')->map(fn ($n) => (string) $n)->all()));
         $seenAdmissions = [];
         $seenPeople = [];
         $checked = [];
@@ -214,8 +226,12 @@ class Importer
                 $messages[] = 'No section '.($raw['class'] ?? '').'-'.strtoupper($raw['section'] ?? '').' in '.$year->name.'.';
             }
 
-            $admission = $raw['admission_no'] ?? '';
-            if ($admission !== '' && (isset($existingAdmissions[$admission]) || isset($seenAdmissions[$admission]))) {
+            // An old number is kept as it is; a blank one becomes automatic at commit.
+            $admission = trim($raw['admission_no'] ?? '');
+            $admissionKey = mb_strtoupper($admission);
+            if ($admission !== '' && (mb_strlen($admission) > 30 || preg_match('/[A-Za-z0-9]/', $admission) !== 1)) {
+                $messages[] = 'admission_no must be at most 30 characters, with at least one letter or digit.';
+            } elseif ($admission !== '' && (isset($existingAdmissions[$admissionKey]) || isset($seenAdmissions[$admissionKey]))) {
                 $messages[] = 'admission_no '.$admission.' is already used.';
             }
 
@@ -285,9 +301,17 @@ class Importer
                 $seenPeople[$personKey] ??= $line;
             }
 
-            $seenAdmissions[$admission] = true;
+            if ($admission !== '') {
+                $seenAdmissions[$admissionKey] = true;
+            }
 
             $entry = ['row' => $line, 'status' => $status, 'label' => $label, 'messages' => $messages];
+
+            // A blank admission number is given at import, in row order; the
+            // dry run only says so (no number is taken).
+            if ($admission === '') {
+                $entry['admission_no_assigned'] = true;
+            }
 
             if ($status === 'ok' && $section instanceof Section) {
                 $guardians = [['name' => $raw['guardian_name'], 'relation' => ($raw['guardian_relation'] ?? '') ?: null, 'phone' => $phone, 'email' => ($raw['guardian_email'] ?? '') ?: null]];
@@ -321,7 +345,8 @@ class Importer
      */
     private function checkStaff(array $rows, User $actor): array
     {
-        $existingCodes = array_flip(Staff::query()->withTrashed()->pluck('employee_code')->all());
+        // Staff numbers are unique in any letter case (StaffRecords::codeTaken).
+        $existingCodes = array_flip(array_map(fn ($c) => mb_strtoupper((string) $c), Staff::query()->withTrashed()->pluck('employee_code')->all()));
         $existingEmails = array_flip(array_filter(User::query()->pluck('email')->all(), 'is_string'));
         $assignable = [];
         foreach ((array) config('permissions.roles') as $name => $role) {
@@ -341,8 +366,9 @@ class Importer
                 $messages[] = 'A full Aadhaar number is not allowed in any column.';
             }
 
-            $code = $raw['employee_code'] ?? '';
-            if ($code !== '' && (isset($existingCodes[$code]) || isset($seen['code:'.$code]))) {
+            $code = trim($raw['employee_code'] ?? '');
+            $codeKey = mb_strtoupper($code);
+            if ($code !== '' && (isset($existingCodes[$codeKey]) || isset($seen['code:'.$codeKey]))) {
                 $messages[] = 'employee_code '.$code.' is already used.';
             }
 
@@ -377,7 +403,9 @@ class Importer
                 }
             }
 
-            $seen['code:'.$code] = true;
+            if ($code !== '') {
+                $seen['code:'.$codeKey] = true;
+            }
             $seen['email:'.$email] = true;
             $entry = ['row' => $line, 'status' => $messages === [] ? 'ok' : 'error', 'label' => trim(($raw['name'] ?? '').' '.$code), 'messages' => $messages];
 

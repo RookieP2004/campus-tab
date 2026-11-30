@@ -52,7 +52,7 @@ function manualEntry(object $test, array $by, array $for): TestResponse
 }
 
 dataset('allowed pairs', [
-    'Attendance Officer records a class teacher' => [Role::Clerk, ['attendance_officer'], Role::ClassTeacher],
+    'Attendance Officer records a Class Mentor' => [Role::Clerk, ['attendance_officer'], Role::ClassTeacher],
     'Attendance Officer records a subject teacher' => [Role::Clerk, ['attendance_officer'], Role::SubjectTeacher],
     'Attendance Officer records staff' => [Role::Clerk, ['attendance_officer'], Role::Staff],
     'Vice Principal records the Clerk' => [Role::VicePrincipal, [], Role::Clerk],
@@ -68,7 +68,7 @@ dataset('refused pairs', [
     'Vice Principal cannot record the Principal' => [Role::VicePrincipal, [], Role::Principal, 'level_too_low'],
     'Principal cannot record the Chief' => [Role::Principal, [], Role::Chief, 'level_too_low'],
     'a Clerk without the duty cannot record a teacher' => [Role::Clerk, [], Role::ClassTeacher, 'permission_denied'],
-    'a class teacher cannot record staff' => [Role::ClassTeacher, [], Role::Staff, 'permission_denied'],
+    'a Class Mentor cannot record staff' => [Role::ClassTeacher, [], Role::Staff, 'permission_denied'],
 ]);
 
 it('lets a higher level enter a manual check-in, with the time and reason, audited', function (Role $by, array $duties, Role $for) {

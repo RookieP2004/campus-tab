@@ -14,13 +14,13 @@ use App\Modules\People\Domain\StudentRecords;
 use App\Modules\People\Models\Student;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Exports\ExportGuard;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Privacy\Aadhaar;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   GET  /attendance/sections/{id}/days/{date} ?period      the register: roll, marks, holiday, what you may do
  *   PUT  /attendance/sections/{id}/days/{date}              { period?, statuses{student_id: P|A|L|HD}, reason? }
  *   GET  /attendance/sections/{id}/template ?date           .xlsx to fill from the paper register
- *   POST /attendance/sections/{id}/days/{date}/import       { file, reason, period?, commit } dry run, then commit
+ *   POST /attendance/sections/{id}/days/{date}/import       { file, reason, period?, commit } dry run, then commit (period mode: one period)
  *   POST /attendance/days/{id}/photo                        { photo } a picture of the paper page (late entries)
  *   POST /attendance/days/{id}/photo/link                   a link to that picture, valid a few minutes
  *   GET  /attendance/summary ?date                          the daily summary for the sections you may see
@@ -83,13 +83,15 @@ class AttendanceController
         // A substitute may fetch the template of the period they cover.
         Gate::authorize('viewRegister', [AttendanceDay::class, $section, $date, (int) $request->query('period', 0)]);
 
-        $rows = array_map(fn (array $s) => [$s['roll_no'], $s['admission_no'], $s['name'], 'P'], $this->register->roll($section));
+        $codes = AttendanceDay::markable($this->settings->periodMode());
+        $rows = array_map(fn (array $s) => [$s['roll_no'], $s['admission_no'], $s['name'], 'P'], $this->register->rollFor($this->user($request), $section, $date, (int) $request->query('period', 0)));
         $path = tempnam(sys_get_temp_dir(), 'ctab-att-').'.xlsx';
         $exports = app(ExportGuard::class);
-        Spreadsheet::write($path, ['roll_no', 'admission_no', 'name', 'status (P, A, L or HD)'], $rows, $exports->watermark($this->user($request)));
-        $exports->record($this->user($request), 'attendance_template', 'xlsx', count($rows), ['section' => $section->label, 'date' => $date]);
+        Spreadsheet::write($path, ['roll_no', 'admission_no', 'name', 'status ('.implode(', ', $codes).')'], $rows, $exports->watermark($this->user($request)));
+        $period = (int) $request->query('period', 0);
+        $exports->record($this->user($request), 'attendance_template', 'xlsx', count($rows), array_filter(['section' => $section->label, 'date' => $date, 'period' => $period > 0 ? $period : null]));
 
-        return response()->download($path, "attendance-{$section->label}-{$date}.xlsx")->deleteFileAfterSend();
+        return response()->download($path, "attendance-{$section->label}-{$date}".($period > 0 ? "-p{$period}" : '').'.xlsx')->deleteFileAfterSend();
     }
 
     public function import(Request $request, string $id, string $date): JsonResponse
@@ -106,8 +108,9 @@ class AttendanceController
         ]);
 
         $file = $request->file('file');
+        $markable = AttendanceDay::markable($this->settings->periodMode());
         $rows = Spreadsheet::read((string) $file?->getRealPath(), (string) $file?->getClientOriginalName());
-        $roll = collect($this->register->roll($section))->keyBy('admission_no');
+        $roll = collect($this->register->rollFor($this->user($request), $section, $date, (int) $request->input('period', 0)))->keyBy('admission_no');
         $report = [];
         $statuses = [];
 
@@ -122,8 +125,8 @@ class AttendanceController
             if ($student === null) {
                 $messages[] = 'admission_no '.($row['admission_no'] ?? '').' is not in '.$section->label.'.';
             }
-            if (! in_array($status, AttendanceDay::MARKABLE, true)) {
-                $messages[] = 'status must be P, A, L or HD.';
+            if (! in_array($status, $markable, true)) {
+                $messages[] = 'status must be '.implode(', ', $markable).'.';
             }
 
             if ($messages === [] && $student !== null) {
@@ -163,7 +166,7 @@ class AttendanceController
         $request->validate(['photo' => ['required', 'file', 'max:5120', 'mimes:png,jpg,jpeg,webp']]);
         $file = $request->file('photo');
         $extension = $file?->extension() === 'jpeg' ? 'jpg' : (string) $file?->extension();
-        $path = $file?->storeAs('tenants/'.$context->require().'/attendance/'.$day->getKey(), 'register.'.$extension, 'local');
+        $path = $file?->storeAs('tenants/'.$context->require().'/attendance/'.$day->getKey(), 'register.'.$extension, SchoolFiles::diskName());
 
         $late = (array) $day->late_entry;
         $late['photo_path'] = (string) $path;
@@ -198,11 +201,11 @@ class AttendanceController
             if (($record?->late_entry['photo_removed'] ?? false) === true) {
                 throw new ApiException('removed_under_retention', 'This photo was deleted under the school\'s data retention rules.', 410);
             }
-            if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
+            if (! is_string($path) || ! SchoolFiles::disk()->exists($path)) {
                 throw new ApiException('not_found', 'The record was not found.', 404);
             }
 
-            return response()->file(Storage::disk('local')->path($path), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+            return SchoolFiles::response($path);
         });
     }
 
@@ -220,7 +223,7 @@ class AttendanceController
         $section = $this->section($input['section_id']);
         Gate::authorize('viewRegister', [AttendanceDay::class, $section]);
 
-        return response()->json(['data' => $this->reports->monthly($section, $input['month'])]);
+        return response()->json(['data' => $this->reports->monthly($section, $input['month'], $this->user($request))]);
     }
 
     /** One student's attendance: the parent, the student, and those who may see that student. */

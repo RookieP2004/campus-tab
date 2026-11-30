@@ -58,7 +58,7 @@ function request(overrides: Partial<LeaveDetail> = {}): LeaveDetail {
 
 describe('leave', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 

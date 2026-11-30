@@ -25,7 +25,7 @@ use Illuminate\Support\Collection;
  *    (policies.leave.chain: clerk, optional vice_principal, principal).
  *  - A Vice Principal acting as the Principal's dated delegate never decides
  *    for anyone at or above their own level.
- *  - Student leave: the class teacher decides (or anyone holding
+ *  - Student leave: the Class Mentor decides (or anyone holding
  *    student_leave.approve over the section); long ones are also shown to
  *    the Principal.
  *
@@ -219,7 +219,7 @@ class LeaveRouting
     /**
      * Who to tell when a request has waited too long at a stage: the level
      * above (clerk or vice principal stage: the Principal; principal stage:
-     * the Chief Admin; class teacher: the Principal). Escalation only tells
+     * the Chief Admin; Class Mentor: the Principal). Escalation only tells
      * them; it never changes who decides.
      *
      * @return Collection<int, User>

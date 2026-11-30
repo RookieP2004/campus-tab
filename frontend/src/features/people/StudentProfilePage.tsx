@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, KeyRound, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Alert, Card, Dialog, Field, Input, Select, Spinner } from '@/components/ui/form';
 import { StudentResultsTab } from '@/features/assessment/StudentResultsTab';
@@ -23,6 +23,7 @@ import {
   type StudentProfile,
   students,
 } from './api';
+import { StudentElectivesCard } from './ElectivesPage';
 import { CustomValueInput, PageHeader, StatusChip } from './ui';
 
 type Tab = 'details' | 'guardians' | 'custom' | 'ids' | 'attendance' | 'results';
@@ -35,6 +36,9 @@ export function StudentProfilePage() {
   // ?tab=attendance opens straight on a tab (the below-threshold list, a parent's child card).
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>(params.get('tab') === 'attendance' ? 'attendance' : params.get('tab') === 'results' ? 'results' : 'details');
+  // Set by the admit screen when the admission number was given automatically.
+  const location = useLocation();
+  const assignedNo = (location.state as { admissionNoAssigned?: string } | null)?.admissionNoAssigned;
 
   if (query.isPending) return <Spinner label={t('common.loading')} />;
   if (query.isError) return <Alert tone="danger">{errorText(t, query.error)}</Alert>;
@@ -60,6 +64,7 @@ export function StudentProfilePage() {
         intro={[student.admission_no, student.section_label, student.roll_no ? t('students.profile.rollShort', { roll: student.roll_no }) : null].filter(Boolean).join(' · ')}
         actions={<StatusChip status={student.status === 'active' ? 'active' : 'inactive'} label={t(`students.status.${student.status}`, { defaultValue: student.status })} />}
       />
+      {assignedNo ? <Alert tone="success">{t('students.profile.admissionAssigned', { number: assignedNo })}</Alert> : null}
 
       <div role="tablist" aria-label={t('students.profile.tabsLabel')} className="flex gap-1 relative overflow-x-auto overflow-y-hidden border-b border-border">
         {tabs.map((item) => (
@@ -82,7 +87,12 @@ export function StudentProfilePage() {
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {tab === 'details' ? <DetailsTab student={student} /> : null}
+        {tab === 'details' ? (
+          <>
+            <DetailsTab student={student} />
+            <StudentElectivesCard student={student} />
+          </>
+        ) : null}
         {tab === 'guardians' ? <GuardiansTab student={student} /> : null}
         {tab === 'custom' ? <CustomTab student={student} /> : null}
         {tab === 'ids' ? <IdsTab student={student} /> : null}
@@ -133,7 +143,7 @@ function DetailsTab({ student }: { student: StudentProfile }) {
   }
 
   const submit = () => {
-    // Only what changed: a class teacher may change the roll number and columns only.
+    // Only what changed: a Class Mentor may change the roll number and columns only.
     const body: StudentPatch = {};
     if (form.name.trim() !== student.name) body.name = form.name.trim();
     if (form.dob !== (student.dob ?? '')) body.dob = form.dob;
@@ -227,11 +237,12 @@ function GuardiansTab({ student }: { student: StudentProfile }) {
 function GuardianCard({ student, guardian, canManage, onEdit }: { student: StudentProfile; guardian: Guardian; canManage: boolean; onEdit: () => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  // Parent logins are made automatically for every guardian with a phone; the office can only turn one off.
   const toggle = useMutation({
-    mutationFn: () => (guardian.parent_login ? students.disableParentLogin(guardian.id) : students.enableParentLogin(guardian.id)),
+    mutationFn: () => students.disableParentLogin(guardian.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: peopleKeys.student(student.id) }),
   });
-  const siblings = guardian.student_ids.length - 1;
+  const siblings = guardian.siblings ?? guardian.student_ids.length - 1;
 
   return (
     <Card className="flex flex-col gap-3">
@@ -241,7 +252,10 @@ function GuardianCard({ student, guardian, canManage, onEdit }: { student: Stude
           <p className="text-sm text-muted">{[guardian.relation, guardian.phone, guardian.email].filter(Boolean).join(' · ') || '—'}</p>
           {siblings > 0 ? <p className="mt-1 text-xs text-muted">{t('students.guardians.siblings', { count: siblings })}</p> : null}
         </div>
-        <StatusChip status={guardian.parent_login ? 'active' : 'inactive'} label={guardian.parent_login ? t('students.guardians.loginOn') : t('students.guardians.loginOff')} />
+        <StatusChip
+          status={guardian.parent_login ? 'active' : 'inactive'}
+          label={guardian.parent_login ? t('students.guardians.loginOn') : guardian.parent_login_off ? t('students.guardians.loginTurnedOff') : t('students.guardians.loginOff')}
+        />
       </div>
       {toggle.isError ? <Alert tone="danger">{errorText(t, toggle.error)}</Alert> : null}
       {canManage ? (
@@ -250,10 +264,12 @@ function GuardianCard({ student, guardian, canManage, onEdit }: { student: Stude
             <Pencil aria-hidden="true" />
             {t('students.guardians.edit')}
           </Button>
-          <Button size="sm" variant={guardian.parent_login ? 'outline' : 'primary'} disabled={toggle.isPending} onClick={() => toggle.mutate()}>
-            <KeyRound aria-hidden="true" />
-            {guardian.parent_login ? t('students.guardians.turnOff') : t('students.guardians.turnOn')}
-          </Button>
+          {guardian.parent_login ? (
+            <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate()}>
+              <KeyRound aria-hidden="true" />
+              {t('students.guardians.turnOff')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </Card>

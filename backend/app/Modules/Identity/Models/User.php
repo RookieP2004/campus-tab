@@ -40,7 +40,6 @@ use MongoDB\Laravel\Eloquent\SoftDeletes;
  * @property Carbon|null $last_sign_in_at
  * @property string $status
  * @property string $language
- * @property string $theme
  * @property Carbon|null $deleted_at
  */
 class User extends Authenticatable implements Recyclable
@@ -60,7 +59,7 @@ class User extends Authenticatable implements Recyclable
 
     /** @var list<string> */
     protected $fillable = [
-        'tenant_id', 'name', 'email', 'phone', 'username', 'password', 'roles', 'mfa', 'status', 'language', 'theme', 'notification_prefs',
+        'tenant_id', 'name', 'email', 'phone', 'username', 'password', 'roles', 'mfa', 'status', 'language', 'notification_prefs',
     ];
 
     /** @var list<string> */
@@ -72,7 +71,6 @@ class User extends Authenticatable implements Recyclable
         'mfa' => ['enabled' => false],
         'status' => self::STATUS_ACTIVE,
         'language' => 'en',
-        'theme' => 'system',
         'failed_sign_ins' => 0,
     ];
 
@@ -189,7 +187,7 @@ class User extends Authenticatable implements Recyclable
      * assignments, a Vice Principal's wings from the staff record. See
      * Domain\Scopes\AccessScopeSource.
      *
-     * @return array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, wings: list<string>}
+     * @return array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, elective_sections?: list<string>, wings: list<string>}
      */
     public function accessScope(): array
     {

@@ -127,6 +127,9 @@ class DemoSchoolSeeder extends Seeder
         // Ramesh, the Clerk, is also the Attendance Officer (a duty the Principal gives).
         $clerkUser = User::query()->find($staff['clerk']->user_id);
         $clerkUser?->forceFill(['roles' => array_values(array_unique([...$clerkUser->roles, 'attendance_officer']))])->save();
+        // Kamla, the Office Assistant (non-teaching), holds Staff Affairs: she allocates teachers' classes and subjects.
+        $kamlaUser = User::query()->find($staff['kamla']->user_id);
+        $kamlaUser?->forceFill(['roles' => array_values(array_unique([...$kamlaUser->roles, 'staff_affairs']))])->save();
 
         // Holidays: one approved, one waiting for the Principal.
         $by = ['id' => (string) $clerkUser?->getKey(), 'name' => 'Ramesh Kumar'];
@@ -161,7 +164,7 @@ class DemoSchoolSeeder extends Seeder
             $structure->assign((string) $sections[$label]->getKey(), (string) $subjects[$code]->getKey(), (string) $staff[$who]->getKey());
         }
 
-        // Students. Aarav (7-B) and Riya (3-A) Patel are siblings with one parent login.
+        // Students. Aarav (7-B) and Riya (3-A) Patel are siblings with one parent login; every guardian gets one.
         $admission = 1;
         $make = function (string $name, Section $section, int $roll, ?string $phone = null, ?string $parent = null) use ($year, &$admission): Student {
             $no = 'SPS/2026/'.str_pad((string) $admission++, 4, '0', STR_PAD_LEFT);
@@ -191,7 +194,10 @@ class DemoSchoolSeeder extends Seeder
             $make($name, $sections['3-A'], $i + 2);
         }
 
-        // Parent login for Suresh Patel (both children), with the known dev password too.
+        // Every guardian with a phone has a parent login, as admission makes them (ParentLogins).
+        app(ParentLogins::class)->backfill();
+
+        // Suresh Patel's (both children) also gets the known dev password, for signing in without an SMS.
         $suresh = Guardian::query()->where('phone', '+919800000001')->firstOrFail();
         $parent = app(ParentLogins::class)->enable($chief, $suresh);
         $parent->forceFill(['email' => 'parent@sunrise.test', 'password' => self::DEMO_PASSWORD])->save();
@@ -217,6 +223,7 @@ class DemoSchoolSeeder extends Seeder
         (new DemoFeesSeeder)->setContainer(app())->run();
         (new DemoPrivacySeeder)->setContainer(app())->run();
         (new DemoSchedulingSeeder)->setContainer(app())->run();
+        (new DemoAttendanceSeeder)->setContainer(app())->run();
     }
 
     /**

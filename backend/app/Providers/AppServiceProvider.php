@@ -2,8 +2,7 @@
 
 namespace App\Providers;
 
-use App\Support\Sms\ArraySmsSender;
-use App\Support\Sms\LogSmsSender;
+use App\Support\Integrations\Integrations;
 use App\Support\Sms\SmsSender;
 use App\Support\Uploads\ClamAvScanner;
 use App\Support\Uploads\FakeVirusScanner;
@@ -13,6 +12,8 @@ use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\Server;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -27,10 +28,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(SmsSender::class, fn () => match (self::smsDriver()) {
-            'log' => new LogSmsSender,
-            'array' => new ArraySmsSender,
-            default => throw new RuntimeException('Unknown SMS_DRIVER ['.self::smsDriver().'].'),
+        // SMS_DRIVER, through the integrations registry (config/integrations.php).
+        $this->app->singleton(SmsSender::class, function (): SmsSender {
+            $sender = $this->app->make(Integrations::class)->make('sms');
+
+            return $sender instanceof SmsSender ? $sender : throw new RuntimeException('The SMS_DRIVER class does not implement SmsSender.');
         });
 
         $this->app->singleton(VirusScanner::class, function (): VirusScanner {
@@ -58,6 +60,15 @@ class AppServiceProvider extends ServiceProvider
             self::smsDriver();
         }
 
+        // MAIL_MAILER: the log and array mailers are for development and tests
+        // only (config/integrations.php); elsewhere every send is refused, so a
+        // password or sign-in link never lands in storage/logs.
+        Event::listen(MessageSending::class, function (): void {
+            if (! $this->app->environment('local', 'testing')) {
+                $this->app->make(Integrations::class)->driverName('mail');
+            }
+        });
+
         // Public branding for the sign-in screen.
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
 
@@ -80,21 +91,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public static function smsDriver(): string
     {
-        $driver = config('services.sms.driver');
-        $local = app()->environment('local', 'testing');
-
-        if (! is_string($driver) || $driver === '') {
-            if ($local) {
-                return 'log';
-            }
-
-            throw new RuntimeException('SMS_DRIVER is not set. Configure a real SMS gateway; text messages are never silently dropped or logged in '.app()->environment().'.');
-        }
-
-        if (in_array($driver, self::DEV_SMS_DRIVERS, true) && ! $local) {
-            throw new RuntimeException("SMS_DRIVER [{$driver}] is allowed only in local and testing. Configure a real SMS gateway for ".app()->environment().'.');
-        }
-
-        return $driver;
+        return app(Integrations::class)->driverName('sms');
     }
 }

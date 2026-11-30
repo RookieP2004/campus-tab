@@ -40,12 +40,14 @@ class DefaultConfig
             ],
             'academic' => ['year_start_month' => 4, 'terms' => ['Term 1', 'Term 2']],
             'modules' => $modules,
-            'sign_in' => ['methods' => ['password', 'parent_otp']],
+            // Parent logins are made at admission for every guardian with a phone (ParentLogins).
+            'sign_in' => ['methods' => ['password', 'parent_otp'], 'automatic_parent_logins' => true],
             'policies' => [
                 'attendance' => [
-                    'student_mode' => 'daily', 'edit_window_hours' => 4, 'min_percent_alert' => 75,
+                    // New schools take attendance by period; an existing school keeps its own setting.
+                    'student_mode' => 'period', 'edit_window_hours' => 4, 'min_percent_alert' => 75,
                     // Days a missed register can still be entered from paper by the teacher.
-                    'late_entry_days' => 7, 'school_starts_at' => '08:00', 'periods_per_day' => 8,
+                    'late_entry_days' => 7, 'school_starts_at' => '08:00', 'periods_per_day' => 8, 'half_day_periods' => 4,
                     'staff' => ['late_after' => '08:15', 'geofence' => ['enabled' => false]],
                 ],
                 'leave' => ['chain' => ['clerk', 'principal'], 'clerk_can_reject' => false, 'remind_after_hours' => 24, 'escalate_after_hours' => 48, 'student_principal_after_days' => 3],

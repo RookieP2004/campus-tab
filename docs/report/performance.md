@@ -6,7 +6,7 @@ The Phase 9 load test: what was measured, on what, and the p95 times.
 
 ## Results (28 November 2026)
 
-**Data:** 50 schools × 1,000 students = 50,000 students and 50,000 enrolments, 40 sections per school, each with its own class teacher, plus a Principal and a fee collector, an open Maths test per section, and fee dues in 5 schools (the full size the owner asked for; the 8 GB limit was enough, so nothing was scaled down).
+**Data:** 50 schools × 1,000 students = 50,000 students and 50,000 enrolments, 40 sections per school, each with its own Class Mentor, plus a Principal and a fee collector, an open Maths test per section, and fee dues in 5 schools (the full size the owner asked for; the 8 GB limit was enough, so nothing was scaled down).
 
 **Load:** 20 teachers (ramping up over 30 s, 2 minutes steady, 15 s down) and 3 fee counters at the same time, each in a different school. One teacher round is: sign in, open the dashboard, open and save today's register, open and save the markbook, sign out. One counter round is: sign in, take a cash payment, sign out.
 

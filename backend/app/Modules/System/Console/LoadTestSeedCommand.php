@@ -32,7 +32,7 @@ use MongoDB\BSON\UTCDateTime;
 
 /**
  * Seeds the LOAD TEST database (Phase 9): N schools × M students, each with
- * classes 1–10 (four sections), a class teacher per section who also
+ * classes 1–10 (four sections), a Class Mentor per section who also
  * teaches Mathematics, an open Maths class test per section, a fee
  * collector, and fee dues in the first few schools. Writes the accounts and
  * ids k6 needs to infra/loadtest/fixtures.json (git-ignored).

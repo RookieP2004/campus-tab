@@ -94,9 +94,9 @@ export function AttendanceTakerPage() {
             <Field label={t('attendance.period')} className="w-32">
               {(p) => (
                 <Select {...p} value={period} onChange={(e) => choose({ period: Number(e.target.value) })}>
-                  {Array.from({ length: settings.data?.periods_per_day ?? 8 }, (_, i) => i + 1).map((n) => (
+                  {Array.from({ length: day.data?.periods_held || (settings.data?.periods_per_day ?? 8) }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
-                      {t('attendance.periodN', { n })}
+                      {t(day.data?.periods_marked?.includes(n) ? 'attendance.periodNMarked' : 'attendance.periodN', { n })}
                     </option>
                   ))}
                 </Select>
@@ -139,6 +139,8 @@ function Register({
   const online = useOnline();
   const reasonId = useId();
   const rules = day.rules;
+  // Period mode: P, A, L (late counts as present); daily mode adds HD.
+  const codes = useMemo(() => (day.codes ?? MARKABLE).filter(isMarkable), [day.codes]);
   const editable = rules.can_save && !day.holiday;
   const [statuses, setStatuses] = useState<Record<string, AttendanceCode>>(() => Object.fromEntries(day.students.map((s) => [s.id, s.status])));
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -209,6 +211,16 @@ function Register({
 
       {day.holiday ? <Alert tone="info">{t('attendance.taker.holiday', { title: day.holiday.title })}</Alert> : null}
 
+      {day.half_day ? <Alert tone="info">{t('attendance.taker.halfDay', { title: day.half_day.title, count: day.half_day.periods })}</Alert> : null}
+
+      {day.lesson ? (
+        <p className="text-sm text-muted" data-testid="lesson">
+          {day.lesson.subject ? t('attendance.taker.lesson', { subject: day.lesson.subject, teacher: day.lesson.substitute ?? day.lesson.teacher ?? '—' }) : null}
+          {day.lesson.substitute ? ` ${t('attendance.taker.substitute', { name: day.lesson.substitute })}` : null}
+          {day.lesson.uncovered ? ` ${t('attendance.taker.uncovered')}` : null}
+        </p>
+      ) : null}
+
       {day.late_entry ? <LateEntryNote day={day} /> : null}
 
       {!day.holiday && rules.reason_kind === 'late_entry' && !day.marked ? (
@@ -264,6 +276,7 @@ function Register({
             onToggle={toggle}
             onMenu={setMenuFor}
             onChoose={setStatus}
+            codes={codes}
           />
         ))}
       </ul>
@@ -325,9 +338,10 @@ interface RowProps {
   onToggle: (id: string) => void;
   onMenu: (id: string | null) => void;
   onChoose: (id: string, code: MarkableCode) => void;
+  codes: MarkableCode[];
 }
 
-const StudentRow = memo(function StudentRow({ id, name, roll, status, readOnly, menuOpen, onToggle, onMenu, onChoose }: RowProps) {
+const StudentRow = memo(function StudentRow({ id, name, roll, status, readOnly, menuOpen, onToggle, onMenu, onChoose, codes }: RowProps) {
   const { t } = useTranslation();
   const timer = useRef<number | null>(null);
   const longPressed = useRef(false);
@@ -396,12 +410,12 @@ const StudentRow = memo(function StudentRow({ id, name, roll, status, readOnly, 
         <div
           role="group"
           aria-label={t('attendance.taker.chooseFor', { name })}
-          className="grid grid-cols-4 gap-1.5"
+          className={cn('grid gap-1.5', codes.length === 3 ? 'grid-cols-3' : 'grid-cols-4')}
           onKeyDown={(e) => {
             if (e.key === 'Escape') onMenu(null);
           }}
         >
-          {MARKABLE.map((code) => (
+          {codes.map((code) => (
             <button
               key={code}
               type="button"

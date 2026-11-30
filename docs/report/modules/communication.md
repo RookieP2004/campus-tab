@@ -9,10 +9,10 @@
 - **Who may send to whom:**
   - school scope (Chief, Principal, Clerk): any audience
   - wing scope (Vice Principal): classes and sections in their own wings
-  - class scope (class teacher): their own sections only
+  - class scope (Class Mentor): their own sections only
   - subject scope (subject teacher): the sections they teach only
   - only school scope may send to the whole school or to roles
-- **Who a section notice reaches:** the section's students and their parents, its class teacher, and the subject teachers who teach there. A class notice is the same for every section of the class.
+- **Who a section notice reaches:** the section's students and their parents, its Class Mentor, and the subject teachers who teach there. A class notice is the same for every section of the class.
 - **Read receipts.** Opening a notice marks it read for that person. The sender and the school office (school-wide readers) see how many read it and who.
 - **Attachments.** Up to 5 files per notice, each up to 5 MB, of type PDF, PNG, JPEG, WebP, DOCX or XLSX. They are kept privately in the school's own folder and handed out only as a download link that works for 5 minutes, after the server checks the person may read the notice.
 
@@ -170,7 +170,7 @@ Decision: [0012](../decisions/0012-notices-and-notifications-privacy.md).
 
 [`tests/Feature/Communication/NoticesTest.php`](../../../backend/tests/Feature/Communication/NoticesTest.php):
 
-- a class teacher sends only to their own section, and the notice reaches only that section
+- a Class Mentor sends only to their own section, and the notice reaches only that section
 - a school notice reaches everyone; a role notice reaches the named roles
 - read receipts, visible to the sender and the office only
 - attachments limited by type and size, kept in the school's folder, served only by a short-lived signed link

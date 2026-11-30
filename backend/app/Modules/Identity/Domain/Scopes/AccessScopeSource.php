@@ -13,7 +13,7 @@ use App\Modules\Identity\Models\User;
 interface AccessScopeSource
 {
     /**
-     * @return array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, wings: list<string>}
+     * @return array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, elective_sections?: list<string>, wings: list<string>}
      */
     public function for(User $user): array;
 

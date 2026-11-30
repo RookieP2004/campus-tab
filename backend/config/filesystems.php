@@ -15,6 +15,12 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // The disk for every school file (register photos, notice attachments,
+    // leave documents, import uploads, report cards, letterheads, the logo):
+    // local or s3. All module code reaches it through
+    // App\Support\Files\SchoolFiles. Checked by `php artisan integrations:check`.
+    'files_disk' => env('FILES_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -47,15 +53,22 @@ return [
             'report' => false,
         ],
 
+        // Any S3-compatible store: Amazon S3, Cloudflare R2 (S3_REGION=auto,
+        // S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com), DigitalOcean
+        // Spaces (S3_ENDPOINT=https://<region>.digitaloceanspaces.com). Its own
+        // S3_* keys, so it can differ from the AWS keys used for SES. The
+        // bucket stays private: files are served only through the API's
+        // short-lived signed links. Needs league/flysystem-aws-s3-v3.
         's3' => [
             'driver' => 's3',
-            'key' => env('AWS_ACCESS_KEY_ID'),
-            'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'key' => env('S3_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('S3_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('S3_REGION', env('AWS_DEFAULT_REGION')),
+            'bucket' => env('S3_BUCKET', env('AWS_BUCKET')),
+            'url' => env('S3_URL', env('AWS_URL')),
+            'endpoint' => env('S3_ENDPOINT', env('AWS_ENDPOINT')),
+            'use_path_style_endpoint' => (bool) env('S3_USE_PATH_STYLE_ENDPOINT', env('AWS_USE_PATH_STYLE_ENDPOINT', false)),
+            'visibility' => 'private',
             'throw' => false,
             'report' => false,
         ],

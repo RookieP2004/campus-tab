@@ -17,6 +17,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "aws/aws-sdk-php": "^3.408",
         "bacon/bacon-qr-code": "^3.0",
         "dedoc/scramble": "^0.13.55",
         "laravel/framework": "^13.17",
@@ -24,6 +25,7 @@
         "laravel/reverb": "^1.14",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "mongodb/laravel-mongodb": "^5.7",
         "openspout/openspout": "^5.15",
         "opis/json-schema": "^2.4",

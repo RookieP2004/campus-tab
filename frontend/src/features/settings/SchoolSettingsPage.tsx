@@ -11,6 +11,7 @@ import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { ApiError, apiGet } from '@/lib/api';
 import { send } from '@/lib/requests';
+import { AttendancePolicies } from './AttendancePolicies';
 
 interface SchoolConfig {
   version: number;
@@ -18,7 +19,7 @@ interface SchoolConfig {
     school: { name: string; short_name: string; logo_url?: string | null; board: string; affiliation_no?: string | null; grievance?: { name: string; role?: string | null; email: string; phone?: string | null; address?: string | null } | null };
     branding: { accent: string };
     modules: Record<string, boolean>;
-    sign_in: { methods: string[] };
+    sign_in: { methods: string[]; automatic_parent_logins?: boolean };
   } & Record<string, unknown>;
 }
 
@@ -29,7 +30,8 @@ const STUDENT_LOGIN = 'student_login';
 const configKey = ['config'] as const;
 
 /**
- * School settings: identity and branding, modules and student sign-in.
+ * School settings: identity and branding, modules, student sign-in and
+ * automatic parent logins.
  * The Chief (config.edit) changes them; a Principal sees them read-only.
  * Saves send If-Match with the version loaded, so two people editing at
  * once get a conflict instead of overwriting each other. The server
@@ -49,6 +51,7 @@ export function SchoolSettingsPage() {
       {config.isPending ? <Spinner label={t('common.loading')} /> : null}
       {config.isError ? <Alert tone="danger">{errorText(t, config.error)}</Alert> : null}
       {config.data ? <SettingsForm key={config.data.version} config={config.data} /> : null}
+      {config.data ? <AttendancePolicies key={`att-${config.data.version}`} config={config.data} /> : null}
     </div>
   );
 }
@@ -72,6 +75,8 @@ function SettingsForm({ config }: { config: SchoolConfig }) {
   });
   const [modules, setModules] = useState<Record<string, boolean>>({ ...(config.body.modules ?? {}) });
   const [studentLogin, setStudentLogin] = useState((config.body.sign_in?.methods ?? []).includes(STUDENT_LOGIN));
+  // On unless the school switched it off (a missing setting means on).
+  const [parentLogins, setParentLogins] = useState(config.body.sign_in?.automatic_parent_logins !== false);
   const [switchingOff, setSwitchingOff] = useState<string | null>(null);
   const accentValid = /^#[0-9a-f]{6}$/i.test(form.accent);
 
@@ -95,7 +100,7 @@ function SettingsForm({ config }: { config: SchoolConfig }) {
             },
             branding: { ...config.body.branding, accent: form.accent.toUpperCase() },
             modules,
-            sign_in: { ...config.body.sign_in, methods: studentLogin ? [...methods, STUDENT_LOGIN] : methods },
+            sign_in: { ...config.body.sign_in, methods: studentLogin ? [...methods, STUDENT_LOGIN] : methods, automatic_parent_logins: parentLogins },
           },
           reason: 'School settings',
         },
@@ -205,6 +210,7 @@ function SettingsForm({ config }: { config: SchoolConfig }) {
       <Card className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t('settings.school.signIn')}</h2>
         <Switch label={t('settings.school.studentLogin')} hint={t('settings.school.studentLoginHint')} disabled={!canEdit} checked={studentLogin} onChange={setStudentLogin} />
+        <Switch label={t('settings.school.parentLogins')} hint={t('settings.school.parentLoginsHint')} disabled={!canEdit} checked={parentLogins} onChange={setParentLogins} />
       </Card>
 
       {canEdit ? (

@@ -15,7 +15,7 @@
 **The process.**
 
 1. **Make the cards** (background job): one draft per student of the section, from locked papers, with attendance. Making them again updates drafts and reviewed cards and keeps their remarks; a published card is never touched.
-2. **Remarks:** the class teacher writes the class remark and co-scholastic grades; each subject teacher writes their own subject's remark. A change after review sends the card back to draft.
+2. **Remarks:** the Class Mentor writes the class remark and co-scholastic grades; each subject teacher writes their own subject's remark. A change after review sends the card back to draft.
 3. **Review:** the Principal (or a Vice Principal for the wing) marks each card reviewed.
 4. **Publish** (background job): the card is frozen, gets a random verification code, its PDF is rendered by Gotenberg (Chromium with Noto fonts, so Indian scripts print correctly) with a QR code, stored under the school's own folder, and the family is told only "A report card is ready".
 
@@ -31,7 +31,7 @@
 
 | Who | Screen | File |
 | --- | --- | --- |
-| Principal, Vice Principal, class teacher, subject teacher | Report cards: sections, a section's cards, one card | [`ReportCardPages.tsx`](../../../frontend/src/features/reports/ReportCardPages.tsx) |
+| Principal, Vice Principal, Class Mentor, subject teacher | Report cards: sections, a section's cards, one card | [`ReportCardPages.tsx`](../../../frontend/src/features/reports/ReportCardPages.tsx) |
 | Principal, Chief | Templates | [`TemplatesPage.tsx`](../../../frontend/src/features/reports/TemplatesPage.tsx) |
 | Principal, Chief | Year-end promotion | [`PromotionPage.tsx`](../../../frontend/src/features/reports/PromotionPage.tsx) |
 | Parents, students | Results → Report cards tab | [`FamilyCards.tsx`](../../../frontend/src/features/reports/FamilyCards.tsx) in [`TestsPages.tsx`](../../../frontend/src/features/assessment/TestsPages.tsx) |
@@ -49,7 +49,7 @@
 | `GET /report-cards/runs/{id}` | A run's progress | as above |
 | `GET /report-cards/{id}` · `PUT …/remarks` · `POST …/review` | One card; remarks; review | view: card access; remarks `remarks.edit`; review `results.publish` |
 | `POST /report-cards/{id}/reissue {reason}` | Principal only (409 if not the current published version) | `report_cards.reissue` + Principal role |
-| `POST /report-cards/{id}/link` | A 5-minute signed PDF link | card access |
+| `POST /report-cards/{id}/link` | A 5-minute signed PDF link | only those who see the whole card (Class Mentor, `results.publish`, school-wide `results.view`) and the family once the card is out; a subject teacher (an elective's too) gets `403` and `can.download: false`, since the PDF is the whole card |
 | `GET /files/report-cards/{tenant}/{card}` | The PDF, signed link only | signature |
 | `GET /report-cards/students/{id}`, `GET /report-cards/mine` | A student's cards (families: published only) | `results.view` |
 | `GET /public/verify/{school}/{code}` | Identity facts only | public, rate-limited |
@@ -117,6 +117,8 @@ sequenceDiagram
 
 `report_templates.manage` (Chief, Principal), `report_cards.reissue` (Principal; the code also requires the Principal role), `year.promote` (Chief, Principal), plus `results.publish`, `remarks.edit` and `results.view` from Phase 6. Families never see drafts.
 
+**Electives (decision 0021):** `ResultBuilder::entries` counts an elective's marks only for the students who take it, so a card lists only the student's own electives (even when an old paper has a cell for everyone); the PDF's descriptive remarks show only subjects on the card. An elective's teacher sees (and remarks on) only the cards of its takers (`CardAccess::ownSubjects` with the card); a remark for an elective the student does not take is refused (`elective_not_taken`).
+
 ## 10. How to change it
 
 - A new block: add it to `reports.blocks`, render it in `CardRenderer`, add `reports.blocks.<type>` strings.
@@ -142,4 +144,5 @@ sequenceDiagram
 | 2026-11-27 | 0 | Page created from the template | Phase 0 starts the Application Report |
 | 2026-11-28 | 7 | Module built: grading engine, templates, generation, verification, re-issue, promotion | Phase 7 of BUILD-PROMPTS with the owner's six rules |
 | 2026-11-28 | 9 (fix 1) | Unpaid-dues step in the promotion wizard; the year closes only when every balance is decided | Owner's fix: dues were left behind silently in a read-only year |
-| 2026-11-28 | 7 (review) | A numbered class moves to the next number; a skipped class is made as a draft (`new_classes`). Cards carry `replaced_by_id` and, for the class teacher, `co_scholastic_options` | Browser review: 3-A was moving to Class 6; class teachers could not set co-scholastic grades |
+| 2026-11-28 | 7 (review) | A numbered class moves to the next number; a skipped class is made as a draft (`new_classes`). Cards carry `replaced_by_id` and, for the Class Mentor, `co_scholastic_options` | Browser review: 3-A was moving to Class 6; Class Mentors could not set co-scholastic grades |
+| 2026-11-29 | v1.7 | In period mode `ResultBuilder::attendance` reads the period registers (`AttendanceTally`): the card shows the % of periods attended over the working days (`attendance.mode = period`, `percent`, `periods_attended`, `periods_held`); daily mode unchanged. "Class teacher" reads "Class Mentor" on cards | Decision 0020 |

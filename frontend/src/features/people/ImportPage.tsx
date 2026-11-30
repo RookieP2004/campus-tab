@@ -68,6 +68,7 @@ export function ImportFlow({ entity, batchId, onBatch }: { entity: ImportEntity;
           {t('imports.step.template')}
         </h2>
         <p className="text-sm text-muted">{t(`imports.templateHint.${entity}`)}</p>
+        {entity === 'students' ? <p className="text-sm">{t('imports.admissionNoNote')}</p> : null}
         {template.isError ? <Alert tone="danger">{errorText(t, template.error)}</Alert> : null}
         <div>
           <Button variant="outline" disabled={template.isPending} onClick={() => template.mutate()}>
@@ -256,7 +257,10 @@ function BatchView({ id, entity, onRestart }: { id: string; entity: ImportEntity
                         <StatusChip status={r.status} label={t(`imports.rowStatus.${r.status}`)} />
                       </td>
                       <td className={td}>{r.label}</td>
-                      <td className={`${td} max-w-md whitespace-normal`}>{r.messages.join(' ') || '—'}</td>
+                      <td className={`${td} max-w-md whitespace-normal`}>
+                        {r.messages.join(' ') || (r.admission_no_assigned && r.status === 'ok' ? null : '—')}
+                        {r.admission_no_assigned && r.status === 'ok' ? <span className="text-muted">{t('imports.admissionAssigned')}</span> : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

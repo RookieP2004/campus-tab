@@ -35,7 +35,7 @@ function dues(overrides: Partial<StudentFees> = {}): StudentFees {
 
 describe('fees', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 
@@ -81,7 +81,7 @@ describe('fees', () => {
     expect(await screen.findByText(/Receipt 2026-27\/000001 is in your receipts/, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
-  it('shows a class teacher paid or pending only, never an amount', async () => {
+  it('shows a Class Mentor paid or pending only, never an amount', async () => {
     fakeApi.me = classTeacher;
     fakeApi.handlers.push((req) => {
       if (new URL(req.url).pathname.endsWith('/fees/sections/s1/status')) {

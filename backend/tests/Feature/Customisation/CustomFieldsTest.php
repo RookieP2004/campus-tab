@@ -8,7 +8,7 @@ use Tests\Concerns\RefreshMongoDatabase;
 uses(RefreshMongoDatabase::class, CreatesSchools::class, BuildsSchoolRecords::class);
 
 /*
-| Phase 2 item 4 and the "done when": a class teacher sees a class-only
+| Phase 2 item 4 and the "done when": a Class Mentor sees a class-only
 | column that a subject teacher of the same class cannot.
 */
 
@@ -41,7 +41,7 @@ function columnKeys(object $test, $user): array
     return collect($test->actingWithToken($user)->getJson('/api/v1/students?section_id='.$test->sections['B']->getKey())->assertOk()->json('columns'))->pluck('key')->all();
 }
 
-it('shows a class-only column to its class teacher and those above, never to a subject teacher', function () {
+it('shows a class-only column to its Class Mentor and those above, never to a subject teacher', function () {
     $field = seatRow($this);
     expect($field['owner_level'])->toBe(50)->and($field['key'])->toBe('seat_row');
 
@@ -68,7 +68,7 @@ it('lets a subject teacher see a section column only when it is shared with subj
 });
 
 it('keeps each level to its own scope', function () {
-    // A class teacher cannot add a school-wide field, or a column for another section.
+    // A Class Mentor cannot add a school-wide field, or a column for another section.
     $this->actingWithToken($this->classTeacher['user'])->postJson('/api/v1/custom-fields', [
         'entity' => 'student', 'label' => ['en' => 'House'], 'type' => 'text', 'scope' => ['level' => 'school'],
     ])->assertForbidden()->assertJsonPath('error.code', 'custom_field_scope_forbidden');

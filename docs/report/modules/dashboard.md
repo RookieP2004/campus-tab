@@ -10,7 +10,7 @@ The home screen ("My Dashboard, by role") and the quick search (Ctrl/Cmd K).
 - **Each role gets its own top card:**
   - Chief: the licence and seats
   - Principal: approvals waiting (staff drafts now; leave and marks in later phases)
-  - Class teacher: today's register for their class
+  - Class Mentor: today's register for their class
   - Parent: their children, for the child switcher
   - Student: their own record
 - **Role switcher.** Someone with two roles (a teacher who is also a parent) switches between them; each view shows only that role's cards. Duties (Fee Collector, Attendance Officer) go with whichever role is viewed. Nobody can view as a role they do not hold.
@@ -69,12 +69,12 @@ A card is `{id, kind, title, params?, priority, link, data}`:
 | `recycle_bin` | `records.restore` | 45 |
 | `on_roll` | `students.view:school` | 10 |
 | `admissions` | `students.admit` | 12 |
-| `my_class.<section>` | viewing as class teacher | 3 |
+| `my_class.<section>` | viewing as Class Mentor | 3 |
 | `my_classes` | viewing as subject teacher | 3 |
 | `children` | viewing as parent | 0 |
 | `my_record` | viewing as student | 0 |
 | `notices` | `notices.view` | 30 |
-| `take_attendance.<section>` | attendance on; viewing as class teacher with `attendance.mark:class` | 0 |
+| `take_attendance.<section>` | attendance on; viewing as Class Mentor with `attendance.mark:class` | 0 |
 | `check_in` | attendance on; `staff_attendance.mark:own` and an active staff record | 2 |
 | `attendance_today` | attendance on; `attendance.view` at wing or wider | 4 |
 | `calendar_approvals` | attendance on; `calendar.approve` and holidays pending | 1 |
@@ -112,7 +112,7 @@ No new abilities. Every card names the ability it needs (section 5). **Fixed rul
 - each role gets only its own cards
 - switching between a person's own roles, never to a role they do not hold
 - search finds only what the person may see
-- the class teacher's register for today at the top, and today's attendance on the Principal's screen
+- the Class Mentor's register for today at the top, and today's attendance on the Principal's screen
 
 ## 12. Decisions and limits
 
@@ -126,4 +126,5 @@ No new abilities. Every card names the ability it needs (section 5). **Fixed rul
 | 2026-11-27 | 3 | Page and module created: server-built cards by role, role switcher, new-module banner for the Chief, search | Phase 3 "My Dashboard, by role" |
 | 2026-11-27 | 4 | `AttendanceCards`: today's register, check-in, attendance today, holidays to approve, below threshold | Phase 4 attendance |
 | 2026-11-27 | 5 | `LeaveCards`: leave waiting for you, staff away today, my leave balance. The staff-drafts approvals card drops to the bottom when nothing is waiting | Phase 5 leave |
-| 2026-11-27 | 6 | `AssessmentCards`: marks to enter (teachers), papers to verify (class teachers), marks this year (Principal, Clerk), self-approved corrections (Chief); list items may carry a `label_key` the screen translates | Phase 6 and the owner's rule 3 |
+| 2026-11-27 | 6 | `AssessmentCards`: marks to enter (teachers), papers to verify (Class Mentors), marks this year (Principal, Clerk), self-approved corrections (Chief); list items may carry a `label_key` the screen translates | Phase 6 and the owner's rule 3 |
+| 2026-11-29 | v1.7 | In period mode the Class Mentor's card shows periods marked of those held today (`data.periods`) instead of the daily register | Decision 0020 |

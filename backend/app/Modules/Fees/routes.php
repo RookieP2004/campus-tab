@@ -36,7 +36,7 @@ Route::middleware(['school', 'module:fees'])->group(function () use ($id, $offic
         Route::post('fees/demands/raise', [FeeSetupController::class, 'raise'])->middleware('idempotent')->name('fees.demands.raise');
     });
 
-    // Reading dues: the office, the family; a class teacher sees paid or pending only.
+    // Reading dues: the office, the family; a Class Mentor sees paid or pending only.
     Route::get('fees/students', [StudentFeesController::class, 'search'])->middleware('permission:fees.dues_view')->name('fees.students.search');
     Route::get('students/{id}/fees', [StudentFeesController::class, 'show'])->where('id', $id)->middleware('permission:fees.dues_view')->name('students.fees');
     Route::get('fees/sections/{id}/status', [StudentFeesController::class, 'sectionStatus'])->where('id', $id)->middleware('permission:fees.dues_view')->name('fees.sections.status');

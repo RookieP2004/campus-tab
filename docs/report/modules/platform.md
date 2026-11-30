@@ -80,6 +80,7 @@ Our platform team only, in **its own web app on its own address**: `CONSOLE_URL`
 | `/sign-in`, `/enrol`, `/set-password?token=…` | Sign-in, authenticator set-up, password from the link |
 | `/`, `/schools/{code}` | Schools list, school page |
 | `/alerts`, `/audit`, `/sessions` | Alerts, platform audit log, my browsers |
+| `/integrations` | Outside services (SMS, email, file storage, push, payments): status, live checks, Send test |
 
 The app: page [`frontend/console/index.html`](../../../frontend/console/index.html), start file [`src/console/main.tsx`](../../../frontend/src/console/main.tsx), routes [`src/console/routes.tsx`](../../../frontend/src/console/routes.tsx), its own strings in `src/locales/<code>/console.json` (added by [`src/console/locales.ts`](../../../frontend/src/console/locales.ts)), build [`vite.console.config.ts`](../../../frontend/vite.console.config.ts) → `frontend/dist-console/`. Code both apps use lives in [`src/shared/`](../../../frontend/src/shared/).
 
@@ -90,6 +91,7 @@ The app: page [`frontend/console/index.html`](../../../frontend/console/index.ht
 | Set password from the link | same file, `ConsoleSetPasswordPage` |
 | Frame, idle warning, sign-in over the page | [`ConsoleLayout.tsx`](../../../frontend/src/features/console/ConsoleLayout.tsx) |
 | Schools list, new school, school page (licence, revoke, recovery), audit log, my devices | [`ConsoleSchoolsPages.tsx`](../../../frontend/src/features/console/ConsoleSchoolsPages.tsx) |
+| Integrations (read-only status, Run live checks, Send test for SMS and email) | [`ConsoleIntegrationsPage.tsx`](../../../frontend/src/features/console/ConsoleIntegrationsPage.tsx), calls in [`integrations.ts`](../../../frontend/src/features/console/integrations.ts) |
 
 ## 3. Requests it handles
 
@@ -107,13 +109,17 @@ All of them are under `/api/v1/platform`. Sign-in works only from the console in
 | `POST /platform/auth/step-up` | code | `stepped_up_until` | `console` |
 | `GET /platform/me/sessions` · `DELETE /platform/me/sessions/{id}` | — | browsers | `console` |
 | `GET /platform/options` | — | plans, modules | `console` |
-| `GET /platform/schools` · `POST /platform/schools` · `GET /platform/schools/{code}` | code, name, email, phone | school with licence summary and counts | `console` |
+| `GET /platform/schools` · `POST /platform/schools` · `GET /platform/schools/{code}` | code? (only the one the console made for this name and city), name, city?, email, phone | school with licence summary and counts | `console` |
+| `GET /platform/schools/code-suggestion` | name, city? | `{code}`: a new free code made from the name and city, e.g. `SPS-BPL-7K3` (null when the name has no letters or digits); each call draws new random characters | `console` |
 | `POST /platform/schools/{code}/licences` | plan, modules[], students, staff, valid_from?, valid_to? | **key, shown once**, licence | `console` |
 | `PATCH /platform/schools/{code}/licence` | plan?, modules?, students?, staff?, valid_to? | licence (newly signed) | `console` |
 | `POST /platform/schools/{code}/licence/revoke` | confirm_code (the school code typed again), reason | licence | `console`, `console.step-up:licence_revoke` |
 | `POST /platform/schools/{code}/chief-recovery` | — | chief name, masked destinations | `console`, `console.step-up:chief_recovery` |
 | `POST /platform/schools/{code}/chief-recovery/complete` | code, reason (20+ characters) | `mfa_reset: true` | `console`, `console.step-up:chief_recovery` |
 | `GET /platform/audit-logs` | school?, before? | the newest 100 entries | `console` |
+| `GET /platform/integrations` | — | per service and driver: state, `.env` key names set or not (never values), missing packages; the admin's own email and number, masked | `console` |
+| `POST /platform/integrations/live-check` | — | the same, with each live check (sends nothing to anybody); audited `integrations.live_checked`; 6 per admin per 10 minutes | `console` |
+| `POST /platform/integrations/{sms\|mail}/test` | none (a recipient in the body is ignored) | `{channel, driver, to}` masked; the test goes only to the signed-in admin's own number or email; audited `integrations.test_sent`; 3 per admin per 10 minutes | `console` |
 
 Errors:
 
@@ -122,6 +128,7 @@ Errors:
 - `confirmation_mismatch`, `licence_exists`, `licence_not_found`
 - `not_sole_chief`, `no_registered_contact`, `reason_required`
 - `otp_invalid`, `otp_expired`, `otp_locked`
+- `integration_test_no_recipient` (the account has no number), `integration_misconfigured`, `integration_test_failed` (502, never the provider's text), `integration_rate_limited` (429)
 
 ## 4. Code map
 
@@ -132,6 +139,7 @@ Errors:
 | [`Platform/Domain/ConsoleSessions.php`](../../../backend/app/Modules/Platform/Domain/ConsoleSessions.php) | Starts and ends console sessions (guard `console`); signs the browser out of any school account |
 | [`Platform/Domain/PlatformAdmins.php`](../../../backend/app/Modules/Platform/Domain/PlatformAdmins.php) | Creates admins (invited, no password) and their one-time set-password link |
 | [`Platform/Domain/SchoolConsole.php`](../../../backend/app/Modules/Platform/Domain/SchoolConsole.php) | Create school, issue, change and revoke licence, each written to both audit logs |
+| [`Platform/Domain/SchoolCodeGenerator.php`](../../../backend/app/Modules/Platform/Domain/SchoolCodeGenerator.php) | The one rule for a new school code (form and command): initials + three-letter city part + three random licence-key characters, drawn again while taken; checks a code sent back by the form |
 | [`Platform/Domain/ChiefRecovery.php`](../../../backend/app/Modules/Platform/Domain/ChiefRecovery.php) | Sole-Chief recovery |
 | [`Platform/Http/Middleware/ConsoleAuthenticate.php`](../../../backend/app/Modules/Platform/Http/Middleware/ConsoleAuthenticate.php) | `console`: session, idle and max age, enrol-only, background header |
 | [`Platform/Http/Middleware/ConsoleStepUp.php`](../../../backend/app/Modules/Platform/Http/Middleware/ConsoleStepUp.php) | `console.step-up:<action>` |
@@ -139,6 +147,9 @@ Errors:
 | [`Platform/Models/PlatformSession.php`](../../../backend/app/Modules/Platform/Models/PlatformSession.php) | One signed-in console browser (only a hash of the session id) |
 | [`Platform/Console/CreateAdminCommand.php`](../../../backend/app/Modules/Platform/Console/CreateAdminCommand.php) | `platform:create-admin` |
 | [`Platform/Console/RevokeLicenceCommand.php`](../../../backend/app/Modules/Platform/Console/RevokeLicenceCommand.php) | `platform:revoke-licence` |
+| [`Platform/Console/SetAdminPhoneCommand.php`](../../../backend/app/Modules/Platform/Console/SetAdminPhoneCommand.php) | `platform:admin-phone`: an admin's own mobile number (server only, audited masked); the console's SMS test goes there |
+| [`Integrations/`](../../../backend/app/Modules/Integrations/) | `integrations:check` ([`Console/IntegrationsCheckCommand.php`](../../../backend/app/Modules/Integrations/Console/IntegrationsCheckCommand.php)), the console's Integrations routes and controller, [`Domain/ConsoleIntegrations.php`](../../../backend/app/Modules/Integrations/Domain/ConsoleIntegrations.php) (status, live checks, test sends: recipient from the account, limited, audited) |
+| [`Support/Integrations/Integrations.php`](../../../backend/app/Support/Integrations/Integrations.php) | The registry of outside services from `config/integrations.php`: picks and builds each driver (SMS and push bindings use it), and the status rows. Drivers implement [`Provider`](../../../backend/app/Support/Integrations/Provider.php) |
 | [`Audit/Domain/PlatformAuditRecorder.php`](../../../backend/app/Modules/Audit/Domain/PlatformAuditRecorder.php), [`Audit/Models/PlatformAuditLog.php`](../../../backend/app/Modules/Audit/Models/PlatformAuditLog.php) | The platform audit log (append-only) and its copy into a school's log |
 | [`Platform/Http/Middleware/PlatformIpAllowList.php`](../../../backend/app/Modules/Platform/Http/Middleware/PlatformIpAllowList.php) | Global, last before routing: `/api/v1/platform/*` only from `PLATFORM_ALLOWED_IPS`, else a plain 404, audited |
 | [`Support/Http/AppOriginCors.php`](../../../backend/app/Support/Http/AppOriginCors.php) | CORS: platform API from the console's origin only; school API from the school app's (and the apps' local origins without credentials) |
@@ -147,6 +158,16 @@ Errors:
 | [`frontend/scripts/check-bundles.mjs`](../../../frontend/scripts/check-bundles.mjs) | Fails when console code is in the school build, or school code in the console build |
 
 `platform:create-school` (Tenancy) and `platform:issue-licence` (Licensing) now go through `SchoolConsole`, so they are audited the same way.
+
+**School code, made by the console.** Nobody types a school code. The create-school form asks for the name and the town or city and shows the code the server made from them, read-only, with a **Regenerate** button (asking `GET /platform/schools/code-suggestion` 0.4 s after typing stops), for example "Sunrise Public School", "Bhopal" → `SPS-BPL-7K3`. The rule (`SchoolCodeGenerator`), `INITIALS-CITY-RRR`:
+
+- **Initials:** the first letter or digit of each word of the name, leaving out "The", "A", "An", "Of", "And", "For", "At" and "In" (all words if only those), at most four. A name with one such word takes its first three characters ("Kendriya" → `KEN`). "St. Xavier's High School" → `SXHS`, "Shri Ram Vidya Mandir" → `SRVM`, "School of Arts and Science" → `SAS`.
+- **City part (three letters):** the first letter, then the next consonants, skipping vowels, H, Y and a repeat of the letter just taken: Bhopal `BPL`, Indore `IND`, Jaipur `JPR`. A city with fewer than three such letters takes its first three letters (Delhi `DEL`, Pune `PUN`, Mumbai `MUM`); a city under three letters is padded with X. No city: no city part (`SPS-7K3`).
+- **Random part:** three characters from the licence-key alphabet (`LicenceKey::ALPHABET`, no 0, O, 1 or I), drawn again while the code is taken (50 tries, then `409 code_unavailable`). Codes are at most 12 characters and always pass the code rule (3 to 30 characters, A–Z, 0–9, single dashes).
+- **Nobody can choose it through the API:** `POST /platform/schools` takes no code (the server makes one) or the code the form was shown. The console remembers every code it shows for 24 hours (`SchoolCodeGenerator::wasIssued`) and accepts a sent code only if it was shown and is used once; a code of the right shape that was never shown (`SPS-BPL-ZZZ`) is refused. Two creates racing for one code: the loser gets `422` ("This school code is already taken."), and a code the server makes itself is redrawn up to 3 times. A sent code must be exactly this name and city's prefix plus three alphabet characters, and free; anything else (`SUNRISE-BHO`, another school's initials, another city) is refused with `422` on `code`. The only freedom left is the three random characters, which is what Regenerate gives anyway, so no signed token is needed. A code taken between showing and saving is refused ("already taken") and the admin presses Regenerate.
+- **Fixed once active:** no endpoint or command changes a school's code; `Tenant` also refuses a code change on save once the school is no longer pending (a `LogicException`).
+- **Existing schools keep their codes** (the demo school stays `SUNRISE-BPL`). The city is stored on the school record (`tenants.city`). Admission numbers start with the part before the first dash, so a new school's are `SPS/2026/0001`.
+- **Command:** `platform:create-school "Sunrise Public School" --city=Bhopal --email=…` takes no code, makes one by the same rule and prints it (`School code: SPS-BPL-7K3`).
 
 ## 5. How the code works, step by step
 
@@ -202,6 +223,8 @@ All three are platform collections (no `tenant_id`), listed in `config/tenancy.p
 - `step_up.actions` (`licence_revoke`, `chief_recovery`), `step_up.valid_minutes` 10
 - `chief_recovery.code_ttl_minutes` 30, `max_attempts` 5, `sends_per_10_minutes` 3, `reason_min_length` 20
 
+`config/integrations.php`: the outside services and their drivers; `console.test_sends_per_10_minutes` 3 and `console.live_checks_per_10_minutes` 6, per admin. Keys: [how-to/third-party-keys.md](../how-to/third-party-keys.md).
+
 Lockout and IP limits reuse `identity.sign_in`. Rate limiter `console`: 20 a minute per IP. The background header name is `identity.background_header`. See [configuration.md](../configuration.md).
 
 ## 9. Permissions and the rules behind them
@@ -231,8 +254,11 @@ Lockout and IP limits reuse `identity.sign_in`. Rate limiter `console`: 20 a min
   - revoke from the command line
   - sole-Chief recovery: step-up, two Chiefs refused, code and reason, only MFA reset, a security entry visible to the school, and the Chief must enrol again
 - **[`tests/Feature/Platform/ConsoleSeparationTest.php`](../../../backend/tests/Feature/Platform/ConsoleSeparationTest.php):** links point at `CONSOLE_URL`; CORS per origin; the allowed-IP 404 matches a missing route and is audited once a minute; ranges; school and platform credentials stay apart both ways.
+- **[`tests/Feature/Platform/SchoolCodeTest.php`](../../../backend/tests/Feature/Platform/SchoolCodeTest.php):** the initials and city rule with examples, the random part uses the licence-key alphabet, every code passes the code rule, a taken code draws again (and gives up with `code_unavailable`), the endpoint needs a console sign-in, the shown code is accepted and audited, no code means the server makes one, typed codes (own code, other initials, other city, characters outside the alphabet, too long) are refused, a code taken meanwhile is refused, the command makes and prints the code and has no code argument, and an active school's code survives every console update path and a direct model save.
 - **[`RoutePermissionTest.php`](../../../backend/tests/Feature/Identity/RoutePermissionTest.php):** console routes are behind `console` and need step-up where required.
-- **Front end:** [`auth.test.tsx`](../../../frontend/src/features/auth/auth.test.tsx) covers the shared sign-in and idle code; [`console/console.test.tsx`](../../../frontend/src/console/console.test.tsx): the school page, the school router has no `/console` routes, `/console` in the school app is "page not found", the console has no school screens, a signed-out visitor goes to the console sign-in. CI also runs `check:bundles`.
+- **[`tests/Feature/Integrations/IntegrationsTest.php`](../../../backend/tests/Feature/Integrations/IntegrationsTest.php):** the registry names missing keys and never holds a value; missing packages are reported; dev drivers refused outside local; MSG91 sends with the sender id, the type's DLT template id and the key in a header only (`Http::fake`), refuses a type without a template; `integrations:check` without and with `--live` (MSG91 balance, Razorpay reachability, FCM sign-in, APNs to a token that cannot exist), local drivers never called, no secret printed, the run audited; the console page needs sign-in, the SMS and email tests go only to the admin's own number and email whatever the body says, are audited, limited, and a failure never shows the provider's text; `platform:admin-phone`.
+- **Front end:** [`features/console/integrations.test.tsx`](../../../frontend/src/features/console/integrations.test.tsx): the page is in the menu, shows driver, state, missing keys and packages, Send test only for SMS and email and sends no recipient, live checks on request, no number means no SMS test.
+- **Front end:** [`auth.test.tsx`](../../../frontend/src/features/auth/auth.test.tsx) covers the shared sign-in and idle code; [`console/console.test.tsx`](../../../frontend/src/console/console.test.tsx): the school page, the school router has no `/console` routes, `/console` in the school app is "page not found", the console has no school screens, a signed-out visitor goes to the console sign-in; [`features/console/createSchool.test.tsx`](../../../frontend/src/features/console/createSchool.test.tsx): the code the console made is shown read-only and sent back, the create button waits for it, Regenerate gives another, a new city gives a new code. CI also runs `check:bundles`.
 
 ## 12. Decisions and limits
 
@@ -250,3 +276,5 @@ Lockout and IP limits reuse `identity.sign_in`. Rate limiter `console`: 20 a min
 | 2026-11-27 | Phase 1 part C | Module built | Phase 1 items 10 and 11 with the owner's rules for part C |
 | 2026-11-27 | 1C | Client records and payments; usage and security numbers from a scheduled job inside each school; alerts; renew; the school page shows licence history and support grants | The owner's additions to part C |
 | 2026-11-29 | Console split | Its own app on its own address (5174, `CONSOLE_URL`): own page, router and build; links use `CONSOLE_URL`; platform API only from the console origin and `PLATFORM_ALLOWED_IPS`; bundle check | Owner: keep the console out of the school app and the phone and desktop apps (decision 0019) |
+| 2026-11-29 | Session 7 | The create-school form and `platform:create-school` fill the code in from the name and city (`SchoolCodeSuggester`, `GET /platform/schools/code-suggestion`, free on the server); the code argument of the command is optional; schools keep a `city` | Owner: less typing and no clashing codes when creating a school |
+| 2026-11-29 | Session 7 | Replaces the suggestion: the console makes the code itself, initials + city part + three random licence-key characters (`SPS-BPL-7K3`, `SchoolCodeGenerator`), unique on the server; the form shows it read-only with Regenerate; `POST /platform/schools` takes only the code made for that name and city (or none); `platform:create-school` has no code argument and prints the code; a school's code cannot change once active | Owner: nobody types or picks a school code |

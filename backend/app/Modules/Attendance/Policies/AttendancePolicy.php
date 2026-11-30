@@ -9,6 +9,7 @@ use App\Modules\Attendance\Models\CalendarEvent;
 use App\Modules\Attendance\Models\StaffAttendance;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Support\Http\ApiException;
 use Illuminate\Auth\Access\Response;
 
@@ -22,6 +23,7 @@ class AttendancePolicy
     public function __construct(
         private readonly AccessControl $access,
         private readonly AttendanceRegister $register,
+        private readonly Electives $electives,
     ) {}
 
     public function viewRegister(User $actor, Section $section, ?string $date = null, int $period = 0): Response
@@ -35,11 +37,18 @@ class AttendancePolicy
         return Response::allow();
     }
 
+    /**
+     * A register day (its paper-page photo): those who may see the section,
+     * except that a teacher of electives only, who reaches only their
+     * takers, sees it only when they entered it themselves (decision 0021).
+     */
     public function view(User $actor, AttendanceDay $day): Response
     {
-        return $this->access->allows($actor, 'attendance.view', $day) || $this->access->allows($actor, 'attendance.mark', $day)
-            ? Response::allow()
-            : Response::denyAsNotFound('The record was not found.');
+        $allowed = $this->access->allows($actor, 'attendance.view', $day) || $this->access->allows($actor, 'attendance.mark', $day);
+        $whole = ($day->late_entry['entered_by']['id'] ?? null) === (string) $actor->getKey()
+            || $this->electives->only($actor, 'attendance.view', $day->section_id) === null;
+
+        return $allowed && $whole ? Response::allow() : Response::denyAsNotFound('The record was not found.');
     }
 
     /** The photo of the paper page: whoever entered the late day, or the office. */

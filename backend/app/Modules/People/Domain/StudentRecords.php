@@ -29,7 +29,11 @@ use Illuminate\Support\Facades\DB;
  *  - PEN and APAAR are stored only with a consent given in the same request
  *    (a consents record); of an Aadhaar number only the last four digits.
  *  - Siblings share a guardian: a guardian with the same phone is reused.
- *  - A class teacher edits only the roll number and the section's columns.
+ *  - The admission number is always given automatically (AdmissionNumbers,
+ *    e.g. SPS/2026/0413). Only an import of existing students may keep a
+ *    student's old number, which must not be used already. It never changes
+ *    afterwards.
+ *  - A Class Mentor edits only the roll number and the section's columns.
  */
 class StudentRecords
 {
@@ -38,6 +42,9 @@ class StudentRecords
         private readonly Structure $structure,
         private readonly FieldRules $fields,
         private readonly AccessControl $access,
+        private readonly AdmissionNumbers $admissionNumbers,
+        private readonly Electives $electives,
+        private readonly ParentLogins $parentLogins,
     ) {}
 
     /**
@@ -56,7 +63,11 @@ class StudentRecords
             throw new ApiException('section_not_found', 'Choose a section of the current year.', 422);
         }
 
-        if (Student::query()->where('admission_no', $input['admission_no'])->exists()) {
+        // The next automatic number (AdmissionNumbers), inside the transaction
+        // below. Only an import (it sets import_batch_id) may keep an old one.
+        $typed = isset($input['import_batch_id']) ? trim((string) ($input['admission_no'] ?? '')) : '';
+
+        if ($typed !== '' && Student::query()->withTrashed()->where('admission_no', 'regex', '/^'.preg_quote($typed, '/').'$/i')->exists()) {
             throw new ApiException('admission_no_taken', 'This admission number is already used.', 422);
         }
 
@@ -78,9 +89,10 @@ class StudentRecords
         $ids = $this->checkIds($input['ids'] ?? [], []);
         [$studentCustom, $enrolmentCustom] = $this->splitCustom($actor, $input['custom'] ?? [], (string) $section->getKey());
 
-        return DB::connection('mongodb')->transaction(function () use ($input, $year, $section, $guardians, $ids, $studentCustom, $enrolmentCustom): Student {
+        // Retried: two admissions taking a number at once conflict on the counter.
+        return DB::connection('mongodb')->transaction(function () use ($input, $typed, $year, $section, $guardians, $ids, $studentCustom, $enrolmentCustom): Student {
             $student = Student::create([
-                'admission_no' => $input['admission_no'],
+                'admission_no' => $typed !== '' ? $typed : $this->admissionNumbers->next($year),
                 'name' => $input['name'],
                 'dob' => $input['dob'],
                 'gender' => $input['gender'],
@@ -106,7 +118,7 @@ class StudentRecords
             $student->forceFill(['guardian_ids' => $guardianIds])->save();
 
             return $student;
-        });
+        }, 3);
     }
 
     /**
@@ -120,10 +132,15 @@ class StudentRecords
         $full = in_array('school', $scopes, true)
             || (in_array('wing', $scopes, true) && in_array($student->currentWing, $actor->accessScope()['wings'], true));
 
+        // The admission number is fixed once given: the login name, receipts and registers follow it.
+        if (array_key_exists('admission_no', $changes) && (string) $changes['admission_no'] !== $student->admission_no) {
+            throw new ApiException('admission_no_fixed', 'The admission number cannot be changed.', 422);
+        }
+
         $basic = array_intersect_key($changes, array_flip(['name', 'dob', 'gender', 'status']));
 
         if (! $full && $basic !== []) {
-            throw new ApiException('field_not_editable', 'A class teacher can change only the roll number and the section\'s own columns.', 403);
+            throw new ApiException('field_not_editable', 'A Class Mentor can change only the roll number and the section\'s own columns.', 403);
         }
 
         self::refuseOfficeConsent($changes);
@@ -198,13 +215,19 @@ class StudentRecords
         $studentIds = null;
 
         if ($year instanceof AcademicYear && ($allowedSections !== null || $sectionFilter !== null)) {
-            $sections = $allowedSections ?? [$sectionFilter];
+            // Whole sections (school, wing, class, a compulsory subject), plus,
+            // where they teach only electives, the students who take them (decision 0021).
+            $reach = $this->electives->reach($actor, 'students.view');
+            $whole = $allowedSections === null ? [$sectionFilter] : $reach['sections'];
+            $partial = $allowedSections === null ? [] : $reach['partial'];
             if ($sectionFilter !== null) {
-                $sections = in_array($sectionFilter, $sections, true) ? [$sectionFilter] : [];
+                $whole = in_array($sectionFilter, $whole, true) ? [$sectionFilter] : [];
+                $partial = array_intersect_key($partial, [$sectionFilter => true]);
             }
 
-            $studentIds = Enrolment::query()->where('year_id', (string) $year->getKey())->whereIn('section_id', $sections)
+            $studentIds = $whole === [] ? [] : Enrolment::query()->where('year_id', (string) $year->getKey())->whereIn('section_id', $whole)
                 ->pluck('student_id')->map(fn ($id) => (string) $id)->all();
+            $studentIds = array_values(array_unique([...$studentIds, ...array_merge([], ...array_values($partial))]));
         }
 
         if ($childIds !== null || $ownIds !== null) {
@@ -403,17 +426,20 @@ class StudentRecords
 
         if ($guardian instanceof Guardian) {
             $guardian->forceFill(['student_ids' => array_values(array_unique([...$guardian->student_ids, (string) $student->getKey()]))])->save();
-
-            return $guardian;
+        } else {
+            $guardian = Guardian::create([
+                'name' => $input['name'],
+                'relation' => $input['relation'] ?? null,
+                'phone' => $phone,
+                'email' => isset($input['email']) && $input['email'] !== '' ? mb_strtolower($input['email']) : null,
+                'student_ids' => [(string) $student->getKey()],
+            ]);
         }
 
-        return Guardian::create([
-            'name' => $input['name'],
-            'relation' => $input['relation'] ?? null,
-            'phone' => $phone,
-            'email' => isset($input['email']) && $input['email'] !== '' ? mb_strtolower($input['email']) : null,
-            'student_ids' => [(string) $student->getKey()],
-        ]);
+        // Every guardian with a phone gets a parent login at once (ParentLogins).
+        $this->parentLogins->provision($guardian);
+
+        return $guardian;
     }
 
     /**

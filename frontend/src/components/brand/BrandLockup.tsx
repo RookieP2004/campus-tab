@@ -10,8 +10,8 @@ interface BrandLockupProps {
 
 /**
  * The Campus TAB mark and wordmark: "Campus" in Inter Medium, "TAB" in Inter
- * ExtraBold in the primary blue; gap = 30% of the mark's height. The blue
- * tile is kept in both themes. The product name is never translated.
+ * ExtraBold in the primary blue (a lighter blue on the dark menu); gap = 30%
+ * of the mark's height. The product name is never translated.
  */
 export function BrandLockup({ size = 'sidebar', className }: BrandLockupProps) {
   const { t } = useTranslation();

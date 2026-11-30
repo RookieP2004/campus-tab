@@ -28,8 +28,9 @@ const CommandPalette = lazy(() => import('./CommandPalette').then((m) => ({ defa
  *  - under 768 px: compact header and bottom tabs (Home, the role's main
  *    job, Inbox, Notices, More)
  * The top bar holds search (Ctrl/Cmd K), quick create, the bell and the
- * profile menu. Layout follows docs/design/screens/{light,dark}/Sidebar.dc.html
- * and Main.dc.html.
+ * profile menu. Layout follows docs/design/screens/light/Sidebar.dc.html
+ * and Main.dc.html; the sidebar, rail and bottom tabs are the dark menu
+ * (the .ct-nav tokens), the top bar and screens stay light.
  */
 export function AppShell() {
   const { t } = useTranslation();
@@ -71,7 +72,7 @@ export function AppShell() {
 
       <div className="flex min-h-dvh">
         {viewport === 'desktop' ? (
-          <aside className="sticky top-0 flex h-dvh w-62 print:hidden shrink-0 flex-col gap-5 overflow-y-auto border-e border-border bg-surface px-3.5 py-5" data-layout="sidebar">
+          <aside className="ct-nav sticky top-0 flex h-dvh w-62 print:hidden shrink-0 flex-col gap-5 overflow-y-auto bg-nav px-3.5 py-5" data-layout="sidebar">
             <BrandStack />
             <nav aria-label={t('a11y.mainNavigation')}>
               <ul className="flex flex-col gap-0.5">
@@ -87,7 +88,7 @@ export function AppShell() {
         ) : null}
 
         {viewport === 'tablet' ? (
-          <aside className="sticky top-0 flex h-dvh w-18 print:hidden shrink-0 flex-col items-center gap-4 border-e border-border bg-surface py-4" data-layout="rail">
+          <aside className="ct-nav sticky top-0 flex h-dvh w-18 print:hidden shrink-0 flex-col items-center gap-4 bg-nav py-4" data-layout="rail">
             <img src="/logo-mark.svg" width={36} height={36} alt="" />
             <nav aria-label={t('a11y.mainNavigation')}>
               <ul className="flex flex-col gap-1">
@@ -177,8 +178,8 @@ function SideItem({ item }: { item: NavItemDefinition }) {
           cn(
             'relative flex h-11 items-center gap-3 rounded-lg px-2.5 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ring',
             isActive
-              ? 'bg-primary-soft font-semibold text-primary before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-school-accent'
-              : 'text-fg hover:bg-surface-muted',
+              ? 'bg-nav-active font-semibold text-nav-active-fg before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-school-accent'
+              : 'text-nav-fg hover:bg-nav-surface',
           )
         }
       >
@@ -203,7 +204,7 @@ function RailItem({ item }: { item: NavItemDefinition }) {
         className={({ isActive }) =>
           cn(
             'flex size-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-ring',
-            isActive ? 'bg-primary-soft text-primary' : 'text-fg hover:bg-surface-muted',
+            isActive ? 'bg-nav-active text-nav-active-fg' : 'text-nav-fg hover:bg-nav-surface',
           )
         }
       >
@@ -236,7 +237,7 @@ function BottomTabs() {
   ];
 
   return (
-    <nav aria-label={t('a11y.mainNavigation')} className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] print:hidden" data-layout="tabs">
+    <nav aria-label={t('a11y.mainNavigation')} className="ct-nav fixed inset-x-0 bottom-0 z-30 bg-nav pb-[env(safe-area-inset-bottom)] print:hidden" data-layout="tabs">
       <ul className="flex">
         {tabs.map((tab) => (
           <li key={tab.to} className="flex-1">
@@ -246,7 +247,7 @@ function BottomTabs() {
               className={({ isActive }) =>
                 cn(
                   'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-ring',
-                  isActive ? 'text-primary' : 'text-muted',
+                  isActive ? 'text-nav-accent' : 'text-nav-muted',
                 )
               }
             >

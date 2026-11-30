@@ -14,19 +14,19 @@ Licensable module `timetable` (v1.5). It works only when the licence includes it
   - a room booked twice at once,
   - a teacher over the daily or weekly load limit.
   "At once" goes by the clock: two wings with different bells are compared by their times, not their period numbers.
-- **Period-mode attendance uses the timetable.** When the school takes attendance by period and the section has a timetable in force, a subject teacher marks only the periods the timetable gives them, or the one they were arranged to cover. The class teacher, Vice Principal, Clerk and Principal keep their wider rights.
+- **Period-mode attendance uses the timetable.** When the school takes attendance by period and the section has a timetable in force, a subject teacher marks only the periods the timetable gives them, or the one they were arranged to cover. The Class Mentor, Vice Principal, Clerk and Principal keep their wider rights.
 - **Substitution.** When a teacher's leave is approved, the needs-cover list (Phase 5) lists their actual periods. On **Timetable → Cover** the Clerk, the Principal or the wing's Vice Principal chooses a substitute for each period:
   - only teachers free in that period are offered (not teaching, not covering, not invigilating, not on leave that day);
   - same subject first, then the fewest arrangement periods this month, then by name.
   Nobody on leave can be assigned (the server refuses it, whatever the screen shows). The substitute gets a notification that names nobody, the period shows in their own timetable and in the section's week, and it counts in the **arrangement report**. Cancelling the leave frees the substitutes for the days not yet taken (and tells them).
-- **Who sees what.** Teachers see their own week (lessons and arrangement periods); a class teacher also sees their section's week; students and parents see their section's week; the office sees every section in its reach.
+- **Who sees what.** Teachers see their own week (lessons and arrangement periods); a Class Mentor also sees their section's week; students and parents see their section's week; the office sees every section in its reach.
 
 ## 2. Who uses it and from which screens
 
 | Who | Screen | File |
 | --- | --- | --- |
 | Everyone with timetable rights | `/timetable`: sections, what is in force, drafts | [`TimetablePages.tsx`](../../../frontend/src/features/timetable/TimetablePages.tsx) `TimetableHomePage` |
-| Students, parents, class teacher, office | `/timetable/sections/:id`: a section's week, versions for the office | `SectionWeekPage` |
+| Students, parents, Class Mentor, office | `/timetable/sections/:id`: a section's week, versions for the office | `SectionWeekPage` |
 | Teachers | `/timetable/me`: my week | `MyTimetablePage` |
 | Clerk, Principal, Vice Principal | `/timetable/drafts/:id`: the draft editor | [`EditorPage.tsx`](../../../frontend/src/features/timetable/EditorPage.tsx) |
 | Clerk, Principal, Vice Principal | `/timetable/cover`: needs cover and substitutes (also linked from an approved leave request) | [`CoverPages.tsx`](../../../frontend/src/features/timetable/CoverPages.tsx) `CoverPage` |
@@ -123,9 +123,11 @@ Reads: `sections`, `subjects`, `teaching_assignments`, `staff`, `enrolments`, `s
 
 ## 9. Permissions and the rules behind them
 
+**Electives (decision 0021):** `PeriodOwners::lesson` also gives the lesson's `subject_id`, which decides a period register's roll (an elective period lists only its takers). Timetables themselves are section-level and hold no student names, so a teacher of an elective sees the section's week as before.
+
 | Ability | Scopes | Default holders |
 | --- | --- | --- |
-| `timetable.view` | school, wing, class, subject, own, child | Chief, Principal, Clerk (school); VP (wing, own); class teacher (class, subject, own); subject teacher (subject, own); student (own); parent (child) |
+| `timetable.view` | school, wing, class, subject, own, child | Chief, Principal, Clerk (school); VP (wing, own); Class Mentor (class, subject, own); subject teacher (subject, own); student (own); parent (child) |
 | `timetable.manage` | school, wing | Chief, Principal, Clerk (school); VP (wing) |
 | `timetable.publish` | school, wing | Chief, Principal (school); VP (wing) |
 | `timetable.arrange` | school, wing | Chief, Principal, Clerk (school); VP (wing) |
@@ -167,3 +169,4 @@ The Clerk drafts but never publishes. Every check is on the server; a section ou
 | 2026-11-28 | v1.5 scheduling | Module built: bell schedule, versioned timetables, clash and load checks, period-mode attendance, substitution and the arrangement report | Owner's session 6, part 1 |
 | 2026-11-28 | v1.5 scheduling | Review fixes: versions are in force only in their own academic year; load checked on later start dates; cover falls back to assignments; freed substitutes told after the commit; nothing counts while the module is off; bells validated; substitutes can use the Excel upload | Code review |
 | 2026-11-28 | v1.5 scheduling | Second review: bell numbers kept and in-use periods protected; any wing name; schedule locks; drafts start from the latest published version; teachers see sections they teach; clash check stops at the own next version; one live draft per section (draft_key) | Code review |
+| 2026-11-29 | v1.7 | `PeriodOwners::uncovered` (no teacher in the slot, or the teacher on leave with no substitute) for the Class Mentor rule; the needs-cover list skips periods after a half day's | Decision 0020 |

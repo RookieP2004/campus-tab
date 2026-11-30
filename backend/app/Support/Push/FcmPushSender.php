@@ -2,10 +2,12 @@
 
 namespace App\Support\Push;
 
+use App\Support\Integrations\Probe;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * Android push through Firebase Cloud Messaging (HTTP v1 API).
@@ -68,6 +70,22 @@ class FcmPushSender implements PushSender
         }
 
         return $gone;
+    }
+
+    /**
+     * Live check for integrations:check: signs in to Google with the service
+     * account (an access token, as before a send). No message is sent.
+     */
+    public function probe(): Probe
+    {
+        try {
+            Cache::forget('push:fcm:token:'.hash('sha256', $this->account['client_email']));
+            $this->accessToken();
+        } catch (Throwable) {
+            return Probe::fail('Google refused the Firebase service account or could not be reached.');
+        }
+
+        return Probe::ok('Signed in to Firebase (no push sent).');
     }
 
     private function accessToken(): string

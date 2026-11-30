@@ -8,6 +8,7 @@
 
 **Signing in.**
 - **Who uses what:** staff sign in with a password, plus a code from an authenticator app (MFA) at level 60 and up. Parents sign in with a code sent by SMS.
+- **What staff type as the login:** their email, phone, login name or staff number (the employee code on their staff record, in any letter case). Staff numbers are unique per school in any letter case (create, import and a case-insensitive database index); if old records hold one number in two cases, only the exact case signs in, and otherwise nobody is found, so no failure is counted against either account. A staff number finds the very same account, so the lockout count, the one "didn't work" answer and MFA are shared with the email; there is no separate count to try more passwords. Only an active staff record linked to an account with a staff role is found this way; a parent's or student's account never is. An unknown staff number gets the same answer as an unknown email.
 - **Every time:** people sign in each time they start. There is no "remember me". Closing the browser signs you out, and so does 15 minutes without use (30 for teachers, staff and parents), or 8 hours in total.
 
 **Passwords.**
@@ -51,7 +52,7 @@ _Screens arrive in Phase 1 part C: school-code entry, sign-in (password + MFA, O
 
 | Method and path | Input | Output | Errors |
 | --- | --- | --- | --- |
-| `POST /auth/login` | `school_code`, `login` (email, phone or login name), `password`, `device_name?` | `{mfa_required, challenge}` or a session (see below) | `401 sign_in_failed` for every failure, `429 too_many_attempts` (per IP) |
+| `POST /auth/login` | `school_code`, `login` (email, phone, login name, or a staff number for staff accounts), `password`, `device_name?` | `{mfa_required, challenge}` or a session (see below) | `401 sign_in_failed` for every failure, `429 too_many_attempts` (per IP) |
 | `POST /auth/mfa/verify` | `challenge`, `code` (TOTP or recovery code) | a session | `422 mfa_code_invalid` (attempts left), `401 mfa_challenge_expired`, `401 sign_in_failed` once locked |
 | `POST /auth/otp/request` | `school_code`, `phone` | `202`, the same message for every number | `429 otp_rate_limited` |
 | `POST /auth/otp/verify` | `school_code`, `phone`, `code` | a session | `422 otp_invalid` (one answer for every failure), `401 sign_in_failed` after too many |
@@ -69,8 +70,8 @@ _Screens arrive in Phase 1 part C: school-code entry, sign-in (password + MFA, O
 | --- | --- |
 | `POST /auth/logout` | Ends this device |
 | `POST /auth/step-up` `{code}` | Marks this device stepped-up for 10 minutes |
-| `GET /me` | Profile (with `tenant_id`), roles, level, permissions (for hiding only), language, theme, MFA state, `session.idle_minutes`, `session.ends_at` |
-| `PATCH /me/preferences` | `language` (any the app ships), `theme` (`light`, `dark`, `system`) |
+| `GET /me` | Profile (with `tenant_id`), roles, level, permissions (for hiding only), language, MFA state, `session.idle_minutes`, `session.ends_at` |
+| `PATCH /me/preferences` | `language` (any the app ships). The look is fixed, so there is no theme; a `theme` sent by an older app is ignored |
 | `PUT /me/password` | Needs `current_password`; ends every session including this one |
 | `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/revoke-others` | Devices, remote sign-out |
 | `POST /me/mfa/enrol`, `POST /me/mfa/enrol/confirm` | Secret and `otpauth://` link, then confirm with a code → 10 recovery codes (shown once) and a full session |
@@ -188,7 +189,7 @@ flowchart TD
 
 | Collection | Fields | Indexes |
 | --- | --- | --- |
-| `users` (school) | `tenant_id`, `name`, `email`, `phone`, `username`, `password` (hashed or null), `roles[]`, `status`, `mfa {enabled, enrolled_at, last_timestep}`, `mfa_secret` (encrypted), `mfa_pending_secret` (encrypted), `mfa_recovery_codes` (HMACs), `failed_sign_ins`, `locked_until`, `last_sign_in_at`, `access {children, class_sections, subject_sections, wings}`, `language`, `theme`, `notification_prefs {push, email, muted[]}` (Phase 3), timestamps, `deleted_at` | `tenant_id + email` / `+ phone` / `+ username` unique (partial), `tenant_id + roles` |
+| `users` (school) | `tenant_id`, `name`, `email`, `phone`, `username`, `password` (hashed or null), `roles[]`, `status`, `mfa {enabled, enrolled_at, last_timestep}`, `mfa_secret` (encrypted), `mfa_pending_secret` (encrypted), `mfa_recovery_codes` (HMACs), `failed_sign_ins`, `locked_until`, `last_sign_in_at`, `access {children, class_sections, subject_sections, wings}`, `language`, `notification_prefs {push, email, muted[]}` (Phase 3), timestamps, `deleted_at` | `tenant_id + email` / `+ phone` / `+ username` unique (partial), `tenant_id + roles` |
 | `roles` (school) | `tenant_id`, `name`, `label`, `level`, `duty`, `permissions[]`, `is_system`, `deleted_at` | `tenant_id + name` unique |
 | `device_sessions` (school) | `tenant_id`, `user_id`, `kind`, `token_id` or `session_hash`, `name`, `user_agent`, `ip`, `method`, `limited`, `last_seen_at`, `step_up_at`, `revoked_at`, `revoked_reason` | `tenant_id + user_id + revoked_at`, `tenant_id + token_id`, `tenant_id + session_hash` |
 | `password_tokens` (school) | `tenant_id`, `user_id`, `purpose`, `token_hash`, `expires_at`, `used_at`, `created_by` | `tenant_id + token_hash` unique, `tenant_id + user_id + used_at` |
@@ -256,6 +257,7 @@ The matrix as coded and the fixed rules are in [permissions.md](../permissions.m
   - expiry and revoke; the audit entries show the agent and the grant id.
 - [`PartBIsolationAndLicenceTest.php`](../../../backend/tests/Feature/Identity/PartBIsolationAndLicenceTest.php): cross-tenant reads and writes are blocked on every new endpoint, and an expired licence is read-only.
 - [`SignInLookupTest.php`](../../../backend/tests/Feature/Identity/SignInLookupTest.php): the part A sign-in exception.
+- [`StaffNumberSignInTest.php`](../../../backend/tests/Feature/Identity/StaffNumberSignInTest.php): email still works; the staff number in any letter case; regex characters taken literally; never for a parent or student account or an inactive staff record or another school; a wrong password counts on the same account as the email (mixed tries lock it); MFA still asked; an unknown staff number gets the same answer as an unknown email.
 
 ## 12. Decisions and limits
 
@@ -283,3 +285,4 @@ The matrix as coded and the fixed rules are in [permissions.md](../permissions.m
 | 2026-11-27 | 5 | New abilities `leave.view`, `leave.manage_types`, `leave.delegate` in the catalogue and default roles; the signed leave-document route is exempt from `permission:` like the other signed file routes | Phase 5 leave |
 | 2026-11-27 | 6 | `marks.unlock` and the `marks_unlock` step-up action retired (owner's decision: no unlock); new step-up action `marks_correction_approve`; the Principal gets `marks.correction_request`; `identity:sync-roles --with-new-permissions` also drops abilities the code no longer knows (`SystemRoles::dropRetiredPermissions`) | Phase 6 rules 2 and 3 |
 | 2026-11-28 | 7–8 | New abilities `report_templates.manage`, `report_cards.reissue`, `year.promote`, `fees.closing_confirm`; step-up actions `fees_adjust_approve`, `receipt_cancel_approve`; the webhook is an open route (signature-checked) | Phases 7 and 8 |
+| 2026-11-29 | Session 7 | Staff sign in with their email or their staff number (`employee_code`, any letter case); the number finds the same account, so lockout, `sign_in_failed`, MFA and the limits are unchanged; parents and students cannot use it | Owner: staff know their staff number better than their login name |

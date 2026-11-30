@@ -12,7 +12,7 @@ use Illuminate\Auth\Access\Response;
  * Timetables. Drafts are built by timetable.manage and published by
  * timetable.publish, each at school scope or for the sections of a Vice
  * Principal's wing. A section's week is seen by school or wing scope, its
- * class teacher, anyone who teaches in it, its students (own) and their
+ * Class Mentor, anyone who teaches in it, its students (own) and their
  * parents (child). A section outside your reach answers 404.
  */
 class TimetablePolicy

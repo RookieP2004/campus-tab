@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Route;
 
 /*
 | Academic structure: years, classes, sections, subjects, teaching
-| assignments. Viewing: academic.view; changes: academic.manage.
+| assignments. Viewing: academic.view; changes: academic.manage. A teacher's
+| Class Mentor section and teaching assignments also take academic.allocate
+| (the Staff Affairs duty).
 */
 
 $id = '[a-f0-9]{24}';
@@ -21,7 +23,7 @@ Route::middleware('school')->controller(StructureController::class)->group(funct
     Route::delete('classes/{id}', 'destroyClass')->where('id', $id)->middleware('permission:academic.manage')->name('classes.destroy');
 
     Route::post('sections', 'storeSection')->middleware('permission:academic.manage')->name('sections.store');
-    Route::patch('sections/{id}', 'updateSection')->where('id', $id)->middleware('permission:academic.manage')->name('sections.update');
+    Route::patch('sections/{id}', 'updateSection')->where('id', $id)->middleware('permission:academic.manage,academic.allocate')->name('sections.update');
     Route::delete('sections/{id}', 'destroySection')->where('id', $id)->middleware('permission:academic.manage')->name('sections.destroy');
 
     Route::get('subjects', 'subjects')->middleware('permission:academic.view')->name('subjects.index');
@@ -30,6 +32,6 @@ Route::middleware('school')->controller(StructureController::class)->group(funct
     Route::delete('subjects/{id}', 'destroySubject')->where('id', $id)->middleware('permission:academic.manage')->name('subjects.destroy');
 
     Route::get('teaching-assignments', 'assignments')->middleware('permission:academic.view')->name('teaching-assignments.index');
-    Route::post('teaching-assignments', 'storeAssignment')->middleware('permission:academic.manage')->name('teaching-assignments.store');
-    Route::delete('teaching-assignments/{id}', 'destroyAssignment')->where('id', $id)->middleware('permission:academic.manage')->name('teaching-assignments.destroy');
+    Route::post('teaching-assignments', 'storeAssignment')->middleware('permission:academic.manage,academic.allocate')->name('teaching-assignments.store');
+    Route::delete('teaching-assignments/{id}', 'destroyAssignment')->where('id', $id)->middleware('permission:academic.manage,academic.allocate')->name('teaching-assignments.destroy');
 });

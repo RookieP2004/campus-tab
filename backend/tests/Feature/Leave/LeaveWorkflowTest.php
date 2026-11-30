@@ -426,6 +426,6 @@ it('shows waiting leave in the shared approvals inbox of whoever acts next', fun
     // The Principal can fast-track it, so it is in their inbox too, flagged.
     $this->actingWithToken($this->principal['user'])->getJson('/api/v1/approvals/inbox')->assertOk()->assertJsonPath('data.0.flags.0', 'fast_track');
     $this->actingWithToken($this->other['user'])->getJson('/api/v1/approvals/inbox')->assertForbidden();
-    // A class teacher may open the inbox (student leave) but sees no staff leave there.
+    // A Class Mentor may open the inbox (student leave) but sees no staff leave there.
     $this->actingWithToken($this->teacher['user'])->getJson('/api/v1/approvals/inbox')->assertOk()->assertJsonPath('total', 0);
 });

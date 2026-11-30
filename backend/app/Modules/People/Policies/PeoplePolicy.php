@@ -6,6 +6,7 @@ use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Domain\Scopes\AccessSubject;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Modules\People\Domain\StudentRecords;
 use App\Modules\People\Models\Staff;
 use App\Modules\People\Models\Student;
@@ -59,6 +60,15 @@ class PeoplePolicy
     public function manageGuardians(User $actor): Response
     {
         return $this->can($actor, 'guardians.manage');
+    }
+
+    /**
+     * Electives (decision 0021): students.edit over the section, at school,
+     * its wing or its class (the Class Mentor). Never a subject teacher.
+     */
+    public function setElectives(User $actor, Section $section): Response
+    {
+        return $this->access->allows($actor, 'students.edit', Electives::probe($section)) ? Response::allow() : $this->deny();
     }
 
     public function loginCodes(User $actor, Section $section): Response

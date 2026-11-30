@@ -22,7 +22,7 @@ For running Campus TAB in one or two schools for a term before a wider launch. E
 | ☐ | Publish the privacy notice (after the legal review) | Chief |
 | ☐ | Fees set up: heads, plans, instalments; raise dues; one Fee Collector named | Principal + Office |
 | ☐ | Staff accounts: each person sets their own password from their link; Clerk and above set up MFA | Everyone |
-| ☐ | Parent logins switched on for the pilot classes; letter to parents with how to sign in and give consent | Office |
+| ☐ | Every guardian of the pilot classes has a mobile number on file (their parent login is made at admission; for students admitted before v1.7 run `php artisan people:parent-logins`); letter to parents with how to sign in and give consent | Office |
 | ☐ | Android app built for the pilot server and installed on the teachers' phones (or the web app bookmarked) | Us |
 
 ## Training (one week before)

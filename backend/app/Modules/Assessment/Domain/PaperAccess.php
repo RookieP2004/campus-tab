@@ -17,7 +17,7 @@ use App\Modules\Tenancy\Domain\SchoolConfigService;
  *   view       anyone who may enter, verify, lock, publish or correct it, or schedule exams
  *   enter      marks.enter: school (the Clerk, before lock), wing, subject (its
  *              teacher), class only when policies.marks.class_teacher_can_enter
- *   verify     marks.verify (the class teacher of the section, wing, school)
+ *   verify     marks.verify (the Class Mentor of the section, wing, school)
  *   lock       marks.lock (Principal, Clerk, a Vice Principal's wing)
  *   publish    results.publish
  *   correct    marks.correction_request (raise a correction on a locked mark)

@@ -5,6 +5,7 @@ namespace App\Modules\Timetable\Domain;
 use App\Modules\AcademicStructure\Models\AcademicYear;
 use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\AcademicStructure\Models\TeachingAssignment;
+use App\Modules\Attendance\Domain\AttendanceSettings;
 use App\Modules\Attendance\Models\CalendarEvent;
 use App\Modules\Communication\Domain\Notifier;
 use App\Modules\Identity\Domain\AccessControl;
@@ -73,6 +74,8 @@ class Cover
             if (CalendarEvent::holidayOn($date) !== null) {
                 continue;
             }
+            // A half day holds only its first periods; the rest need no cover.
+            $held = CalendarEvent::halfDayOn($date) !== null ? app(AttendanceSettings::class)->periodsOn($date) : PHP_INT_MAX;
             $day = CarbonImmutable::parse($date)->isoWeekday();
             foreach ($this->timetables->inForceForTeacher($staffId, $date) as $timetable) {
                 foreach ($timetable->slots as $slot) {
@@ -80,7 +83,7 @@ class Cover
                         continue;
                     }
                     $bell = $this->settings->bell($timetable->wing, (int) $slot['period']);
-                    if ($bell === null) {
+                    if ($bell === null || (int) $slot['period'] > $held) {
                         continue;
                     }
                     $rows[] = [

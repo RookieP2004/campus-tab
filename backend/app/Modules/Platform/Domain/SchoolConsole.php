@@ -15,6 +15,7 @@ use App\Modules\Tenancy\Domain\TenantProvisioner;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Http\ApiException;
 use DomainException;
+use Illuminate\Validation\ValidationException;
 
 /**
  * What the console (and the platform:* commands) do to schools. Every
@@ -30,18 +31,54 @@ class SchoolConsole
         private readonly TenantProvisioner $provisioner,
         private readonly LicenceIssuer $issuer,
         private readonly PlatformAuditRecorder $audit,
+        private readonly SchoolCodeGenerator $codes,
     ) {}
 
     /**
-     * @param  array{code: string, name: string, email?: string|null, phone?: string|null}  $input
+     * The code is never chosen by a person. With no code (or a blank one) it
+     * is made here (SchoolCodeGenerator). A code sent back by the console
+     * form (the one it showed) is taken only when the generator made it
+     * (remembered for a day, used once) and it has exactly the shape the
+     * rule makes for this name and city; the provisioner then checks it is
+     * free (422 also when another create takes it at the same moment).
+     * Anything else, such as SUNRISE-BPL typed by hand or SPS-BPL-ZZZ with
+     * a random part of one's own, is refused.
+     *
+     * @param  array{code?: string|null, name: string, city?: string|null, email?: string|null, phone?: string|null}  $input
      */
     public function createSchool(?PlatformAdmin $actor, array $input): Tenant
     {
-        $tenant = $this->provisioner->create($input);
+        $name = (string) $input['name'];
+        $city = $input['city'] ?? null;
+        $code = trim((string) ($input['code'] ?? ''));
+
+        if ($code !== '' && (! $this->codes->isGeneratedFor($code, $name, $city) || ! $this->codes->wasIssued($code))) {
+            throw ValidationException::withMessages([
+                'code' => 'This code was not made for this school name and city. Make a new one.',
+            ]);
+        }
+
+        // A code made here can still be taken by another create at the same
+        // moment (the provisioner answers 422): one made here is drawn again.
+        for ($attempt = 1; ; $attempt++) {
+            $input['code'] = $code !== '' ? $code : ($this->codes->generate($name, $city) ?? '');
+
+            try {
+                $tenant = $this->provisioner->create($input);
+                break;
+            } catch (ValidationException $e) {
+                if ($code !== '' || $attempt >= 3 || ! isset($e->errors()['code'])) {
+                    throw $e;
+                }
+            }
+        }
+
+        $this->codes->forget($tenant->code);
 
         $this->audit->record('school.created', $actor, $tenant, 'tenants', $tenant->id, after: [
             'code' => $tenant->code,
             'name' => $tenant->name,
+            'city' => $tenant->city,
             'contact' => $tenant->contact,
         ], schoolCategory: 'admin');
 
@@ -189,6 +226,7 @@ class SchoolConsole
             'id' => $tenant->id,
             'code' => $tenant->code,
             'name' => $tenant->name,
+            'city' => $tenant->city,
             'status' => $tenant->status,
             'contact' => [
                 'email' => $tenant->contact['email'] ?? null,

@@ -26,9 +26,6 @@ export const statuses = [
 
 export type Status = (typeof statuses)[number];
 
-export type ThemeChoice = 'light' | 'dark' | 'system';
-export type ResolvedTheme = 'light' | 'dark';
-
 /** Sizes from "Logo and brand mark": sidebar, phone header, favicon. */
 export const logoSizes = { sidebar: 40, phoneHeader: 28, favicon: 16 } as const;
 

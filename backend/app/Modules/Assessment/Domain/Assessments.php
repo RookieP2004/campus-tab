@@ -10,6 +10,7 @@ use App\Modules\Assessment\Models\Paper;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Domain\Scopes\AccessSubject;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Modules\People\Models\Student;
 use App\Support\Http\ApiException;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  *    with tests.create, only for subject-sections in their own scope; its
  *    papers open at once.
  *  - The completion grid shows, per section, each subject's paper state and
- *    how many marks are in, for the class teacher and the Principal.
+ *    how many marks are in, for the Class Mentor and the Principal.
  *  - Students and parents see a paper's marks only once it is published.
  */
 class Assessments
@@ -32,6 +33,7 @@ class Assessments
         private readonly AccessControl $access,
         private readonly PaperAccess $papers,
         private readonly Markbook $markbook,
+        private readonly Electives $electives,
     ) {}
 
     /**
@@ -202,7 +204,9 @@ class Assessments
      */
     public function publishedFor(Student $student): array
     {
-        $papers = Paper::query()->whereNotNull('published_at')->where('marks.student_id', (string) $student->getKey())->orderBy('published_at', 'desc')->limit(200)->get();
+        // An elective the student does not take never shows, even with an old empty cell (decision 0021).
+        $papers = Paper::query()->whereNotNull('published_at')->where('marks.student_id', (string) $student->getKey())->orderBy('published_at', 'desc')->limit(200)->get()
+            ->filter(fn (Paper $p) => $this->electives->takes($p->section_id, (string) $student->getKey(), $p->subject_id))->values();
         $assessments = Assessment::query()->whereIn('_id', $papers->pluck('assessment_id')->unique()->values()->all())->get()->keyBy(fn ($a) => (string) $a->getKey());
 
         return $papers->map(function (Paper $p) use ($student, $assessments) {

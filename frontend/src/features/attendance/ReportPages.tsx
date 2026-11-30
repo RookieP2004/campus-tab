@@ -110,6 +110,9 @@ export function AttendanceSummaryPage() {
                         <StatusChip status={s.marked ? 'approved' : 'draft'} label={t(s.marked ? 'attendance.marked' : 'attendance.notMarked')} />
                         {s.late_entry ? <StatusChip status="pending" label={t('attendance.lateEntry')} /> : null}
                       </span>
+                      {s.periods && s.periods.unmarked.length > 0 ? (
+                        <span className="mt-1 block text-xs text-muted">{t('attendance.summary.unmarkedPeriods', { list: s.periods.unmarked.join(', ') })}</span>
+                      ) : null}
                     </td>
                     <td className="px-2 py-2 text-end tabular-nums">{s.counts.P}</td>
                     <td className="px-2 py-2 text-end tabular-nums">{s.counts.A}</td>
@@ -251,7 +254,11 @@ export function AttendanceRegisterPage() {
                     const code = s.marks[d] ?? null;
                     return (
                       <td key={d} className="px-0.5 py-1 text-center">
-                        {code ? (
+                        {typeof code === 'number' ? (
+                          <span className="inline-block min-w-6 rounded bg-status-pending-bg px-0.5 font-semibold text-status-pending-fg" title={t('attendance.register.partDay', { percent: formatNumber(code, i18n.language) })}>
+                            {Math.round(code)}%
+                          </span>
+                        ) : code ? (
                           <span className={cn('inline-block min-w-6 rounded px-0.5 font-semibold', codeTone[code])} title={t(`attendance.codes.${code}`)}>
                             {code}
                           </span>

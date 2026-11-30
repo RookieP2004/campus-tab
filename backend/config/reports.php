@@ -14,7 +14,7 @@ return [
     // Every block a template can hold, in a sensible default order.
     'blocks' => ['header', 'student', 'scholastic', 'co_scholastic', 'attendance', 'descriptive', 'remarks', 'result', 'signatures'],
 
-    // Co-scholastic areas a class teacher grades (A to E or the school's own words).
+    // Co-scholastic areas a Class Mentor grades (A to E or the school's own words).
     'co_scholastic' => [
         'areas' => ['work_education' => 'Work education', 'art_education' => 'Art education', 'health_physical' => 'Health and physical education', 'discipline' => 'Discipline'],
         'grades' => ['A', 'B', 'C', 'D', 'E'],

@@ -157,7 +157,8 @@ class Ptm
         // conditional update, so two teachers publishing at once never tell
         // the same parent twice.
         $new = [];
-        foreach ($this->people->parentsOf($sections) as $parentId) {
+        // Of an elective, only the parents of children who take it (decision 0021).
+        foreach ($this->people->parentsOfStudents($this->people->studentsOf((string) $staff->getKey(), $sections)) as $parentId) {
             if (PtmMeeting::query()->where('_id', $meetingId)->where('told_parent_ids', '!=', $parentId)->toBase()->push('told_parent_ids', $parentId) > 0) {
                 $new[] = $parentId;
             }
@@ -379,7 +380,7 @@ class Ptm
         if ($section === null) {
             throw new ApiException('ptm_child_not_invited', "This meeting is not for your child's class.", 422);
         }
-        if (! in_array($slot->teacher_id, $this->people->sectionTeachers((string) $section->getKey()), true)) {
+        if (! in_array($slot->teacher_id, $this->people->childTeachers((string) $section->getKey(), $studentId), true)) {
             throw new ApiException('ptm_not_childs_teacher', 'This teacher does not teach your child.', 422);
         }
 

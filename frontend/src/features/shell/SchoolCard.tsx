@@ -25,7 +25,10 @@ export function SchoolBadge({ config, compact = false }: { config: PublicConfig 
       data-testid="school-card"
     >
       {config?.logo_url ? (
-        <img src={config.logo_url} alt="" className="size-[34px] shrink-0 rounded-full object-cover" />
+        // A light tile, so the logo stays clear on the dark menu.
+        <span className="flex size-[34px] shrink-0 items-center justify-center rounded-lg bg-logo-tile p-0.5" data-testid="school-logo-tile">
+          <img src={config.logo_url} alt="" className="size-full object-contain" />
+        </span>
       ) : (
         <div className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted">
           <School aria-hidden="true" className="size-4" />

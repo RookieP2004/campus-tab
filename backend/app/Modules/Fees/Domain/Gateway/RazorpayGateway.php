@@ -4,11 +4,16 @@ namespace App\Modules\Fees\Domain\Gateway;
 
 use App\Modules\Fees\Models\GatewayAccount;
 use App\Support\Http\ApiException;
+use App\Support\Integrations\ChecksEnv;
+use App\Support\Integrations\Probe;
+use App\Support\Integrations\Provider;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Razorpay (test mode during the build: keys starting rzp_test_).
+ * Razorpay. Each school's own keys (encrypted in gateway_accounts): test
+ * mode (keys starting rzp_test_) always; live mode (rzp_live_) only when
+ * the server sets RAZORPAY_LIVE_ENABLED=true. The mode follows the key.
  *
  *  - Orders: POST /v1/orders with the school's key id and secret.
  *  - Checkout runs in Razorpay's own page (card details never reach us).
@@ -16,8 +21,54 @@ use Illuminate\Support\Facades\Http;
  *    HMAC-SHA256 of the raw body with the school's webhook secret.
  *  - Settlements: GET /v1/settlements/recon/combined for one day.
  */
-class RazorpayGateway implements PaymentGateway
+class RazorpayGateway implements PaymentGateway, Provider
 {
+    use ChecksEnv;
+
+    public const TEST_PREFIX = 'rzp_test_';
+
+    public const LIVE_PREFIX = 'rzp_live_';
+
+    /** test or live, from the key id; null for a key that is neither. */
+    public static function mode(string $keyId): ?string
+    {
+        return match (true) {
+            str_starts_with($keyId, self::TEST_PREFIX) => 'test',
+            str_starts_with($keyId, self::LIVE_PREFIX) => 'live',
+            default => null,
+        };
+    }
+
+    /** Server-wide settings only; the keys are each school's own. */
+    public static function env(): array
+    {
+        return ['RAZORPAY_API_URL' => 'fees.gateway.razorpay_api'];
+    }
+
+    public static function liveAllowed(): bool
+    {
+        return (bool) config('fees.gateway.razorpay_live', false);
+    }
+
+    /**
+     * Integrations live check: an unauthenticated GET of the API base. Any
+     * answer below 500 (Razorpay says 401 without keys) proves it is
+     * reachable from this server. The keys are each school's own, so they
+     * are not tried here.
+     */
+    public static function probe(): Probe
+    {
+        try {
+            $response = Http::timeout((int) config('fees.gateway.timeout_seconds', 15))->get(rtrim((string) config('fees.gateway.razorpay_api'), '/').'/');
+        } catch (ConnectionException) {
+            return Probe::fail('Razorpay could not be reached from this server.');
+        }
+
+        return $response->status() < 500
+            ? Probe::ok('Razorpay is reachable (HTTP '.$response->status().'). Keys are per school; live mode '.(self::liveAllowed() ? 'on' : 'off').'.')
+            : Probe::fail('Razorpay answered HTTP '.$response->status().'.');
+    }
+
     public function name(): string
     {
         return 'razorpay';

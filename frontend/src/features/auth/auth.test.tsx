@@ -41,7 +41,7 @@ describe('signing in', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(await screen.findByText('Sunrise Public School')).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Email, phone or login name'), 'chief@sunrise.test');
+    await user.type(screen.getByLabelText('Email, phone or staff number'), 'chief@sunrise.test');
     await user.type(screen.getByLabelText('Password'), 'correct-horse-42-battery');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -70,7 +70,7 @@ describe('signing in', () => {
     const user = userEvent.setup();
     await renderApp('/sign-in');
 
-    await user.type(await screen.findByLabelText('Email, phone or login name'), 'chief@sunrise.test');
+    await user.type(await screen.findByLabelText('Email, phone or staff number'), 'chief@sunrise.test');
     await user.type(screen.getByLabelText('Password'), 'whatever-password');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     await user.click(await screen.findByRole('button', { name: 'Lost your phone? Use a recovery code' }));

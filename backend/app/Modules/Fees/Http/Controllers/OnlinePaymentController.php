@@ -5,6 +5,7 @@ namespace App\Modules\Fees\Http\Controllers;
 use App\Modules\Fees\Domain\Cheques;
 use App\Modules\Fees\Domain\Gateway\FakeGateway;
 use App\Modules\Fees\Domain\Gateway\Gateways;
+use App\Modules\Fees\Domain\Gateway\RazorpayGateway;
 use App\Modules\Fees\Domain\OnlinePayments;
 use App\Modules\Fees\Models\FeeReconciliation;
 use App\Modules\Fees\Models\GatewayAccount;
@@ -51,8 +52,9 @@ class OnlinePaymentController
             'webhook_secret' => [$existing ? 'nullable' : 'required', 'string', 'min:8', 'max:120'],
             'status' => ['sometimes', Rule::in(['active', 'off'])],
         ]);
-        if ($input['provider'] === 'razorpay' && ! str_starts_with($input['key_id'], 'rzp_test_')) {
-            throw new ApiException('gateway_test_mode_only', 'During the build only Razorpay test-mode keys (starting rzp_test_) are accepted.', 422);
+        $mode = RazorpayGateway::mode($input['key_id']);
+        if ($input['provider'] === 'razorpay' && ($mode === null || ($mode === 'live' && ! RazorpayGateway::liveAllowed()))) {
+            throw new ApiException('gateway_test_mode_only', 'Only Razorpay test-mode keys (starting rzp_test_) are accepted on this server.', 422);
         }
         if ($input['provider'] === 'fake' && ! FakeGateway::allowed()) {
             throw new ApiException('gateway_unknown', 'That payment gateway is not available here.', 422);
@@ -129,6 +131,7 @@ class OnlinePaymentController
 
         return [
             'configured' => true, 'provider' => $a->provider, 'key_id' => Str::mask($a->key_id, '•', 8), 'status' => $a->status,
+            'mode' => $a->provider === 'razorpay' ? RazorpayGateway::mode($a->key_id) : 'test',
             'has_secret' => $a->key_secret !== '', 'has_webhook_secret' => $a->webhook_secret !== '',
             'updated_by' => $a->updated_by['name'] ?? null, 'updated_at' => $a->updated_at?->toIso8601String(),
         ];

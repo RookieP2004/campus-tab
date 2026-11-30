@@ -5,7 +5,6 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Communication\Models\Notification;
 use App\Modules\Identity\Domain\Role;
 use App\Modules\People\Domain\ParentLogins;
-use App\Modules\Tenancy\Domain\SchoolConfigService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Tests\Concerns\BuildsSchoolRecords;
@@ -30,6 +29,8 @@ beforeEach(function () {
     $this->makeClassTeacher($this->tenant, $this->section, $this->teacher['staff']);
     $this->clerk = $this->staffMember($this->tenant, Role::Clerk);
     $this->principal = $this->staffMember($this->tenant, Role::Principal);
+    // These are the daily register's rules; period mode (the default for new schools) is in PeriodAttendanceTest.
+    $this->attendanceSettings($this->tenant, ['student_mode' => 'daily']);
     $this->aarav = $this->enrol($this->tenant, $this->section, 'Aarav Patel', '+919811110001');
     $this->riya = $this->enrol($this->tenant, $this->section, 'Riya Shah', '+919811110002');
     $this->parent = $this->inSchool($this->tenant, fn () => app(ParentLogins::class)->enable($this->chief, $this->guardianOf($this->tenant, $this->aarav)));
@@ -199,7 +200,7 @@ it('reports the daily summary, the monthly register and students below the thres
         ->and(collect($summary['sections'])->firstWhere('section_id', (string) $this->s7['B']->getKey())['marked'])->toBeFalse()
         ->and($summary['staff'])->toHaveKeys(['total', 'present', 'late']);
 
-    // The class teacher sees only their own section.
+    // The Class Mentor sees only their own section.
     $mine = $this->actingWithToken($this->teacher['user'])->getJson('/api/v1/attendance/summary?date=2026-12-03')->json('data.sections');
     expect(collect($mine)->pluck('section_id')->all())->toBe([(string) $this->section->getKey()]);
 
@@ -223,12 +224,7 @@ it('lets a parent read their own child\'s days, never the class register or anot
 });
 
 it('in period mode tells the parent once a day, however many periods the child misses', function () {
-    $this->inSchool($this->tenant, function () {
-        $configs = app(SchoolConfigService::class);
-        $body = $configs->current()->body;
-        $body['policies']['attendance']['student_mode'] = 'period';
-        $configs->save($this->chief, $body, $configs->current()->version);
-    });
+    $this->attendanceSettings($this->tenant, ['student_mode' => 'period']);
 
     foreach ([1, 2, 3] as $period) {
         $this->actingWithToken($this->teacher['user'])->putJson(dayUrl($this, '2026-12-03'), ['period' => $period, 'statuses' => [(string) $this->aarav->getKey() => 'A']])

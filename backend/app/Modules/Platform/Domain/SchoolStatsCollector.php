@@ -8,9 +8,9 @@ use App\Modules\Identity\Models\SupportGrant;
 use App\Modules\Licensing\Domain\Seats;
 use App\Modules\Platform\Models\SchoolStats;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Files\SchoolFiles;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Works out the numbers the console shows about a school, inside that
@@ -117,7 +117,7 @@ class SchoolStatsCollector
 
     private function storageBytes(Tenant $tenant): int
     {
-        $disk = Storage::disk('local');
+        $disk = SchoolFiles::disk();
         $total = 0;
 
         foreach ($disk->allFiles('tenants/'.$tenant->id) as $file) {

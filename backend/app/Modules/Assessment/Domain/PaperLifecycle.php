@@ -75,7 +75,7 @@ class PaperLifecycle
         return $saved;
     }
 
-    /** The class teacher (or the office) sends a paper back to the teacher, with a note. */
+    /** The Class Mentor (or the office) sends a paper back to the teacher, with a note. */
     public function sendBack(User $user, Paper $paper, string $note): Paper
     {
         $this->assertStatus($paper, [Paper::SUBMITTED, Paper::VERIFIED], 'send back');

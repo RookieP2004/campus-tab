@@ -11,14 +11,14 @@ Schools add their own fields and list columns, each with an **owner level** and 
 | Chief, Principal | School-wide fields on student and staff records | school (or any narrower one) |
 | Vice Principal | Fields for their wing | wing, or a section in it |
 | Clerk | Clerical school-wide fields (owned at level 60) | school |
-| Class Teacher | Columns only for their own section, this year | section |
+| Class Mentor | Columns only for their own section, this year | section |
 | Subject Teacher | Columns for their own subject in a section | subject-section |
 
 - **Seeing a field:**
   - a school field: everyone who can see the record
   - any other field: whoever may change it (its owner level and those above, within the scope)
-  - a subject teacher sees a section column only when the class teacher shares it with subject teachers
-  - so a class-only column is seen by its class teacher, never by a subject teacher
+  - a subject teacher sees a section column only when the Class Mentor shares it with subject teachers
+  - so a class-only column is seen by its Class Mentor, never by a subject teacher
 - **Sensitive fields** (for example medical notes):
   - the value is **encrypted before it is stored**, so the database, backups and the audit log hold only ciphertext
   - every list and profile shows it **masked** (`••••`)
@@ -117,7 +117,7 @@ These are code rules, not settings:
 ## 11. Tests that cover it
 
 - **[`tests/Feature/Customisation/CustomFieldsTest.php`](../../../backend/tests/Feature/Customisation/CustomFieldsTest.php):**
-  - the class-only column seen by the class teacher and the Principal, never by the subject teacher (list, columns and writes)
+  - the class-only column seen by the Class Mentor and the Principal, never by the subject teacher (list, columns and writes)
   - sharing a column with subject teachers
   - each level kept to its scope
   - a higher level changes a lower field, not the other way round
@@ -126,7 +126,7 @@ These are code rules, not settings:
 - **[`StudentsTest.php`](../../../backend/tests/Feature/People/StudentsTest.php):** Aadhaar and bank fields refused.
 - **[`tests/Feature/Customisation/SensitiveFieldsTest.php`](../../../backend/tests/Feature/Customisation/SensitiveFieldsTest.php):**
   - sensitive values are stored encrypted and never appear in plain text in the audit log
-  - masked in the list and the profile; decrypted in `sensitive_values` only for someone who may fill the field (the Chief), never for a class teacher who can only see it
+  - masked in the list and the profile; decrypted in `sensitive_values` only for someone who may fill the field (the Chief), never for a Class Mentor who can only see it
   - `customisation:seal-sensitive` encrypts an old plain value, and running it twice changes nothing more
 
 ## 12. Decisions and limits

@@ -3,11 +3,11 @@
 namespace App\Modules\Reports\Http\Controllers;
 
 use App\Modules\Reports\Models\ReportTemplate;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -80,9 +80,9 @@ class TemplateController
             throw new ApiException('letterhead_type', 'Upload the letterhead as a PNG or JPG image.', 422);
         }
         $dir = 'tenants/'.$context->require().'/report-templates/'.$template->getKey();
-        Storage::disk('local')->deleteDirectory($dir);
+        SchoolFiles::disk()->deleteDirectory($dir);
         $path = $dir.'/letterhead.'.$ext;
-        Storage::disk('local')->put($path, (string) $file->get());
+        SchoolFiles::disk()->put($path, (string) $file->get());
         $template->fill(['letterhead' => ['path' => $path, 'mime' => $ext === 'png' ? 'image/png' : 'image/jpeg']])->save();
 
         return response()->json(['data' => self::present($template)], 201);
@@ -91,7 +91,7 @@ class TemplateController
     public function removeLetterhead(string $id, TenantContext $context): JsonResponse
     {
         $template = ReportTemplate::query()->findOrFail($id);
-        Storage::disk('local')->deleteDirectory('tenants/'.$context->require().'/report-templates/'.$template->getKey());
+        SchoolFiles::disk()->deleteDirectory('tenants/'.$context->require().'/report-templates/'.$template->getKey());
         $template->fill(['letterhead' => null])->save();
 
         return response()->json(['data' => self::present($template)]);

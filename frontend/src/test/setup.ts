@@ -11,14 +11,13 @@ beforeAll(async () => {
 });
 
 /**
- * jsdom has no matchMedia; tests flip `prefersDark` to simulate the device,
- * and set `width` (CSS pixels) for the phone, tablet and desktop layouts.
+ * jsdom has no matchMedia; tests set `width` (CSS pixels) for the phone,
+ * tablet and desktop layouts.
  */
-export const device = { prefersDark: false, width: 1280 };
+export const device = { width: 1280 };
 
 /** Whether a media query such as "(min-width: 1024px)" matches the fake device. */
 function mediaMatches(query: string): boolean {
-  if (query.includes('prefers-color-scheme')) return query.includes('dark') ? device.prefersDark : !device.prefersDark;
   const min = /min-width:\s*(\d+)px/.exec(query);
   const max = /max-width:\s*(\d+)px/.exec(query);
   if (min || max) return (!min || device.width >= Number(min[1])) && (!max || device.width <= Number(max[1]));
@@ -36,7 +35,6 @@ export const demoUser = {
   level: 90,
   permissions: ['students.view:school', 'users.view:school'],
   language: 'en',
-  theme: 'system',
   mfa: { enabled: true, required: true },
   school: { code: 'SUNRISE-BPL', name: 'Sunrise Public School' },
   scope: { children: [] as string[], class_sections: [] as string[], subject_sections: [] as string[], wings: [] as string[] },
@@ -58,11 +56,9 @@ export const fakeApi = {
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 beforeEach(() => {
-  device.prefersDark = false;
   device.width = 1280;
   localStorage.clear();
   sessionStorage.clear();
-  document.documentElement.removeAttribute('data-theme');
   fakeApi.me = demoUser;
   fakeApi.handlers = [];
   fakeApi.requests = [];
@@ -70,7 +66,7 @@ beforeEach(() => {
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: query.includes('dark') ? device.prefersDark : mediaMatches(query),
+      matches: mediaMatches(query),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),

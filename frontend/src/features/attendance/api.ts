@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { send } from '@/lib/requests';
 
-/** P A L HD the teacher sets; LV (approved leave) and H (holiday) are read-only. */
+/** P A L (and HD in daily mode) the teacher sets; LV (approved leave) and H (holiday) are read-only. */
 export type AttendanceCode = 'P' | 'A' | 'L' | 'HD' | 'LV' | 'H';
 export type MarkableCode = 'P' | 'A' | 'L' | 'HD';
 export const MARKABLE: MarkableCode[] = ['P', 'A', 'L', 'HD'];
@@ -15,6 +15,7 @@ export interface AttendanceSettings {
   late_entry_days: number;
   school_starts_at: string;
   periods_per_day: number;
+  half_day_periods: number;
   staff: { late_after: string; geofence: { enabled: boolean } };
   today: string;
   timezone: string;
@@ -44,7 +45,13 @@ export interface RegisterDay {
   date: string;
   period: number;
   mode: 'daily' | 'period';
+  /** The codes a teacher sets: P A L in period mode, P A L HD in daily mode. */
+  codes?: MarkableCode[];
   holiday: { title: string } | null;
+  half_day?: { title: string; periods: number } | null;
+  periods_held?: number | null;
+  periods_marked?: number[] | null;
+  lesson?: { subject: string | null; teacher: string | null; substitute: string | null; starts: string | null; ends: string | null; uncovered?: boolean } | null;
   marked: boolean;
   marked_by: string | null;
   marked_at: string | null;
@@ -73,7 +80,19 @@ export interface RegisterImport {
 
 export interface DailySummary {
   date: string;
-  sections: { section_id: string; section: string; marked: boolean; late_entry: boolean; counts: Record<AttendanceCode, number>; percent: number | null }[];
+  mode?: 'daily' | 'period';
+  periods_held?: number | null;
+  sections: {
+    section_id: string;
+    section: string;
+    marked: boolean;
+    late_entry: boolean;
+    counts: Record<AttendanceCode, number>;
+    percent: number | null;
+    /** Period mode: students who attended part of the day. */
+    partial?: number;
+    periods?: { held: number; marked: number[]; unmarked: number[] };
+  }[];
   totals: { students: number; present: number; absent: number; marked_sections: number; sections: number; percent: number | null };
   staff: { total: number; present: number; late: number; not_in: number } | null;
 }
@@ -83,14 +102,19 @@ export interface MonthlyRegister {
   month: string;
   dates: string[];
   late_entries: string[];
-  students: { id: string; name: string; roll_no: number | null; admission_no: string; marks: Record<string, AttendanceCode | null>; percent: number | null }[];
+  mode?: 'daily' | 'period';
+  half_days?: string[];
+  /** A cell is a code, or (period mode) the day's % when part of it was attended. */
+  students: { id: string; name: string; roll_no: number | null; admission_no: string; marks: Record<string, AttendanceCode | number | null>; percent: number | null }[];
 }
 
 export interface StudentAttendance {
   student: { id: string; name: string };
   month: string;
-  days: { date: string; status: AttendanceCode | null; late_entry: boolean }[];
+  mode?: 'daily' | 'period';
+  days: { date: string; status: AttendanceCode | null; late_entry: boolean; percent?: number | null; periods?: { period: number; status: AttendanceCode }[] }[];
   percent: number | null;
+  periods?: { attended: number; held: number } | null;
   threshold: number;
 }
 
@@ -137,8 +161,10 @@ export interface CalendarEntry {
   id: string;
   date: string;
   end_date: string;
-  type: 'holiday' | 'event';
+  type: 'holiday' | 'half_day' | 'event';
   title: string;
+  /** Half day: the periods held. */
+  periods?: number | null;
   status: 'pending' | 'approved' | 'rejected';
   created_by: { id: string; name: string } | string | null;
   decided_by: { id: string; name: string } | string | null;
@@ -239,8 +265,8 @@ export const staffAttendance = {
 };
 
 export const calendar = {
-  create: (body: { date: string; end_date?: string; type: CalendarEntry['type']; title: string }) => send<CalendarEntry>('POST', '/calendar', { body }),
-  update: (id: string, body: Partial<{ date: string; end_date: string; type: CalendarEntry['type']; title: string }>) => send<CalendarEntry>('PATCH', '/calendar/{id}', { path: { id }, body }),
+  create: (body: { date: string; end_date?: string; type: CalendarEntry['type']; title: string; periods?: number }) => send<CalendarEntry>('POST', '/calendar', { body }),
+  update: (id: string, body: Partial<{ date: string; end_date: string; type: CalendarEntry['type']; title: string; periods: number | null }>) => send<CalendarEntry>('PATCH', '/calendar/{id}', { path: { id }, body }),
   remove: (id: string) => send('DELETE', '/calendar/{id}', { path: { id } }),
   approve: (id: string, note?: string) => send<CalendarEntry>('POST', '/calendar/{id}/approve', { path: { id }, body: note ? { note } : {} }),
   reject: (id: string, note?: string) => send<CalendarEntry>('POST', '/calendar/{id}/reject', { path: { id }, body: note ? { note } : {} }),

@@ -3,12 +3,12 @@
 namespace App\Modules\Leave\Domain;
 
 use App\Modules\Leave\Models\LeaveRequest;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Privacy\SensitiveValue;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -32,7 +32,7 @@ class LeaveDocuments
 
         $id = Str::lower(Str::random(16));
         $path = 'tenants/'.$this->tenant->require().'/leave/'.$request->getKey().'/'.$id.'.bin';
-        Storage::disk('local')->put($path, Crypt::encryptString(base64_encode((string) $file->get())));
+        SchoolFiles::disk()->put($path, Crypt::encryptString(base64_encode((string) $file->get())));
 
         $request->fill(['documents' => [...$request->documents, [
             'id' => $id,
@@ -55,11 +55,11 @@ class LeaveDocuments
             throw new ApiException('removed_under_retention', 'The documents were deleted under the school\'s data retention rules.', 410);
         }
         foreach ($request->documents as $doc) {
-            if ($doc['id'] === $documentId && Storage::disk('local')->exists($doc['path'])) {
+            if ($doc['id'] === $documentId && SchoolFiles::disk()->exists($doc['path'])) {
                 return [
                     'name' => (string) SensitiveValue::open($doc['name']),
                     'mime' => $doc['mime'],
-                    'contents' => (string) base64_decode(Crypt::decryptString((string) Storage::disk('local')->get($doc['path'])), true),
+                    'contents' => (string) base64_decode(Crypt::decryptString((string) SchoolFiles::disk()->get($doc['path'])), true),
                 ];
             }
         }

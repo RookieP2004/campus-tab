@@ -5,6 +5,7 @@ namespace App\Modules\Platform\Http\Controllers;
 use App\Modules\Audit\Domain\PlatformAuditRecorder;
 use App\Modules\Licensing\Domain\LicenceIssuer;
 use App\Modules\Platform\Domain\ChiefRecovery;
+use App\Modules\Platform\Domain\SchoolCodeGenerator;
 use App\Modules\Platform\Domain\SchoolConsole;
 use App\Modules\Platform\Domain\SchoolStatsCollector;
 use App\Modules\Platform\Models\SchoolClient;
@@ -20,7 +21,8 @@ use Illuminate\Validation\Rule;
  *
  *   GET   /platform/options                          plans and modules for the forms
  *   GET   /platform/schools                          every school with its licence
- *   POST  /platform/schools                          { code, name, email?, phone? }
+ *   GET   /platform/schools/code-suggestion          ?name=&city=  -> { code } (a new free code, from SchoolCodeGenerator)
+ *   POST  /platform/schools                          { code?, name, city?, email?, phone? }  (code: only the one shown, else made here)
  *   GET   /platform/schools/{code}
  *   POST  /platform/schools/{code}/licences          { plan, modules[], students, staff, valid_from?, valid_to? } -> key, shown once
  *   PATCH /platform/schools/{code}/licence           { plan?, modules?, students?, staff?, valid_to? }
@@ -61,8 +63,9 @@ class ConsoleSchoolController
     public function store(Request $request): JsonResponse
     {
         $input = $request->validate([
-            'code' => ['required', 'string', 'max:30'],
+            'code' => ['nullable', 'string', 'max:30'],
             'name' => ['required', 'string', 'max:120'],
+            'city' => ['nullable', 'string', 'max:80'],
             'email' => ['nullable', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
@@ -70,6 +73,17 @@ class ConsoleSchoolController
         $tenant = $this->schools->createSchool(ConsoleAuthController::admin($request), $input);
 
         return response()->json(['data' => $this->schools->present($tenant)], 201);
+    }
+
+    /** A new free code for the name and city; the form shows it read-only and sends it back to create the school. */
+    public function suggestCode(Request $request, SchoolCodeGenerator $codes): JsonResponse
+    {
+        $input = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'city' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        return response()->json(['data' => ['code' => $codes->generate($input['name'], $input['city'] ?? null)]]);
     }
 
     public function show(string $code): JsonResponse

@@ -15,7 +15,7 @@ const openProfileMenu = async (user: ReturnType<typeof userEvent.setup>) => {
 
 describe('AppShell', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 
@@ -38,33 +38,39 @@ describe('AppShell', () => {
     expect(screen.queryByText('Welcome to Campus TAB')).not.toBeInTheDocument();
   });
 
-  it('defaults to Match device and follows a light device', async () => {
+  it('has one fixed look: no theme switch, and the dark menu beside a light main area', async () => {
     const user = userEvent.setup();
-    await renderApp();
+    const { container } = await renderApp();
 
     const menu = await openProfileMenu(user);
-    expect(within(menu).getByRole('radio', { name: 'Match device' })).toHaveAttribute('aria-checked', 'true');
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(within(menu).queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(within(menu).queryByRole('radio')).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+    expect(container.querySelector('[data-layout="sidebar"]')).toHaveClass('ct-nav');
+    expect(container.querySelector('header')).not.toHaveClass('ct-nav');
+    expect(container.querySelector('main')?.closest('.ct-nav')).toBeNull();
   });
 
-  it('follows a dark device when set to Match device', async () => {
-    device.prefersDark = true;
-    await renderApp();
+  it('drops a theme choice saved by an older version', async () => {
+    localStorage.setItem('campus-tab:preferences', JSON.stringify({ state: { language: 'en', theme: 'dark' }, version: 0 }));
+    await act(() => usePreferences.persist.rehydrate());
 
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(usePreferences.getState()).not.toHaveProperty('theme');
+    expect(JSON.parse(localStorage.getItem('campus-tab:preferences') ?? '{}')).toEqual({ state: { language: 'en' }, version: 1 });
   });
 
-  it('switches between light and dark from the profile menu and remembers the choice', async () => {
-    const user = userEvent.setup();
-    await renderApp();
+  it("puts the school's logo on a light tile in the dark sidebar", async () => {
+    fakeApi.handlers.push((request) =>
+      new URL(request.url).pathname.includes('/public/tenants/')
+        ? json({ data: { code: 'SUNRISE-BPL', name: 'Sunrise Public School', short_name: 'SPS', logo_url: '/school-logo.png', accent: '#0F766E', languages: { default: 'en', featured: ['en'], all: ['en'] }, login_methods: ['password'] } })
+        : undefined,
+    );
+    const { container } = await renderApp();
 
-    const menu = await openProfileMenu(user);
-    await user.click(within(menu).getByRole('radio', { name: 'Dark' }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(JSON.parse(localStorage.getItem('campus-tab:preferences') ?? '{}').state.theme).toBe('dark');
-
-    await user.click(within(menu).getByRole('radio', { name: 'Light' }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    const tile = await screen.findByTestId('school-logo-tile');
+    expect(tile).toHaveClass('bg-logo-tile');
+    expect(tile.querySelector('img')).toHaveAttribute('src', '/school-logo.png');
+    expect(container.querySelector('[data-layout="sidebar"]')).toContainElement(tile);
   });
 
   it('switches the language to Hindi and back', async () => {
@@ -103,7 +109,7 @@ describe('AppShell', () => {
     const { container } = await renderApp();
 
     const rail = container.querySelector('[data-layout="rail"]') as HTMLElement;
-    expect(rail).not.toBeNull();
+    expect(rail).toHaveClass('ct-nav');
     expect(within(rail).getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/students');
     expect(container.querySelector('[data-layout="sidebar"]')).toBeNull();
   });
@@ -114,7 +120,7 @@ describe('AppShell', () => {
     const { container } = await renderApp();
 
     const tabs = container.querySelector('[data-layout="tabs"]') as HTMLElement;
-    expect(tabs).not.toBeNull();
+    expect(tabs).toHaveClass('ct-nav');
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Students', 'Inbox', 'Notices', 'More']);
     expect(container.querySelector('[data-layout="sidebar"]')).toBeNull();
     expect(screen.getByTestId('brand-stack')).toHaveTextContent('Campus TAB');
@@ -161,7 +167,7 @@ describe('AppShell', () => {
     for (const poll of polls) expect(poll.headers.get('X-Background-Request')).toBe('1');
   });
 
-  it('has no accessibility violations on the shell and dashboard, in light and dark', async () => {
+  it('has no accessibility violations on the shell and dashboard', async () => {
     fakeApi.handlers.push((request) =>
       new URL(request.url).pathname.endsWith('/me/dashboard')
         ? json({
@@ -177,20 +183,12 @@ describe('AppShell', () => {
           })
         : undefined,
     );
-    const user = userEvent.setup();
     // index.html gives the page its title; the test document has none.
     document.title = 'Campus TAB';
     await renderApp();
     await screen.findByText('Licence and seats');
 
-    for (const theme of ['light', 'dark'] as const) {
-      const menu = await openProfileMenu(user);
-      await user.click(within(menu).getByRole('radio', { name: theme === 'light' ? 'Light' : 'Dark' }));
-      await user.keyboard('{Escape}');
-      expect(document.documentElement).toHaveAttribute('data-theme', theme);
-
-      const results = await axe.run(document, { resultTypes: ['violations'] });
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-    }
+    const results = await axe.run(document, { resultTypes: ['violations'] });
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });

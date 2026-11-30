@@ -34,6 +34,9 @@ return [
         'fake_environments' => ['local', 'testing'],
         'currency' => 'INR',
         'razorpay_api' => env('RAZORPAY_API_URL', 'https://api.razorpay.com/v1'),
+        // Live mode: a school may save live keys (rzp_live_) only when this
+        // is true. Test keys (rzp_test_) are always accepted.
+        'razorpay_live' => (bool) env('RAZORPAY_LIVE_ENABLED', false),
         'timeout_seconds' => 15,
         // An unpaid order is not reused after this long; a new one is made.
         'order_minutes' => 30,

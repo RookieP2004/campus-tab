@@ -95,7 +95,7 @@ class LeaveWorkflow
     }
 
     /**
-     * A parent's request for their child. The class teacher decides.
+     * A parent's request for their child. The Class Mentor decides.
      *
      * @param  array{student_id: string, from: string, to: string, reason: string}  $input
      */

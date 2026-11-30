@@ -15,7 +15,7 @@ The full plan is in [`docs/BLUEPRINT.md`](../BLUEPRINT.md); the build order is i
 | 80 | Principal | Runs the school: staff, final leave decisions, assessment, results, fees approvals |
 | 70 | Vice Principal / Coordinator | Principal powers for one wing |
 | 60 | Clerk | Office work: admissions, records, leave verification, exam admin, fees |
-| 50 | Class Teacher | Own section: attendance, remarks, marks verification |
+| 50 | Class Mentor | Own section: attendance, remarks, marks verification |
 | 40 | Subject Teacher | Own subject-sections: tests and marks |
 | 30 | Staff | Own attendance, leave and profile |
 | 20 | Parent | Own children: attendance, marks, report cards, fees, leave |

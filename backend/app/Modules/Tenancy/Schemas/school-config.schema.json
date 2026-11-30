@@ -85,7 +85,8 @@
       "additionalProperties": false,
       "required": ["methods"],
       "properties": {
-        "methods": { "type": "array", "items": { "enum": ["password", "parent_otp", "student_login"] }, "minItems": 1, "uniqueItems": true }
+        "methods": { "type": "array", "items": { "enum": ["password", "parent_otp", "student_login"] }, "minItems": 1, "uniqueItems": true },
+        "automatic_parent_logins": { "description": "Each guardian with a phone gets a parent login at admission (ParentLogins); on when missing", "type": "boolean" }
       }
     },
     "policies": {
@@ -111,6 +112,7 @@
             "late_entry_days": { "type": "integer", "minimum": 0, "maximum": 60 },
             "school_starts_at": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
             "periods_per_day": { "type": "integer", "minimum": 1, "maximum": 12 },
+            "half_day_periods": { "type": "integer", "minimum": 1, "maximum": 12 },
             "staff": {
               "type": "object",
               "additionalProperties": false,
@@ -202,6 +204,14 @@
           "properties": {
             "change_cutoff_hours": { "type": "integer", "minimum": 0, "maximum": 168 },
             "remind_before_hours": { "type": "integer", "minimum": 1, "maximum": 168 }
+          }
+        },
+        "people": {
+          "description": "Retired: admission numbers now follow one fixed pattern (People AdmissionNumbers). Still accepted so settings saved with the old admission_no_format stay valid; ignored",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "admission_no_format": { "type": "string", "maxLength": 40 }
           }
         },
         "exam_schedule": {

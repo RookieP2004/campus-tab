@@ -6,6 +6,7 @@ use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Domain\Scopes\ClassScope;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Modules\Reports\Models\ReportCard;
 
 /**
@@ -14,13 +15,17 @@ use App\Modules\Reports\Models\ReportCard;
  *  - Staff: whoever makes and publishes cards for the section
  *    (results.publish: Principal, Chief, a Vice Principal's wing), its class
  *    teacher (remarks.edit at class scope), and its subject teachers (their
- *    own subjects only: the other subjects are cut from what they get).
+ *    own subjects only: the other subjects are cut from what they get; an
+ *    elective's teacher sees only the cards of students who take it).
  *  - Families (results.view at child or own scope): only published versions
  *    (current or replaced) of their own children's cards (owner's rule 4).
  */
 class CardAccess
 {
-    public function __construct(private readonly AccessControl $access) {}
+    public function __construct(
+        private readonly AccessControl $access,
+        private readonly Electives $electives,
+    ) {}
 
     public function staffSeesWhole(User $user, ReportCard|Section $subject): bool
     {
@@ -36,7 +41,7 @@ class CardAccess
      *
      * @return list<string> subject ids
      */
-    public function ownSubjects(User $user, string $sectionId): array
+    public function ownSubjects(User $user, string $sectionId, ?ReportCard $card = null): array
     {
         if (! $this->access->holdsAt($user, 'remarks.edit', 'subject')) {
             return [];
@@ -44,7 +49,8 @@ class CardAccess
         $out = [];
         foreach ($user->accessScope()['subject_sections'] ?? [] as $key) {
             [$section, $subject] = array_pad(explode(':', (string) $key, 2), 2, '');
-            if ($section === $sectionId && $subject !== '') {
+            // On a card: an elective only when the student takes it (decision 0021).
+            if ($section === $sectionId && $subject !== '' && ($card === null || $this->electives->takes($card->section_id, $card->student_id, $subject))) {
                 $out[] = $subject;
             }
         }
@@ -54,11 +60,29 @@ class CardAccess
 
     public function mayView(User $user, ReportCard $card): bool
     {
-        if ($this->staffSeesWhole($user, $card) || $this->ownSubjects($user, $card->section_id) !== []) {
+        if ($this->staffSeesWhole($user, $card) || $this->ownSubjects($user, $card->section_id, $card) !== []) {
             return true;
         }
 
         return $card->isPublic() && $this->access->allows($user, 'results.view', $card);
+    }
+
+    /**
+     * The signed PDF link: the PDF is the whole card, so only those who see
+     * the whole card (staff above, the family for their own child), never a
+     * subject teacher, whose view is cut to their own subjects.
+     */
+    public function mayDownload(User $user, ReportCard $card): bool
+    {
+        if ($card->pdf === null) {
+            return false;
+        }
+        if ($this->staffSeesWhole($user, $card)) {
+            return true;
+        }
+
+        return $this->ownSubjects($user, $card->section_id, $card) === []
+            && $card->isPublic() && $this->access->allows($user, 'results.view', $card);
     }
 
     public function mayViewSection(User $user, Section $section): bool
@@ -74,8 +98,8 @@ class CardAccess
     public function present(User $user, ReportCard $card, ReportCards $cards): array
     {
         $whole = $this->staffSeesWhole($user, $card);
-        $family = ! $whole && $this->ownSubjects($user, $card->section_id) === [];
-        $own = $whole || $family ? null : $this->ownSubjects($user, $card->section_id);
+        $family = ! $whole && $this->ownSubjects($user, $card->section_id, $card) === [];
+        $own = $whole || $family ? null : $this->ownSubjects($user, $card->section_id, $card);
         $snapshot = $card->snapshot;
         if ($own !== null) {
             $snapshot['subjects'] = array_values(array_filter($snapshot['subjects'] ?? [], fn (array $s) => in_array($s['subject_id'], $own, true)));
@@ -100,7 +124,7 @@ class CardAccess
             'snapshot' => $family ? ['overall' => $snapshot['overall'] ?? null] : $snapshot,
             'remarks' => $family ? [] : $remarks,
             'co_scholastic' => $family || $own !== null ? [] : $card->co_scholastic,
-            // The areas and grades the class teacher chooses from (only for whoever may set them).
+            // The areas and grades the Class Mentor chooses from (only for whoever may set them).
             'co_scholastic_options' => $remarkClass ? config('reports.co_scholastic') : null,
             'attendance' => $family || $own !== null ? null : $card->attendance,
             'reissue_reason' => $whole ? $card->reissue_reason : null,
@@ -111,7 +135,7 @@ class CardAccess
                 'remark_subjects' => in_array($card->status, [ReportCard::DRAFT, ReportCard::REVIEWED], true) ? ($own ?? ($whole ? array_column($snapshot['subjects'] ?? [], 'subject_id') : [])) : [],
                 'review' => $card->status === ReportCard::DRAFT && $cards->mayManage($user, Section::query()->findOrFail($card->section_id)),
                 'reissue' => $card->status === ReportCard::PUBLISHED && $cards->mayReissue($user),
-                'download' => $card->pdf !== null,
+                'download' => $card->pdf !== null && ($whole || ($family && $card->isPublic())),
             ],
         ];
     }

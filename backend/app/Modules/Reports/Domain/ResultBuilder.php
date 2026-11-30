@@ -7,7 +7,10 @@ use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\Assessment\Models\Assessment;
 use App\Modules\Assessment\Models\AssessmentScheme;
 use App\Modules\Assessment\Models\Paper;
+use App\Modules\Attendance\Domain\AttendanceSettings;
+use App\Modules\Attendance\Domain\AttendanceTally;
 use App\Modules\Attendance\Models\AttendanceDay;
+use App\Modules\People\Domain\Electives;
 use App\Modules\Reports\Domain\Grading\GradingEngine;
 use App\Modules\Reports\Models\ReportTemplate;
 use App\Support\Http\ApiException;
@@ -17,12 +20,19 @@ use App\Support\Http\ApiException;
  *  - the school's active scheme for the section's class grade,
  *  - the marks of LOCKED papers only (owner's rule 2: a paper still open,
  *    submitted or verified never reaches a card, even when published),
+ *  - an elective's marks only for the students who take it, so a card
+ *    lists only the student's own electives (decision 0021),
  *  - each student's attendance this year,
  * and runs the grading engine on it.
  */
 class ResultBuilder
 {
-    public function __construct(private readonly GradingEngine $engine) {}
+    public function __construct(
+        private readonly GradingEngine $engine,
+        private readonly AttendanceSettings $attendanceSettings,
+        private readonly AttendanceTally $tally,
+        private readonly Electives $electives,
+    ) {}
 
     public function grade(Section $section): string
     {
@@ -66,7 +76,12 @@ class ResultBuilder
             if (! $assessment instanceof Assessment) {
                 continue;
             }
+            // An elective counts only for the students who take it (decision 0021).
+            $takers = $this->electives->takers((string) $section->getKey(), $paper->subject_id);
             foreach ($paper->marks as $mark) {
+                if ($takers !== null && ! in_array((string) $mark['student_id'], $takers, true)) {
+                    continue;
+                }
                 $out[$mark['student_id']][] = [
                     'subject_id' => $paper->subject_id,
                     'subject' => $paper->subject_name,
@@ -103,13 +118,36 @@ class ResultBuilder
     }
 
     /**
-     * Each student's days this year: present (P and L count 1, HD a half,
-     * in whole half-days) and working days (holidays left out).
+     * Each student's attendance this year.
      *
-     * @return array<string, array{present_halves: int, working: int}>
+     *  - Daily mode: present days (P and L count 1, HD a half, in whole
+     *    half-days) and working days (holidays left out).
+     *  - Period mode (decision 0020): the % is all periods attended / all
+     *    periods held (leave and holidays not held); working days are the
+     *    days with at least one period held. present_halves is the
+     *    equivalent in days, so older card layouts still read sensibly.
+     *
+     * @return array<string, array{present_halves: int, working: int, mode?: string, percent?: float|null, periods_attended?: float, periods_held?: float}>
      */
     public function attendance(Section $section): array
     {
+        if ($this->attendanceSettings->periodMode()) {
+            $out = [];
+            foreach ($this->tally->days((string) $section->getKey()) as $studentId => $days) {
+                $total = AttendanceTally::total($days);
+                $out[(string) $studentId] = [
+                    'present_halves' => (int) round(($total['percent'] ?? 0) / 100 * $total['working'] * 2),
+                    'working' => $total['working'],
+                    'mode' => 'period',
+                    'percent' => $total['percent'],
+                    'periods_attended' => $total['attended'],
+                    'periods_held' => $total['held'],
+                ];
+            }
+
+            return $out;
+        }
+
         $out = [];
         foreach (AttendanceDay::query()->where('section_id', (string) $section->getKey())->where('period', 0)->get() as $day) {
             foreach ($day->statusByStudent() as $studentId => $status) {

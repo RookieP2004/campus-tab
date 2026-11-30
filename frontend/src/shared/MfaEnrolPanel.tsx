@@ -67,7 +67,7 @@ export function MfaEnrolPanel({
         <li>{t('auth.enrol.step3')}</li>
       </ol>
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-        {/* White background in both themes so every camera can read it. */}
+        {/* Always white so every camera can read it. */}
         <div className="rounded-card bg-white p-3">
           <QRCodeSVG value={setup.otpauth_url} size={168} level="M" title={t('auth.enrol.qrAlt')} />
         </div>

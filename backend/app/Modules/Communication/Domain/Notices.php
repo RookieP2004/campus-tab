@@ -6,6 +6,7 @@ use App\Modules\Communication\Jobs\PublishNotice;
 use App\Modules\Communication\Models\Notice;
 use App\Modules\Communication\Models\NoticeRead;
 use App\Modules\Identity\Models\User;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
@@ -45,7 +46,7 @@ class Notices
         foreach ($files as $file) {
             $id = (string) Str::ulid();
             $extension = mb_strtolower($file->getClientOriginalExtension() ?: (string) $file->extension());
-            $path = $file->storeAs('tenants/'.$this->context->require().'/notices/'.$notice->getKey(), $id.'.'.$extension, 'local');
+            $path = $file->storeAs('tenants/'.$this->context->require().'/notices/'.$notice->getKey(), $id.'.'.$extension, SchoolFiles::diskName());
             $attachments[] = [
                 'id' => $id,
                 'name' => self::safeName($file->getClientOriginalName()),

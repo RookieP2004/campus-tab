@@ -50,7 +50,9 @@ export function StudentAttendance({ studentId }: { studentId: string }) {
         <>
           <div className="flex flex-wrap items-baseline gap-3">
             <p className={cn('text-3xl font-bold tabular-nums', below ? 'text-danger' : 'text-fg')}>{data.percent === null ? '—' : `${formatNumber(data.percent, i18n.language)}%`}</p>
-            <p className="text-sm text-muted">{t('attendance.student.yearPercent')}</p>
+            <p className="text-sm text-muted">
+              {data.periods ? t('attendance.student.yearPercentPeriods', { attended: formatNumber(data.periods.attended, i18n.language), held: formatNumber(data.periods.held, i18n.language) }) : t('attendance.student.yearPercent')}
+            </p>
           </div>
           {below ? <Alert tone="warning">{t('attendance.student.below', { threshold: data.threshold })}</Alert> : null}
           <div className="flex flex-wrap gap-1.5">
@@ -69,7 +71,18 @@ export function StudentAttendance({ studentId }: { studentId: string }) {
               {data.days.map((d) => (
                 <li key={d.date} className="flex items-center justify-between gap-2 rounded-input border border-border bg-surface px-2.5 py-2 text-sm">
                   <span className="tabular-nums">{new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d.date}T00:00:00Z`))}</span>
-                  {d.status ? (
+                  {d.percent !== undefined && d.percent !== null ? (
+                    <span
+                      className="rounded-full bg-status-pending-bg px-2 py-0.5 text-xs font-bold text-status-pending-fg"
+                      title={(d.periods ?? []).map((p) => t('attendance.student.periodMark', { n: p.period, code: t(`attendance.codes.${p.status}`) })).join(', ')}
+                    >
+                      {formatNumber(d.percent, i18n.language)}%
+                      <span className="sr-only">
+                        {' '}
+                        ({(d.periods ?? []).map((p) => t('attendance.student.periodMark', { n: p.period, code: t(`attendance.codes.${p.status}`) })).join(', ')})
+                      </span>
+                    </span>
+                  ) : d.status ? (
                     <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', codeTone[d.status])}>
                       {t(`attendance.codes.${d.status}`)}
                       {d.late_entry ? <span className="sr-only"> ({t('attendance.lateEntry')})</span> : null}

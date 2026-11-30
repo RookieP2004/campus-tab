@@ -26,7 +26,7 @@ use Illuminate\Support\Collection;
  *  See:     school fields: everyone who can see the record. Others: whoever
  *           may change the field, plus subject teachers of that section when
  *           visible_to lists subject_teacher. So a class-only column is seen
- *           by its class teacher (and those above), never by a subject teacher.
+ *           by its Class Mentor (and those above), never by a subject teacher.
  *  Fill:    whoever may change it, and for school and wing fields anyone who
  *           may edit the student at that scope.
  */

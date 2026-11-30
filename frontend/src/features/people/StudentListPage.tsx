@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable, type VisibilityState } from '@tanstack/react-table';
-import { Columns3, KeyRound, Search, Upload, UserPlus } from 'lucide-react';
+import { Columns3, KeyRound, ListChecks, Search, Upload, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -119,6 +119,8 @@ export function StudentListPage() {
   const meta = list.data?.meta;
   const lastPage = meta ? Math.max(Math.ceil(meta.total / meta.per_page), 1) : 1;
   const myClass = sectionId !== '' && scopeOf(me).class_sections.includes(sectionId) && holds(me, 'students.login_codes');
+  // Electives (decision 0021): the office, or this section's Class Mentor; the server checks again.
+  const canSetElectives = sectionId !== '' && (holds(me, 'students.edit', 'school') || holds(me, 'students.edit', 'wing') || (holds(me, 'students.edit') && scopeOf(me).class_sections.includes(sectionId)));
 
   return (
     <div className="flex flex-col gap-4">
@@ -189,6 +191,12 @@ export function StudentListPage() {
           <Link to={`/sections/${sectionId}/setup-codes`} className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-2 hover:underline">
             <KeyRound aria-hidden="true" className="size-4" />
             {t('students.setupCodesLink')}
+          </Link>
+        ) : null}
+        {canSetElectives ? (
+          <Link to={`/sections/${sectionId}/electives`} className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-2 hover:underline">
+            <ListChecks aria-hidden="true" className="size-4" />
+            {t('electives.link')}
           </Link>
         ) : null}
       </Card>

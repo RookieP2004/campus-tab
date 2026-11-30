@@ -6,21 +6,20 @@ The web app in [`frontend/`](../../frontend/) is one React 19 + TypeScript codeb
 
 | Path | What it holds |
 | --- | --- |
-| [`frontend/index.html`](../../frontend/index.html) | The school app's page skeleton; a tiny inline script applies the saved theme before the first paint (no flash) |
+| [`frontend/index.html`](../../frontend/index.html) | The school app's page skeleton (light colour scheme; no inline script) |
 | [`frontend/console/index.html`](../../frontend/console/index.html), [`src/console/`](../../frontend/src/console/) | The platform console: a separate app with its own page, start file, routes and build ([`vite.console.config.ts`](../../frontend/vite.console.config.ts), port 5174, output `dist-console/`; decision 0019) |
-| [`frontend/src/shared/`](../../frontend/src/shared/) | Pieces both apps use: error text, language and theme pickers, the frame before sign-in, MFA step and set-up, new password, idle warning, signed-in devices |
+| [`frontend/src/shared/`](../../frontend/src/shared/) | Pieces both apps use: error text, the language picker, the frame before sign-in, MFA step and set-up, new password, idle warning, signed-in devices |
 | [`vite.shared.ts`](../../frontend/vite.shared.ts), [`scripts/check-bundles.mjs`](../../frontend/scripts/check-bundles.mjs) | Settings both builds share, the build report (`build-reports/<app>.json`, never deployed) and the check that neither build contains the other's code (`npm run check:bundles`, in CI) |
 | [`frontend/src/main.tsx`](../../frontend/src/main.tsx) | Loads fonts and CSS, waits for i18next, mounts the router |
 | [`frontend/src/app/routes.tsx`](../../frontend/src/app/routes.tsx) | Route table; every screen is a child of the shell |
-| [`frontend/src/app/Providers.tsx`](../../frontend/src/app/Providers.tsx) | TanStack Query, i18next, and the effects that apply theme and language |
+| [`frontend/src/app/Providers.tsx`](../../frontend/src/app/Providers.tsx) | TanStack Query, i18next, and the effect that applies the language |
 | [`frontend/src/app/queryClient.ts`](../../frontend/src/app/queryClient.ts) | Default query settings |
 | `frontend/src/features/<feature>/` | One folder per feature: its screens, components and tests. Phase 0: `shell/`, `home/` |
 | `frontend/src/components/ui/` | shadcn/ui components, recoloured with our tokens (Phase 0: `button.tsx`) |
 | `frontend/src/components/brand/` | [`BrandLockup.tsx`](../../frontend/src/components/brand/BrandLockup.tsx): logo + "Campus **TAB**" wordmark |
 | [`frontend/src/i18n/`](../../frontend/src/i18n/) | i18next setup, the language registry, language effect |
 | [`frontend/src/locales/<code>/common.json`](../../frontend/src/locales/), `console.json` | Translations (en, hi); `console.json` is loaded only by the console |
-| [`frontend/src/stores/preferences.ts`](../../frontend/src/stores/preferences.ts) | Zustand store: language and theme |
-| [`frontend/src/theme/useThemeEffect.ts`](../../frontend/src/theme/useThemeEffect.ts) | Writes `data-theme` on `<html>` |
+| [`frontend/src/stores/preferences.ts`](../../frontend/src/stores/preferences.ts) | Zustand store: language (version 1 drops the old stored theme) |
 | [`frontend/src/lib/`](../../frontend/src/lib/) | `api.ts` (fetch + error shape), `env.ts` (VITE_* settings), `utils.ts` (`cn`) |
 | `frontend/src/test/` | Test setup (`matchMedia`/`fetch` stubs) and `renderApp()` |
 
@@ -37,13 +36,29 @@ The web app in [`frontend/`](../../frontend/) is one React 19 + TypeScript codeb
 | Fonts | Inter and Noto Sans Devanagari, bundled (`@fontsource-variable/*`), no font CDN |
 | Tests | Vitest + Testing Library + jsdom |
 
-## Design tokens and themes
+## Design tokens and the fixed look
 
-- Tokens live in [`packages/ui/src/tokens.css`](../../packages/ui/src/tokens.css) as `--ct-*` CSS variables, one set for light and one for dark, copied from the blueprint's "Theme tokens" table.
-- [`packages/ui/src/theme.css`](../../packages/ui/src/theme.css) maps them to Tailwind classes: `bg-bg`, `bg-surface`, `text-fg`, `text-muted`, `border-border`, `bg-primary-solid`, `text-primary`, `text-danger`, `bg-status-pending-bg`, `rounded-card`, `rounded-input`, and so on.
-- The theme is `data-theme="light"` or `"dark"` on `<html>`. The person picks **Light**, **Dark** or **Match device** (default) in the top bar; Match device follows the operating system live. The choice is stored in `localStorage` (`campus-tab:preferences`) until Phase 1 saves it on the account.
-- **Rule:** never write a colour in a component; use a token class, so every screen works in both themes.
-- The logo keeps its blue tile in both themes, as in the dark designs.
+- **One fixed design, no theme switch:** a dark left menu (the sidebar, the tablet icon rail and the phone bottom bar; in the console the sidebar, or a strip along the top under 1024 px) beside a light main area. The top bar, every screen and the pages before sign-in are light. Nothing about the look is stored, in the browser or on the account.
+- Tokens live in [`packages/ui/src/tokens.css`](../../packages/ui/src/tokens.css) as `--ct-*` CSS variables on `:root` (one set), from the blueprint's "Theme tokens" table plus the menu tokens below.
+- [`packages/ui/src/theme.css`](../../packages/ui/src/theme.css) maps them to Tailwind classes: `bg-bg`, `bg-surface`, `text-fg`, `text-muted`, `border-border`, `bg-primary-solid`, `text-primary`, `text-danger`, `bg-status-pending-bg`, `rounded-card`, `rounded-input`, and the menu's `bg-nav`, `bg-nav-surface`, `text-nav-fg`, `text-nav-muted`, `bg-nav-active`, `text-nav-active-fg`, `text-nav-accent`, `border-nav-border`, `outline-nav-ring`, `bg-logo-tile`.
+- **The menu:** give its container the `ct-nav` class. Inside it the shared tokens (`--ct-text`, `--ct-text-muted`, `--ct-bg`, `--ct-surface`, `--ct-surface-muted`, `--ct-border`, `--ct-primary-text`, `--ct-focus-ring`) point at the menu's colours, so shared pieces placed there (brand lockup, school card, year switcher, server status) need no variants of their own. Nav items use the `nav-*` classes for their normal, hover and current states.
+
+  | Token | Value | Used for | Contrast |
+  | --- | --- | --- | --- |
+  | `--ct-nav-bg` | `#0f172a` | menu background | — |
+  | `--ct-nav-surface` | `#1e293b` | hover, inputs and cards in the menu | — |
+  | `--ct-nav-text` | `#e2e8f0` | menu text and icons | 14.5:1 on nav-bg, 11.9:1 on nav-surface |
+  | `--ct-nav-text-muted` | `#94a3b8` | secondary text, the phone bar's other tabs | 7.0:1 on nav-bg, 5.7:1 on nav-surface |
+  | `--ct-nav-active-bg` / `--ct-nav-active-text` | `#1e40af` / `#ffffff` | the current item, the console badge | 8.7:1 |
+  | `--ct-nav-accent-text` | `#93c5fd` | "TAB" in the wordmark, the phone bar's current tab | 9.9:1 on nav-bg, 8.1:1 on nav-surface |
+  | `--ct-nav-focus-ring` | `#93c5fd` | focus outline in the menu | 9.9:1 on nav-bg, 4.8:1 next to the current item |
+  | `--ct-nav-border` | `#64748b` | dividers and input outlines in the menu | 3.7:1 on nav-bg |
+  | `--ct-logo-tile` | `#ffffff` | the light tile behind the school's logo | — |
+
+- **Contrast:** every text/background pair meets WCAG AA (4.5:1 normal text, 3:1 large text, focus rings and control outlines). [`src/styles/tokens.contrast.test.ts`](../../frontend/src/styles/tokens.contrast.test.ts) reads `tokens.css` and checks the key pairs (main area, status chips, and the menu's normal, muted, hover, current and focus states), so a token change that breaks AA fails the tests.
+- **Rule:** never write a colour in a component; use a token class.
+- The Campus TAB mark keeps its blue tile; the school's logo sits on a white tile so it stays clear on the dark menu. QR codes always sit on white.
+- `docs/design/screens/dark/` is historical: the app no longer has a dark theme.
 
 ## Languages
 
@@ -57,16 +72,16 @@ The web app in [`frontend/`](../../frontend/) is one React 19 + TypeScript codeb
 
 1. Create `frontend/src/features/<feature>/<Name>Page.tsx`; get text with `const { t } = useTranslation()`; add the keys to **every** shipped `locales/*/common.json`.
 2. Fetch data with `useQuery` / `useMutation` (Phase 1 on: through the generated client in `packages/api/`).
-3. Style with token classes only; check it in Light and Dark.
+3. Style with token classes only (the menu uses the `nav-*` classes inside `.ct-nav`); keep text at AA contrast.
 4. Add a route as a child of the shell in [`app/routes.tsx`](../../frontend/src/app/routes.tsx).
 5. Add `<Name>Page.test.tsx` next to it (render with `renderApp('/path')` from `src/test/renderApp.tsx`).
 6. Add a row to the "Where is…?" index in [README.md](README.md) and an entry in [CHANGELOG.md](CHANGELOG.md).
 
 ## The Phase 0 shell
 
-[`AppShell.tsx`](../../frontend/src/features/shell/AppShell.tsx) follows `docs/design/screens/{light,dark}/Sidebar.dc.html`:
+[`AppShell.tsx`](../../frontend/src/features/shell/AppShell.tsx) follows `docs/design/screens/light/Sidebar.dc.html` (with the dark menu described above):
 
-- **Desktop (1024 px and up):** a sidebar with the brand stack (Campus TAB logo at 40 px and wordmark, then the school card placeholder, then the academic-year switcher placeholder), one navigation item and the server status. The top bar holds the language and theme pickers.
+- **Desktop (1024 px and up):** a sidebar with the brand stack (Campus TAB logo at 40 px and wordmark, then the school card placeholder, then the academic-year switcher placeholder), one navigation item and the server status. The top bar holds the language picker.
 - **Below 1024 px:** the sidebar hides and the top bar shows the compact brand lockup (28 px mark).
 - Phase 3 completes it: icon rail at 768-1023 px, bottom tabs under 768 px, search, notifications and the profile menu.
 
@@ -98,7 +113,7 @@ Brand stack top-left on every screen: Campus TAB, then the school's logo and nam
 | `/setup` | Setup wizard: profile and logo, year, classes and sections, subjects, staff and teaching, import | [`features/setup/SetupWizardPage.tsx`](../../frontend/src/features/setup/SetupWizardPage.tsx) |
 | `/students` | Student list: TanStack Table, the person's custom columns, a column chooser remembered per user, section filter, search | [`features/people/StudentListPage.tsx`](../../frontend/src/features/people/StudentListPage.tsx) |
 | `/students/new` | Admit: duplicate check, seat message, PEN/APAAR consent, Aadhaar last 4 only | [`features/people/AdmitStudentPage.tsx`](../../frontend/src/features/people/AdmitStudentPage.tsx) |
-| `/students/:id` | Profile with tabs: details, guardians and parent login, custom fields, consents and IDs | [`features/people/StudentProfilePage.tsx`](../../frontend/src/features/people/StudentProfilePage.tsx) |
+| `/students/:id` | Profile with tabs: details, guardians and their automatic parent logins (the office can only turn one off), custom fields, consents and IDs | [`features/people/StudentProfilePage.tsx`](../../frontend/src/features/people/StudentProfilePage.tsx) |
 | `/staff`, `/staff/:id` | Staff list and profile; "Draft for the Principal"; approve or reject drafts; a setup code shown once | [`features/people/StaffPages.tsx`](../../frontend/src/features/people/StaffPages.tsx) |
 | `/imports/:entity` | Import: template, upload, progress (polled as background requests), seat check first, row report, download, commit | [`features/people/ImportPage.tsx`](../../frontend/src/features/people/ImportPage.tsx) |
 | `/sections/:id/setup-codes` | Student setup codes for the class, printable | [`features/people/SetupCodesPage.tsx`](../../frontend/src/features/people/SetupCodesPage.tsx) |
@@ -129,7 +144,7 @@ The top bar holds:
 - **Search:** Ctrl/Cmd K opens a palette of screens plus `GET /me/search`.
 - **Quick create:** only the actions the user's permissions allow.
 - **The bell:** the notification panel.
-- **The profile menu:** role switcher (`?as=`), language, theme, devices, notification settings, sign out.
+- **The profile menu:** role switcher (`?as=`), language, devices, notification settings, sign out.
 
 The school's accent colour drives the header strip and the selected-nav marker.
 
@@ -180,10 +195,11 @@ All attendance screens are in [`features/attendance/`](../../frontend/src/featur
 **How the screens follow the server's rules:**
 
 - **Driven by `rules`:** the window time ("You can change this until …"); the late-entry banner and the required reason (checked before sending); the optional photo after saving; the refusal message and "Ask the Clerk or the Principal" when the day can't be changed.
+- **Period mode (v1.7, decision 0020):** the code menu shows only the codes the server sends in `codes` (Present, Absent, Late; Half-day only in daily mode). The period picker lists the periods held that day (`periods_held`, four on a half day) with a tick on those marked (`periods_marked`). A line under the header names the lesson, its teacher or substitute, and says when nobody covers the period (the Class Mentor's case). The monthly register shows a part-attended day as its % and the student's tab shows each day's % with its periods. **School settings → Student attendance** (`AttendancePolicies.tsx`) lets the Principal switch mode and set the periods in a day and on a half day; the calendar's entry form has a **Half day** type with its periods.
 - **Online only:** offline, or after a network failure on save, the screen tells the teacher to keep the paper register and enter the day later, within `late_entry_days`. Nothing is queued on the device.
 - **Location:** asked for once, and only when the geofence is on. It is sent with the check-in, never stored, and never shown; the screen says only inside or outside the area.
 - **No client-side filtering:** every staff row the server sends is listed, and the `own_attendance` and `level_too_low` refusals show in plain words. The calendar buttons come from the server's `can`.
-- **Dashboard:** the `action` card is a big "Take attendance" or "Check in" button. The class teacher's main phone tab is Attendance; for the staff role it is My attendance.
+- **Dashboard:** the `action` card is a big "Take attendance" or "Check in" button. The Class Mentor's main phone tab is Attendance; for the staff role it is My attendance.
 
 **Tests:** [`features/attendance/attendance.test.tsx`](../../frontend/src/features/attendance/attendance.test.tsx) covers:
 

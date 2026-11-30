@@ -18,13 +18,15 @@
 - **Duties** (no level; the Principal gives them) hold only their allow-list:
   - **Fee Collector:** `fees.*`.
   - **Attendance Officer:** `staff_attendance.enter`, `staff_attendance.view`. The Principal gives it, usually to the Clerk (as with Fee Collector). **Phase 4 rule, coded:** nobody can enter their own attendance by hand, through this duty or any role, and a manual entry is only for someone below the person's level (`Authority::outranks`, the same check as user management).
+  - **Staff Affairs:** `academic.view`, `academic.allocate`, `staff.view`. The Principal gives it to a Clerk or other non-teaching staff. **Rules, coded:** it can't sit beside a teacher role (Class Mentor or Subject Teacher), checked on the whole role set when an account is made, a draft is sent or roles change (`duty_not_eligible`, `UserAdmin::assertDutyEligible`); the holder never changes their own classes and subjects, as the teacher who gets them or the one who loses them (`allocation_self`, `AllocationRights`). See "Staff Affairs" below.
 - **"Delete staff" means deactivate:** the account goes to the recycle bin, and only the Chief can purge, after 30 days.
 - **Support agents** hold only their grant's permissions. They can never touch support grants, purge, edit roles or a user's roles, export, unlock marks, approve corrections, or do any step-up action.
 - **Fee records are append-only**; reversals instead of edits (Phase 8).
+- **A teacher reaches only their own students (decision 0021).** The `subject` scope over a student is a compulsory subject taught in the student's section, or an elective the student takes (`SubjectScope` compares the teacher's `elective_sections` with the student's `elective_keys`). Section-level records (a timetable, a register's existence) still go by "teaches any subject there". Lists and registers use `People\Domain\Electives::reach`/`only`, so an elective's teacher sees only its takers in the student list, search, attendance registers and reports, the markbook, results, report cards and PTM. Electives are set with `students.edit` (Clerk, Principal and Chief at school scope, the wing's VP, the section's Class Mentor); no new ability.
 
 ## Phase 2 abilities (as coded)
 
-| Ability | Chief | Principal | Vice Principal | Clerk | Class T. | Subject T. |
+| Ability | Chief | Principal | Vice Principal | Clerk | Class Mentor | Subject T. |
 | --- | --- | --- | --- | --- | --- | --- |
 | `academic.view` (years, classes, sections, subjects, assignments) | School | School | School | School | School | School |
 | `academic.manage` | School | School | — | — | — | — |
@@ -32,7 +34,7 @@
 | `students.edit` | School | School | Wing | School | Class (roll number and own columns only) | — |
 | `students.admit` (create, import, delete) | School | School | — | School | — | — |
 | `students.login_codes` (student setup codes) | School | School | Wing | — | Class | — |
-| `guardians.manage` (guardians, parent login) | School | School | — | School | — | — |
+| `guardians.manage` (guardians; turning a guardian's automatic parent login off) | School | School | — | School | — | — |
 | `staff.view` | School | School | School | School | — | — |
 | `staff.create` (with the account, at once) | School | School | — | — | — | — |
 | `staff.draft` (draft for the Principal) | — | — | — | School | — | — |
@@ -44,7 +46,7 @@
 - **Parents** hold `students.view:child`; **students** hold `students.view:own`.
 - **Scope facts come from records** (decision 0011):
   - **child:** guardians linked to the account
-  - **class:** sections where the person's staff record is the class teacher
+  - **class:** sections where the person's staff record is the Class Mentor
   - **subject:** teaching assignments
   - **wing:** the staff record's wings
 - **Existing schools** get these with `php artisan identity:sync-roles --with-new-permissions`.
@@ -55,10 +57,10 @@ Phase 3 (notices) uses `notices.send` and `notices.view`, already in the catalog
 
 Phase 4 adds the calendar abilities and gives the staff-attendance abilities to more roles:
 
-| Ability | Chief | Principal | Vice Principal | Clerk | Class T. | Subject T. | Staff | Parent | Student | Attendance Officer (duty) |
+| Ability | Chief | Principal | Vice Principal | Clerk | Class Mentor | Subject T. | Staff | Parent | Student | Attendance Officer (duty) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `attendance.view` | School | School | Wing | School | Class | Subj | — | Child | Own | — |
-| `attendance.mark` | School | School | Wing | — | Class | Subj (period mode only) | — | — | — | — |
+| `attendance.mark` | School | School | Wing | — (marks any period as the office, through `attendance.edit_after_window`) | Class (daily mode; in period mode only an uncovered period) | Subj (period mode: their timetabled or covered periods) | — | — | — | — |
 | `attendance.edit_after_window` (late edits, old late entries) | School | School | Wing | School | — | — | — | — | — | — |
 | `staff_attendance.mark` (own check-in) | Own | Own | Own | Own | Own | Own | Own | — | — | — |
 | `staff_attendance.view` | School | School | — | School | — | — | — | — | — | School |
@@ -70,10 +72,11 @@ Phase 4 adds the calendar abilities and gives the staff-attendance abilities to 
 
 - **Existing schools** get these with `php artisan identity:sync-roles --with-new-permissions`.
 - **Fixed rules in code:** see [modules/attendance.md](modules/attendance.md), section 9.
+- **Period mode (decision 0020):** a period is marked by its timetabled subject teacher or the arranged substitute; the Class Mentor only when nobody covers it; the office (Clerk, the wing's Vice Principal, Principal, Chief) always. The role key stays `class_teacher`; people read "Class Mentor".
 
 ## Phase 5 abilities (leave)
 
-| Ability | Chief | Principal | Vice Principal | Clerk | Class T. | Subject T. | Staff | Parent |
+| Ability | Chief | Principal | Vice Principal | Clerk | Class Mentor | Subject T. | Staff | Parent |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `leave.apply` | Own | Own | Own | Own | Own | Own | Own | — |
 | `leave.view` (who is away; never type or reason) | School | School | School | School | School | School | School | — |
@@ -139,7 +142,7 @@ Rule fixed in code: a consent counts only when the parent gives it from their ow
 
 Each needs its module switched on (`module:timetable`, `events`, `ptm`, `exam_schedule`). See [decision 0018](decisions/0018-scheduling-modules.md).
 
-| Ability | Chief | Principal | Vice Principal | Clerk | Class T. | Subject T. | Staff | Parent | Student |
+| Ability | Chief | Principal | Vice Principal | Clerk | Class Mentor | Subject T. | Staff | Parent | Student |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `timetable.view` | School | School | Wing, Own | School | Class, Subj, Own | Subj, Own | — | Child | Own |
 | `timetable.manage` (drafts) | School | School | Wing | School | — | — | — | — | — |
@@ -160,9 +163,36 @@ Each needs its module switched on (`module:timetable`, `events`, `ptm`, `exam_sc
 
 Rules in code: a slot's teacher must hold that teaching assignment; nobody on approved leave gets a substitute period or a duty; in period mode a subject teacher marks only their timetabled or covered periods; a parent books only for their own child with that child's teacher. Existing schools get these with `php artisan identity:sync-roles --with-new-permissions`.
 
+## Staff Affairs (teachers' classes and subjects)
+
+A duty for changing any teacher's Class Mentor section and subject-section pairs without the rest of School setup.
+
+| Ability | Chief | Principal | Staff Affairs (duty) | Everyone else |
+| --- | --- | --- | --- | --- |
+| `academic.allocate` (Class Mentor sections, teaching assignments) | School | School | School | — |
+
+The duty also holds `academic.view:school` and `staff.view:school`, so a non-teaching Staff holder can open the staff list, profiles and School setup.
+
+| Route | Permission |
+| --- | --- |
+| `PUT /staff/{id}/allocation` | `academic.manage` or `academic.allocate` |
+| `POST /teaching-assignments`, `DELETE /teaching-assignments/{id}` | `academic.manage` or `academic.allocate` |
+| `PATCH /sections/{id}` | `academic.manage` or `academic.allocate`; with only `academic.allocate` the body may hold `class_teacher_id` alone (Policy `allocate` versus `manage`) |
+| `POST /staff/allocation-preview` | `academic.view` (unchanged) |
+
+Rules in code ([`AllocationRights`](../../backend/app/Modules/AcademicStructure/Domain/AllocationRights.php)):
+
+- **Never their own.** Someone allocating with `academic.allocate` but not `academic.manage`, or anyone holding the duty, is refused (`allocation_self`, 403) when their own staff record would get or lose a Class Mentor section or a subject-section pair, on every path above: the profile, School setup (new sections included), `POST /staff` with an allocation and approving a draft.
+- **No reach upwards.** Without `academic.manage`, nobody changes the classes and subjects of an account above teacher level (Clerk, Vice Principal, Principal, Chief, or a custom role above level 50) that they do not outrank (`allocation_outranked`, 403).
+- **Never beside a teacher role.** Staff Affairs is refused beside Class Mentor, Subject Teacher or any role holding a class- or subject-scoped permission (`duty_not_eligible`, 422), and a role cannot be given such a permission while someone holds it with the duty.
+- **Told and audited.** The Section and TeachingAssignment models audit every change. A change made under the rule notifies each teacher concerned (including one who was replaced) and every active Principal, in the app, type `academic.allocation`; push and email carry only the generic text. Changes by the Chief or Principal through `academic.manage` send nothing, as before.
+- **New staff still need the Principal.** The duty does not include `staff.draft` or `staff.create`; a Clerk holder drafts as any Clerk does, with a proposed allocation that applies when the Principal approves.
+
+Existing schools get the duty and the Chief's and Principal's new ability with `php artisan identity:sync-roles --with-new-permissions`.
+
 ## Default roles as coded
 
-Levels: Chief 90, Principal 80, Vice Principal 70, Clerk 60, Class Teacher 50, Subject Teacher 40, Staff 30, Parent 20, Student 10. Duties have no level. MFA is required from level 60.
+Levels: Chief 90, Principal 80, Vice Principal 70, Clerk 60, Class Mentor 50, Subject Teacher 40, Staff 30, Parent 20, Student 10. Duties have no level. MFA is required from level 60.
 
 | Role | Permissions (Phase 1 ones in bold; the rest are used by later phases) |
 | --- | --- |
@@ -170,13 +200,14 @@ Levels: Chief 90, Principal 80, Vice Principal 70, Clerk 60, Class Teacher 50, S
 | Principal | **config.view, config.edit_policies, roles.view, users.view, users.create, users.edit_roles, users.deactivate, users.unlock, users.send_password_link, users.reset_mfa, records.restore, audit.view_academic** (`:school`), **audit.view:own**; export.academic; students, attendance, staff attendance as the Chief; leave.apply:own, leave.fast_track, leave.decide, student_leave.approve; assessment.scheme; exams.schedule; tests.create; marks.enter/verify/lock/unlock; **marks.correction_approve**; results.publish/view; remarks.edit; custom_fields.manage; notices.send/view; fees.gateway_view/setup/collect/adjust_approve/receipt_cancel_approve/dues_view/reports |
 | Vice Principal | **users.view:school, audit.view:own**; students.view/edit, attendance.view/mark/edit_after_window, leave.fast_track/decide, student_leave.approve, tests.create, marks.enter/verify/lock, results.publish, remarks.edit, custom_fields.manage, notices.send (all `:wing`); leave.apply:own; notices.view:school |
 | Clerk | **users.view:school, users.draft:school, audit.view:own**; export.lists; students.view/edit; attendance.view/correct/edit_after_window; staff_attendance.manage; leave.apply:own; leave.verify; assessment.setup; exams.schedule; tests.create; marks.enter/lock/correction_request; custom_fields.clerical; notices.send/view; fees.setup/collect/adjust_propose/receipt_cancel_propose/dues_view/reports |
-| Class Teacher | students.view/edit, attendance.view/mark/request_edit, student_leave.approve, tests.create, marks.enter/verify/correction_request, remarks.edit, custom_fields.manage, notices.send, export.class_list, fees.dues_view (all `:class`); staff_attendance.mark:own, leave.apply:own, notices.view:own |
+| Class Mentor | students.view/edit, attendance.view/mark/request_edit, student_leave.approve, tests.create, marks.enter/verify/correction_request, remarks.edit, custom_fields.manage, notices.send, export.class_list, fees.dues_view (all `:class`); staff_attendance.mark:own, leave.apply:own, notices.view:own |
 | Subject Teacher | students.view, attendance.view/mark/request_edit, tests.create, marks.enter/correction_request, remarks.edit, custom_fields.manage, notices.send (all `:subject`); staff_attendance.mark:own, leave.apply:own, notices.view:own |
 | Staff | staff_attendance.mark:own, leave.apply:own, notices.view:own |
 | Parent | students.view, students.request_edit, attendance.view, student_leave.apply, results.view, export.own_data, fees.dues_view, fees.pay_online (all `:child`); notices.view:own |
 | Student | students.view, attendance.view, results.view, notices.view, export.own_data (all `:own`) |
 | Fee Collector (duty) | fees.collect:school, fees.receipt_cancel_request:school, fees.dues_view:school, fees.reports:own |
 | Attendance Officer (duty) | staff_attendance.enter:school, staff_attendance.view:school |
+| Staff Affairs (duty) | academic.view:school, academic.allocate:school, staff.view:school |
 
 Phase 4 added `calendar.*`, `staff_attendance.enter`, `staff_attendance.view` and `staff_attendance.mark:own` to these roles as shown in "Phase 3 and 4 abilities" above; `calendar.view:school` reaches every level role.
 
@@ -199,3 +230,4 @@ The Chief can edit any role except Chief (within the rules above) and add custom
 | Registers, late entries, edit window | [`AttendancePolicy`](../../backend/app/Modules/Attendance/Policies/AttendancePolicy.php), [`AttendanceRegister::rules`](../../backend/app/Modules/Attendance/Domain/AttendanceRegister.php) |
 | Manual staff attendance | [`StaffAttendanceService::manual`](../../backend/app/Modules/Attendance/Domain/StaffAttendanceService.php) with [`Authority::outranks`](../../backend/app/Modules/Identity/Domain/Authority.php) |
 | Dashboard cards | each provider in [`Dashboard/Domain/Cards/`](../../backend/app/Modules/Dashboard/Domain/Cards/) |
+| Staff Affairs: who may allocate, never their own, notices | [`AcademicStructurePolicy::allocate`](../../backend/app/Modules/AcademicStructure/Policies/AcademicStructurePolicy.php), [`AllocationRights`](../../backend/app/Modules/AcademicStructure/Domain/AllocationRights.php); not beside a teacher role: [`UserAdmin::assertDutyEligible`](../../backend/app/Modules/Identity/Domain/UserAdmin.php) |

@@ -2,13 +2,12 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrandLockup } from '@/components/brand/BrandLockup';
 import { LanguagePicker } from './LanguagePicker';
-import { ThemePicker } from './ThemePicker';
 
 /**
  * The frame of every screen before sign-in, in the school app and the
  * console. Brand stack top-left (our logo and name, then `badge`, e.g. the
- * school), theme and language pickers top-right. One column on phones,
- * centred card on desktop.
+ * school), the language picker top-right. Always light. One column on
+ * phones, centred card on desktop.
  */
 export function AuthFrame({
   accent,
@@ -43,10 +42,7 @@ export function AuthFrame({
           <BrandLockup className="hidden sm:flex" />
           {badge}
         </div>
-        <div className="flex items-center gap-2">
-          <LanguagePicker />
-          <ThemePicker />
-        </div>
+        <LanguagePicker />
       </header>
       <main id="main" className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:px-6">
         <div className={wide ? 'w-full max-w-2xl' : 'w-full max-w-md'}>

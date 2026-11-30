@@ -3,10 +3,9 @@ import { type ReactNode, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import { useLanguageEffect } from '@/i18n/useLanguageEffect';
-import { useThemeEffect } from '@/theme/useThemeEffect';
 import { createQueryClient } from './queryClient';
 
-/** Everything every screen needs: server data, languages and theme. */
+/** Everything every screen needs: server data and languages. */
 export function Providers({ children, queryClient }: { children: ReactNode; queryClient?: QueryClient }) {
   const [client] = useState(() => queryClient ?? createQueryClient());
 
@@ -21,7 +20,6 @@ export function Providers({ children, queryClient }: { children: ReactNode; quer
 }
 
 function PreferenceEffects() {
-  useThemeEffect();
   useLanguageEffect();
 
   return null;

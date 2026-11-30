@@ -55,7 +55,7 @@ class PasswordLinks
     public function send(Tenant $tenant, User $user, ?User $by = null, ?int $validMinutes = null): ?array
     {
         $purpose = $user->isInvited() ? PasswordToken::PURPOSE_SET : PasswordToken::PURPOSE_RESET;
-        // Student setup codes printed by the class teacher are valid 48 hours either way.
+        // Student setup codes printed by the Class Mentor are valid 48 hours either way.
         $minutes = $validMinutes ?? ($purpose === PasswordToken::PURPOSE_SET
             ? (int) config('identity.passwords.set_link_hours', 48) * 60
             : (int) config('identity.passwords.reset_link_minutes', 30));
@@ -89,7 +89,7 @@ class PasswordLinks
         $result = match (true) {
             $useCode => ['channel' => 'code', 'to' => null, 'code' => $secret],
             $hasEmail => $this->mail((string) $user->email, new PasswordLinkMail($url, $tenant->name, $purpose, $validFor)),
-            default => $this->text((string) $user->phone, ($purpose === PasswordToken::PURPOSE_SET ? 'Set' : 'Reset')." your Campus TAB password for {$tenant->name}: {$url} (works once, for {$validFor})."),
+            default => $this->text((string) $user->phone, ($purpose === PasswordToken::PURPOSE_SET ? 'Set' : 'Reset')." your Campus TAB password for {$tenant->name}: {$url} (works once, for {$validFor}).", $purpose === PasswordToken::PURPOSE_SET ? SmsSender::PASSWORD_SET_LINK : SmsSender::PASSWORD_RESET_LINK),
         };
 
         $this->audit->record('password.'.$purpose.'_link_sent', 'security', 'users', (string) $user->getKey(), meta: [
@@ -187,7 +187,7 @@ class PasswordLinks
         if (is_string($user->email) && $user->email !== '') {
             Mail::to($user->email)->send(new PasswordChangedMail($tenant->name));
         } elseif (is_string($user->phone) && $user->phone !== '') {
-            $this->sms->send($user->phone, "Your Campus TAB password for {$tenant->name} was just changed. If this was not you, tell your school office at once.");
+            $this->sms->send($user->phone, "Your Campus TAB password for {$tenant->name} was just changed. If this was not you, tell your school office at once.", SmsSender::PASSWORD_CHANGED);
         }
     }
 
@@ -213,9 +213,9 @@ class PasswordLinks
     /**
      * @return array{channel: string, to: string, code: null}
      */
-    private function text(string $phone, string $message): array
+    private function text(string $phone, string $message, string $type): array
     {
-        $this->sms->send($phone, $message);
+        $this->sms->send($phone, $message, $type);
 
         return ['channel' => 'sms', 'to' => self::maskPhone($phone), 'code' => null];
     }

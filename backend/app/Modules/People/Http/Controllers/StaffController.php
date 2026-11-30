@@ -2,7 +2,9 @@
 
 namespace App\Modules\People\Http\Controllers;
 
+use App\Modules\AcademicStructure\Domain\AllocationRights;
 use App\Modules\AcademicStructure\Domain\Structure;
+use App\Modules\AcademicStructure\Domain\TeacherAllocations;
 use App\Modules\AcademicStructure\Models\AcademicYear;
 use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\AcademicStructure\Models\TeachingAssignment;
@@ -26,8 +28,17 @@ use Illuminate\Validation\Rule;
  *   GET   /staff/{id}                       profile, account, class and subjects this year
  *   PATCH /staff/{id}                       edit details and a Vice Principal's wings
  *   POST  /staff/{id}/approve               the Principal approves a draft: the account is made now
+ *                                           { allocation? } changes the draft's classes and subjects first
+ *   PUT   /staff/{id}/allocation            set an active teacher's classes and subjects (academic.manage)
+ *                                           or academic.allocate (Staff Affairs: never their own)
+ *   POST  /staff/allocation-preview         { staff_id?, allocation, exact? } whom each choice replaces
  *   POST  /staff/{id}/reject { reason }     the Principal rejects a draft
  *   POST  /staff/{id}/deactivate            access removed, record kept
+ *
+ * An allocation is { class_mentor_section_id?, teaching: [{ section_id, subject_id }] }
+ * (TeacherAllocations). On POST /staff it is applied at once when the person
+ * creates staff directly (and needs academic.manage, like School setup), or
+ * kept on a Clerk's draft as a proposal.
  */
 class StaffController
 {
@@ -62,11 +73,11 @@ class StaffController
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, AccessControl $access): JsonResponse
     {
         Gate::authorize('createStaff', Staff::class);
 
-        $input = $request->validate([
+        $input = $request->validate(TeacherAllocations::rules() + [
             'employee_code' => ['nullable', 'string', 'max:30'],
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'designation' => ['nullable', 'string', 'max:80'],
@@ -79,6 +90,13 @@ class StaffController
             'wings' => ['sometimes', 'array'],
             'wings.*' => ['string', 'max:40'],
         ]);
+
+        // Creating staff directly applies the classes and subjects at once, so it
+        // needs what School setup needs (academic.manage or academic.allocate); a draft only proposes them.
+        $allocation = TeacherAllocations::normalise($input['allocation'] ?? null);
+        if (! TeacherAllocations::isEmpty($allocation) && $access->allows($this->user($request), 'staff.create')) {
+            Gate::authorize('allocate', Section::class);
+        }
 
         /** @var Tenant $tenant */
         $tenant = $request->attributes->get('tenant');
@@ -118,12 +136,74 @@ class StaffController
     {
         $staff = Staff::query()->findOrFail($id);
         Gate::authorize('approve', $staff);
+        $input = $request->validate(TeacherAllocations::rules());
+
+        // The Principal may change the proposal before approving; without
+        // "allocation" in the body the draft's own proposal is applied.
+        $allocation = array_key_exists('allocation', $input)
+            ? TeacherAllocations::normalise($input['allocation'])
+            : TeacherAllocations::normalise($staff->proposed_allocation);
+        if (! TeacherAllocations::isEmpty($allocation)) {
+            Gate::authorize('allocate', Section::class);
+        }
 
         /** @var Tenant $tenant */
         $tenant = $request->attributes->get('tenant');
-        $setup = $this->records->approve($this->user($request), $tenant, $staff);
+        $setup = $this->records->approve($this->user($request), $tenant, $staff, $allocation);
 
         return response()->json(['data' => array_merge($this->profile(Staff::query()->findOrFail($id)), ['password_setup' => $setup])]);
+    }
+
+    /**
+     * Sets an active teacher's classes and subjects this year to exactly these
+     * (academic.manage or academic.allocate; never one's own under the Staff
+     * Affairs rule). The teachers concerned and the Principal(s) are told.
+     */
+    public function setAllocation(Request $request, string $id, TeacherAllocations $allocations, AllocationRights $rights): JsonResponse
+    {
+        $staff = Staff::query()->findOrFail($id);
+        Gate::authorize('view', $staff);
+        Gate::authorize('allocate', Section::class);
+
+        $input = $request->validate(['allocation' => ['present', 'array']] + array_slice(TeacherAllocations::rules(), 1, null, true));
+
+        if ($staff->status !== Staff::STATUS_ACTIVE) {
+            throw new ApiException('staff_not_active', 'Classes and subjects can be given only to an active staff member.', 409);
+        }
+
+        $allocation = TeacherAllocations::normalise($input['allocation']);
+        $affected = AllocationRights::affected($id, $allocations->preview($allocation, $id));
+        $rights->assertMayChange($this->user($request), $affected);
+
+        $before = $allocations->current($id);
+        $allocations->apply($id, $allocation, exact: true);
+
+        if ($allocations->current($id) != $before) {
+            /** @var Tenant $tenant */
+            $tenant = $request->attributes->get('tenant');
+            $rights->notify($tenant, $this->user($request), $affected);
+        }
+
+        return response()->json(['data' => $this->profile($staff)]);
+    }
+
+    /**
+     * What saving an allocation would do: whom each choice replaces (and,
+     * with exact, what the teacher would lose), and any choice that is gone.
+     * Nothing is written. Anyone who may see the school's structure may ask.
+     */
+    public function previewAllocation(Request $request, TeacherAllocations $allocations): JsonResponse
+    {
+        Gate::authorize('viewAny', Section::class);
+
+        $input = $request->validate(['staff_id' => ['nullable', 'string', 'max:30'], 'exact' => ['sometimes', 'boolean']] + TeacherAllocations::rules());
+
+        $staffId = $input['staff_id'] ?? null;
+        if (is_string($staffId)) {
+            Gate::authorize('view', Staff::query()->findOrFail($staffId));
+        }
+
+        return response()->json(['data' => $allocations->preview(TeacherAllocations::normalise($input['allocation'] ?? null), $staffId, (bool) ($input['exact'] ?? false))]);
     }
 
     public function reject(Request $request, string $id): JsonResponse
@@ -166,6 +246,9 @@ class StaffController
             'account' => $user === null ? null : ['status' => $user->status, 'mfa' => $user->mfaEnabled()],
             'requested_roles' => $s->requested_roles,
             'drafted_by' => $s->drafted_by,
+            'proposed_allocation' => $s->status === Staff::STATUS_DRAFT && ! TeacherAllocations::isEmpty(TeacherAllocations::normalise($s->proposed_allocation))
+                ? TeacherAllocations::normalise($s->proposed_allocation)
+                : null,
         ];
     }
 
@@ -185,9 +268,19 @@ class StaffController
             $teaches = app(Structure::class)->presentAssignments($assignments);
         }
 
-        return array_merge($this->row($staff, $user instanceof User ? $user : null), [
+        $allocations = app(TeacherAllocations::class);
+        $current = $year instanceof AcademicYear ? $allocations->current((string) $staff->getKey()) : null;
+        $row = $this->row($staff, $user instanceof User ? $user : null);
+
+        return array_merge($row, [
             'class_teacher_of' => $classOf,
             'teaches' => $teaches,
+            // The form's starting point: this year's classes and subjects.
+            'allocation' => $current === null ? null : ['class_mentor_section_id' => $current['class_mentor_section_id'], 'teaching' => $current['teaching']],
+            // A draft's proposal, checked now (who it replaces, anything gone meanwhile).
+            'proposed_allocation_preview' => $row['proposed_allocation'] !== null && $year instanceof AcademicYear
+                ? $allocations->preview($row['proposed_allocation'], (string) $staff->getKey())
+                : null,
             'custom' => $staff->custom,
         ]);
     }

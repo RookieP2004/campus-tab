@@ -7,6 +7,7 @@ use App\Modules\Customisation\Domain\FieldRules;
 use App\Modules\Customisation\Models\CustomField;
 use App\Modules\Identity\Models\User;
 use App\Modules\Licensing\Domain\Seats;
+use App\Modules\People\Domain\Electives;
 use App\Modules\People\Domain\ParentLogins;
 use App\Modules\People\Domain\StudentLogins;
 use App\Modules\People\Domain\StudentRecords;
@@ -25,14 +26,16 @@ use Illuminate\Validation\Rule;
  *
  *   GET    /students ?section_id ?q ?page ?per_page   rows you may see, with your custom columns
  *   GET    /students/seats                           student seats used and left, with staff seats
- *   POST   /students                                 admit (seat check, duplicate check, consent for PEN/APAAR)
+ *   POST   /students                                 admit (seat check, duplicate check, consent for PEN/APAAR);
+ *                                                     the admission number is always automatic: a typed one is
+ *                                                     refused (422 admission_no_automatic)
  *   GET    /students/{id}                            profile: enrolment, guardians, consents, custom values
- *   PATCH  /students/{id}                            edit (a class teacher: roll number and columns only)
+ *   PATCH  /students/{id}                            edit (a Class Mentor: roll number and columns only);
+ *                                                     the admission number never changes (422 admission_no_fixed)
  *   DELETE /students/{id}                            to the recycle bin
  *   POST   /students/{id}/guardians                  add or link a guardian (same phone = same guardian)
  *   PATCH  /guardians/{id}                           edit a guardian
- *   POST   /guardians/{id}/parent-login              turn parent login on (phone required, SMS-code sign-in)
- *   DELETE /guardians/{id}/parent-login              turn it off
+ *   DELETE /guardians/{id}/parent-login              turn this guardian's automatic parent login off
  *   POST   /sections/{id}/student-setup-codes         one-time setup codes for the class (48 hours)
  */
 class StudentController
@@ -75,8 +78,14 @@ class StudentController
     {
         Gate::authorize('admit', Student::class);
 
+        // Always automatic (AdmissionNumbers): refused rather than ignored, so a
+        // caller never believes its number was kept. Blank is the same as none.
+        $typed = $request->input('admission_no');
+        if ($typed !== null && ! (is_string($typed) && trim($typed) === '')) {
+            throw new ApiException('admission_no_automatic', 'The admission number is given automatically. Leave it out.', 422);
+        }
+
         $input = $request->validate([
-            'admission_no' => ['required', 'string', 'max:30'],
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'dob' => ['required', 'date_format:Y-m-d', 'before:today'],
             'gender' => ['required', Rule::in(['female', 'male', 'other'])],
@@ -99,7 +108,7 @@ class StudentController
 
         $student = $this->records->admit($this->user($request), $input);
 
-        return response()->json(['data' => $this->profile($request, Student::query()->findOrFail($student->getKey()))], 201);
+        return response()->json(['data' => array_merge($this->profile($request, Student::query()->findOrFail($student->getKey())), ['admission_no_assigned' => true])], 201);
     }
 
     public function show(Request $request, string $id): JsonResponse
@@ -116,6 +125,8 @@ class StudentController
         Gate::authorize('update', $student);
 
         $input = $request->validate([
+            // Only so StudentRecords can refuse a change (admission_no_fixed).
+            'admission_no' => ['sometimes', 'nullable', 'string', 'max:30'],
             'name' => ['sometimes', 'string', 'min:2', 'max:120'],
             'dob' => ['sometimes', 'date_format:Y-m-d', 'before:today'],
             'gender' => ['sometimes', Rule::in(['female', 'male', 'other'])],
@@ -165,7 +176,7 @@ class StudentController
         return response()->json(['data' => $this->profile($request, Student::query()->findOrFail($id))], 201);
     }
 
-    public function updateGuardian(Request $request, string $id): JsonResponse
+    public function updateGuardian(Request $request, string $id, ParentLogins $logins): JsonResponse
     {
         Gate::authorize('manageGuardians', Student::class);
         $guardian = Guardian::query()->findOrFail($id);
@@ -177,28 +188,26 @@ class StudentController
             'email' => ['sometimes', 'nullable', 'email', 'max:150'],
         ]);
 
+        $phoneChanged = false;
+
         if (array_key_exists('phone', $input)) {
             $input['phone'] = StudentRecords::phone($input['phone']);
-
-            if (is_string($guardian->user_id) && $input['phone'] !== $guardian->phone) {
-                throw new ApiException('parent_login_phone', 'Turn the parent login off before changing the phone it signs in with.', 409);
-            }
+            $phoneChanged = $input['phone'] !== $guardian->phone;
         }
 
-        $guardian->fill($input)->save();
+        if ($phoneChanged) {
+            // The login follows the phone: the old one goes, the new phone gets one (ParentLogins).
+            $logins->disable($this->user($request), $guardian, sticky: false);
+            $input['parent_login_off'] = false;
+        }
 
-        return response()->json(['data' => self::guardian($guardian)]);
-    }
+        $guardian->forceFill($input)->save();
 
-    public function enableParentLogin(Request $request, string $id, ParentLogins $logins): JsonResponse
-    {
-        Gate::authorize('manageGuardians', Student::class);
-        $guardian = Guardian::query()->findOrFail($id);
-        $user = $logins->enable($this->user($request), $guardian);
+        if ($phoneChanged) {
+            $logins->provision($guardian);
+        }
 
-        return response()->json(['data' => array_merge(self::guardian($guardian), [
-            'parent_login' => ['user_id' => (string) $user->getKey(), 'phone' => $user->phone, 'children' => count($guardian->student_ids)],
-        ])], 201);
+        return response()->json(['data' => self::guardian(Guardian::query()->findOrFail($id))]);
     }
 
     public function disableParentLogin(Request $request, string $id, ParentLogins $logins): JsonResponse
@@ -259,7 +268,13 @@ class StudentController
                 'aadhaar_last4' => $student->ids['aadhaar_last4'] ?? null,
             ] : null,
             'login_name' => $student->login_name,
-            'guardians' => $guardians->map(fn (Guardian $g) => self::guardian($g))->values()->all(),
+            // A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them).
+            'guardians' => $guardians->map(fn (Guardian $g) => Gate::allows('manageGuardians', Student::class) ? self::guardian($g) : array_merge(self::guardian($g), [
+                'student_ids' => [(string) $student->getKey()],
+                'siblings' => max(count($g->student_ids) - 1, 0),
+            ]))->values()->all(),
+            // The electives they take in their section (decision 0021).
+            'electives' => ElectivesController::summary(app(Electives::class), $student, $user),
             'consents' => $consents,
             'columns' => $columns->map(fn (CustomField $f) => $this->column($user, $f))->values()->all(),
             // Decrypted sensitive values, only for those who may fill them; the screen keeps them masked until "Show".
@@ -285,6 +300,7 @@ class StudentController
             'email' => $g->email,
             'student_ids' => $g->student_ids,
             'parent_login' => is_string($g->user_id),
+            'parent_login_off' => ($g->parent_login_off ?? false) === true,
         ];
     }
 

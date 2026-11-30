@@ -13,7 +13,7 @@ REST over HTTP(S) at `/api/v1`, JSON in and out. Conventions (from the blueprint
 | --- | --- | --- | --- |
 | `GET /api/v1/health` | Says whether the API can reach its database and queue | Anyone | [System](modules/system.md) |
 
-| `GET /api/v1/leave-requests` and its moves | Apply for leave, check, decide, cancel; student leave | Staff, Clerk, Principal, Chief, parents, class teachers | [Leave](modules/leave.md) |
+| `GET /api/v1/leave-requests` and its moves | Apply for leave, check, decide, cancel; student leave | Staff, Clerk, Principal, Chief, parents, Class Mentors | [Leave](modules/leave.md) |
 | `GET /api/v1/papers/{id}` · `PUT …/marks` and the lifecycle; `POST /api/v1/corrections` | The markbook with conflicts, lock and publish, corrections the Principal approves | Teachers, Clerk, Principal | [Assessment](modules/assessment.md) |
 | `GET /api/v1/results/students/{id}` | Published marks only | Parents, students, staff | [Assessment](modules/assessment.md) |
 | `GET /api/v1/approvals/inbox` | Everything waiting on me | Approvers | [Approvals](modules/approvals.md) |
@@ -165,7 +165,6 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | GET | `/api/v1/files/report-cards/{tenant}/{card}` | files.report-card | `ReportCardController` | api, signed:relative, throttle:public |
 | PATCH | `/api/v1/guardians/{id}` | guardians.update | `StudentController` | api, school, permission:guardians.manage |
 | DELETE | `/api/v1/guardians/{id}/parent-login` | guardians.parent-login.destroy | `StudentController` | api, school, permission:guardians.manage |
-| POST | `/api/v1/guardians/{id}/parent-login` | guardians.parent-login.store | `StudentController` | api, school, permission:guardians.manage |
 | GET | `/api/v1/health` | system.health | `HealthController` | api |
 | POST | `/api/v1/imports/{entity}` | imports.store | `ImportController` | api, school, permission:imports.students,imports.staff |
 | GET | `/api/v1/imports/{entity}/template` | imports.template | `ImportController` | api, school, permission:imports.students,imports.staff |

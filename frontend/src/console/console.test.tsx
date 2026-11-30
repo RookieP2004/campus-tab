@@ -81,7 +81,7 @@ describe('two separate apps', () => {
   });
 
   it('gives the console no school screens', () => {
-    expect(paths(consoleRoutes).sort()).toEqual(['/', '/', '/*', '/alerts', '/audit', '/enrol', '/schools/:code', '/sessions', '/set-password', '/sign-in'].sort());
+    expect(paths(consoleRoutes).sort()).toEqual(['/', '/', '/*', '/alerts', '/audit', '/enrol', '/integrations', '/schools/:code', '/sessions', '/set-password', '/sign-in'].sort());
   });
 
   it('answers /console in the school app with the normal page-not-found', async () => {

@@ -97,7 +97,7 @@ Reads `assessments`, `papers`, `sections`, `classes`, `enrolments`, `students`, 
 | Ability | Scopes | Default holders |
 | --- | --- | --- |
 | `datesheet.manage` | school | Chief, Principal, Clerk |
-| `datesheet.view` | school, wing, class, subject, own, child | Chief, Principal, Clerk (school); Vice Principal (wing); class teacher (class); subject teacher (subject); student (own); parent (child) |
+| `datesheet.view` | school, wing, class, subject, own, child | Chief, Principal, Clerk (school); Vice Principal (wing); Class Mentor (class); subject teacher (subject); student (own); parent (child) |
 | `invigilation.assign` | school | Chief, Principal, Clerk |
 | `invigilation.view` | school, own | office (school); teachers and Vice Principal (own) |
 

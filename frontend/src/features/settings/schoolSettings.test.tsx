@@ -22,7 +22,7 @@ describe('school settings', () => {
   let saved: { body: unknown; ifMatch: string | null } | null;
 
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
     saved = null;
     fakeApi.handlers.push(async (request) => {
@@ -59,11 +59,15 @@ describe('school settings', () => {
 
     await user.click(screen.getByRole('switch', { name: 'Leave' }));
     await user.click(screen.getByRole('switch', { name: /Students sign in with their own account/ }));
+    // Automatic parent logins are on when the setting is missing; the Chief can switch them off.
+    const parentLogins = screen.getByRole('switch', { name: /Make parent logins automatically/ });
+    expect(parentLogins).toBeChecked();
+    await user.click(parentLogins);
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText("One of these modules is not part of the school's licence, so it cannot be switched on.")).toBeInTheDocument();
     await waitFor(() => expect(saved).not.toBeNull());
     expect(saved?.ifMatch).toBe('"v7"');
-    expect(saved?.body).toMatchObject({ body: { modules: { attendance: false, leave: true }, sign_in: { methods: ['password', 'parent_otp', 'student_login'] } } });
+    expect(saved?.body).toMatchObject({ body: { modules: { attendance: false, leave: true }, sign_in: { methods: ['password', 'parent_otp', 'student_login'], automatic_parent_logins: false } } });
   });
 });

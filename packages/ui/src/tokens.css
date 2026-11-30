@@ -1,19 +1,19 @@
 /*
  * Campus TAB theme tokens — the "Theme tokens" table in docs/BLUEPRINT.md.
  *
- * Light is the default. The app sets data-theme="light" or data-theme="dark"
- * on <html> (Match device resolves to one of them). If no data-theme is set,
- * the device's colour-scheme preference decides.
+ * One fixed design: a dark left menu (sidebar, tablet rail, phone bottom
+ * bar) beside a light main area; the screens before sign-in are light.
+ * There is no theme switch.
  *
  * Naming: --ct-<role>. "-text" is for coloured text and icons, "-solid" for
- * filled buttons and badges that carry white text. In dark mode text colours
- * are lightened for contrast while solid fills stay deep.
+ * filled buttons and badges that carry white text. --ct-nav-* colour the
+ * menu. Every text/background pair meets WCAG AA; tokens.contrast.test.ts in
+ * the front end checks the key pairs, so change a value there first.
  *
  * Status colours never change meaning anywhere in the product.
  */
 
-:root,
-[data-theme="light"] {
+:root {
   color-scheme: light;
 
   /* Brand */
@@ -45,6 +45,20 @@
   --ct-border: #e2e8f0;
   --ct-focus-ring: #1d4ed8;
 
+  /* The left menu (dark). Ratios against --ct-nav-bg unless noted. */
+  --ct-nav-bg: #0f172a;
+  --ct-nav-surface: #1e293b; /* hover, inputs and cards in the menu */
+  --ct-nav-text: #e2e8f0; /* 14.5:1; 11.9:1 on nav-surface */
+  --ct-nav-text-muted: #94a3b8; /* 7.0:1; 5.7:1 on nav-surface */
+  --ct-nav-border: #64748b; /* 3.7:1, so input outlines in the menu are visible */
+  --ct-nav-active-bg: #1e40af;
+  --ct-nav-active-text: #ffffff; /* 8.7:1 on nav-active-bg */
+  --ct-nav-accent-text: #93c5fd; /* "TAB", the phone bar's current tab: 9.9:1 */
+  --ct-nav-focus-ring: #93c5fd; /* 9.9:1; 4.8:1 next to nav-active-bg */
+
+  /* The light tile behind a school's logo on the dark menu. */
+  --ct-logo-tile: #ffffff;
+
   /* Status chips: background / text */
   --ct-status-draft-bg: #f1f5f9;
   --ct-status-draft-fg: #475569;
@@ -75,74 +89,27 @@
   --ct-font-sans: var(--ct-font-latin), var(--ct-font-devanagari);
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --ct-primary-text: #60a5fa;
-  --ct-primary-solid: #2563eb;
-  --ct-primary-solid-hover: #1d4ed8;
-  --ct-on-solid: #ffffff;
-  --ct-primary-soft: #172554;
-
-  --ct-success-text: #4ade80;
-  --ct-success-solid: #15803d;
-  --ct-warning-text: #fbbf24;
-  --ct-warning-solid: #b45309;
-  --ct-danger-text: #f87171;
-  --ct-danger-solid: #b91c1c;
-  --ct-info-text: #38bdf8;
-  --ct-info-solid: #0369a1;
-
-  --ct-bg: #0b1220;
-  --ct-surface: #111827;
-  --ct-surface-muted: #1f2937;
-  --ct-text: #e5e7eb;
-  --ct-text-muted: #94a3b8;
-  --ct-border: #1f2937;
-  --ct-focus-ring: #60a5fa;
-
-  --ct-status-draft-bg: #1f2937;
-  --ct-status-draft-fg: #cbd5e1;
-  --ct-status-pending-bg: #78350f;
-  --ct-status-pending-fg: #fde68a;
-  --ct-status-verified-bg: #1e3a8a;
-  --ct-status-verified-fg: #bfdbfe;
-  --ct-status-approved-bg: #14532d;
-  --ct-status-approved-fg: #bbf7d0;
-  --ct-status-returned-bg: #4c1d95;
-  --ct-status-returned-fg: #ddd6fe;
-  --ct-status-rejected-bg: #7f1d1d;
-  --ct-status-rejected-fg: #fecaca;
-  --ct-status-locked-bg: #334155;
-  --ct-status-locked-fg: #e2e8f0;
-  --ct-status-published-bg: #134e4a;
-  --ct-status-published-fg: #99f6e4;
-}
-
-/* No explicit choice yet: follow the device. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --ct-primary-text: #60a5fa;
-    --ct-primary-solid: #2563eb;
-    --ct-primary-solid-hover: #1d4ed8;
-    --ct-primary-soft: #172554;
-    --ct-success-text: #4ade80;
-    --ct-warning-text: #fbbf24;
-    --ct-danger-text: #f87171;
-    --ct-info-text: #38bdf8;
-    --ct-bg: #0b1220;
-    --ct-surface: #111827;
-    --ct-surface-muted: #1f2937;
-    --ct-text: #e5e7eb;
-    --ct-text-muted: #94a3b8;
-    --ct-border: #1f2937;
-    --ct-focus-ring: #60a5fa;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root {
     --ct-motion: 0ms;
   }
+}
+
+/*
+ * Inside the menu the shared tokens point at the menu's colours, so shared
+ * pieces placed there (brand lockup, school card, year switcher, server
+ * status) read correctly with their usual classes.
+ */
+.ct-nav {
+  color-scheme: dark;
+  --ct-bg: var(--ct-nav-surface);
+  --ct-surface: var(--ct-nav-bg);
+  --ct-surface-muted: var(--ct-nav-surface);
+  --ct-text: var(--ct-nav-text);
+  --ct-text-muted: var(--ct-nav-text-muted);
+  --ct-border: var(--ct-nav-border);
+  --ct-primary-text: var(--ct-nav-accent-text);
+  --ct-focus-ring: var(--ct-nav-focus-ring);
+  background-color: var(--ct-nav-bg);
+  color: var(--ct-nav-text);
 }

@@ -36,7 +36,7 @@ it('requires MFA from level 60 and makes it optional below', function (Role $rol
     'Principal' => [Role::Principal, true],
     'Vice Principal' => [Role::VicePrincipal, true],
     'Clerk' => [Role::Clerk, true],
-    'Class Teacher' => [Role::ClassTeacher, false],
+    'Class Mentor' => [Role::ClassTeacher, false],
     'Subject Teacher' => [Role::SubjectTeacher, false],
     'Staff' => [Role::Staff, false],
     'Parent' => [Role::Parent, false],

@@ -4,6 +4,7 @@ namespace App\Modules\Tenancy\Models;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use LogicException;
 use MongoDB\Laravel\Eloquent\Model;
 
 /**
@@ -11,8 +12,9 @@ use MongoDB\Laravel\Eloquent\Model;
  * team as "pending"; activation with the licence key makes it "active".
  *
  * @property string $id e.g. t_01JD8K…
- * @property string $code e.g. SUNRISE-BPL
+ * @property string $code e.g. SPS-BPL-7K3 (made by Platform\Domain\SchoolCodeGenerator; older schools keep theirs, e.g. SUNRISE-BPL); fixed once active
  * @property string $name
+ * @property string|null $city the town or city, part of the school code
  * @property string|null $group_id a trust with several branches (dashboard in v2)
  * @property string $status pending | active | suspended
  * @property int $config_version
@@ -36,7 +38,7 @@ class Tenant extends Model
     public $incrementing = false;
 
     /** @var list<string> */
-    protected $fillable = ['code', 'name', 'group_id', 'status', 'config_version', 'contact'];
+    protected $fillable = ['code', 'name', 'city', 'group_id', 'status', 'config_version', 'contact'];
 
     /** @var array<string, mixed> */
     protected $attributes = [
@@ -50,6 +52,15 @@ class Tenant extends Model
         static::creating(function (Tenant $tenant): void {
             $tenant->id ??= 't_'.Str::ulid();
             $tenant->code = self::normaliseCode($tenant->code);
+        });
+
+        // People type the code at every sign-in: once the school has been
+        // activated it never changes. No endpoint or command changes it;
+        // this guards any later code path that saves the model.
+        static::updating(function (Tenant $tenant): void {
+            if ($tenant->isDirty('code') && $tenant->getOriginal('status') !== self::STATUS_PENDING) {
+                throw new LogicException('The code of an activated school cannot be changed.');
+            }
         });
     }
 

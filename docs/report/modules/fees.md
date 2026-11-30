@@ -28,7 +28,7 @@
 - The **fake driver** (`APP_ENV` local or testing only) shows a test checkout dialog; "Pay" queues a job that sends a correctly signed webhook over HTTP to the same route, so the whole flow works with no internet and no tunnel.
 - **Nightly reconciliation** matches the gateway's settlement report for yesterday against our online payments; mismatches go to the Clerk.
 
-**Who sees what** (owner's rule 7): the office sees amounts; a parent sees their own children's dues, ledger (without staff names) and receipts; a **class teacher sees only paid or pending** for their own section. Fee notifications carry no amounts or names ("A payment was received at Sunrise Public School. Open Campus TAB for the receipt.").
+**Who sees what** (owner's rule 7): the office sees amounts; a parent sees their own children's dues, ledger (without staff names) and receipts; a **Class Mentor sees only paid or pending** for their own section. Fee notifications carry no amounts or names ("A payment was received at Sunrise Public School. Open Campus TAB for the receipt.").
 
 **Reports:** daily collection by collector and mode, dues and defaulters by class, collection by head, adjustments given, cheque status. A Fee Collector sees only their own daily collections. The **Excel export** asks for step-up (`export`) and is audited (`fees.report_exported`).
 
@@ -46,7 +46,7 @@
 | Principal, Clerk, Chief | Fee set-up | [`SetupPage.tsx`](../../../frontend/src/features/fees/SetupPage.tsx) |
 | Chief (edit), Principal (view) | Online payments and nightly checks | [`OnlinePage.tsx`](../../../frontend/src/features/fees/OnlinePage.tsx) |
 | Parents | Dues with Pay now, receipts | [`MyFeesPage.tsx`](../../../frontend/src/features/fees/MyFeesPage.tsx) |
-| Class teachers | Paid or pending for their class (on Fees home) | `FeesHomePage.tsx` |
+| Class Mentors | Paid or pending for their class (on Fees home) | `FeesHomePage.tsx` |
 
 ## 3. Requests it handles
 
@@ -58,7 +58,7 @@
 | `POST /fees/demands/raise` | Raise what is due now | `fees.setup` |
 | `GET /fees/students?q=` | The counter's student search | `fees.dues_view:school` |
 | `GET /students/{id}/fees` | Dues, coming instalments, ledger, receipts | office, the parent, the student if allowed |
-| `GET /fees/sections/{id}/status` | Paid or pending only | class teacher of the section, office |
+| `GET /fees/sections/{id}/status` | Paid or pending only | Class Mentor of the section, office |
 | `GET /receipts/{id}` | One receipt | as the student's fees |
 | `POST /fees/payments {student_id, mode, amount, reference?, bank?, demand_ids?}` | Counter payment | `fees.collect` |
 | `POST /fees/payments/{id}/clear` · `/bounce {reason}` | Cheque cleared or bounced | `fees.collect` |
@@ -130,7 +130,7 @@ sequenceDiagram
 
 ## 9. Permissions and the rules behind them
 
-From the blueprint's "Who can do what": Chief `fees.adjust`, `fees.receipt_cancel`, `fees.gateway_edit`; Principal `fees.adjust_approve`, `fees.receipt_cancel_approve`, `fees.gateway_view`; Clerk `fees.adjust_propose`, `fees.receipt_cancel_propose`; Fee Collector duty `fees.collect`, `fees.receipt_cancel_request`, `fees.reports:own`; class teacher `fees.dues_view:class`; parent `fees.dues_view:child`, `fees.pay_online:child`. **New this phase:** `fees.closing_confirm` (Chief, Principal, Clerk) — the matrix had no right for confirming a closing.
+From the blueprint's "Who can do what": Chief `fees.adjust`, `fees.receipt_cancel`, `fees.gateway_edit`; Principal `fees.adjust_approve`, `fees.receipt_cancel_approve`, `fees.gateway_view`; Clerk `fees.adjust_propose`, `fees.receipt_cancel_propose`; Fee Collector duty `fees.collect`, `fees.receipt_cancel_request`, `fees.reports:own`; Class Mentor `fees.dues_view:class`; parent `fees.dues_view:child`, `fees.pay_online:child`. **New this phase:** `fees.closing_confirm` (Chief, Principal, Clerk) — the matrix had no right for confirming a closing.
 
 ## 10. How to change it
 
@@ -139,11 +139,11 @@ From the blueprint's "Who can do what": Chief `fees.adjust`, `fees.receipt_cance
 
 ## 11. Tests that cover it
 
-- `backend/tests/Feature/Fees/FeesTest.php` — raising dues (paise, overrides, sibling, joiners, plan changes); counter payment and its reversal with who and why; append-only ledger and no lost receipt numbers; late fine; waiver needs the Principal and never the proposer, Chief alert, `waiver_by`; closings; cheques; the fake webhook marks the due paid and a replay changes nothing; amount mismatch; decision 0015 (another school's secret, unknown order); Razorpay test-mode only and no fake driver in production; class teacher paid/pending only; reports and the audited step-up export; reconciliation; licence.
+- `backend/tests/Feature/Fees/FeesTest.php` — raising dues (paise, overrides, sibling, joiners, plan changes); counter payment and its reversal with who and why; append-only ledger and no lost receipt numbers; late fine; waiver needs the Principal and never the proposer, Chief alert, `waiver_by`; closings; cheques; the fake webhook marks the due paid and a replay changes nothing; amount mismatch; decision 0015 (another school's secret, unknown order); Razorpay test-mode only and no fake driver in production; Class Mentor paid/pending only; reports and the audited step-up export; reconciliation; licence.
 - `backend/tests/Feature/Fees/YearEndDuesTest.php` — the year-end dues step (see reports.md).
 - `backend/tests/Feature/Fees/WebhookLookupIndexTest.php` — the webhook lookup uses the unique `(provider, order_id)` index (`IXSCAN`, never `COLLSCAN`).
 - `backend/tests/Unit/Fees/MoneyTest.php` — parsing, formatting, percentages, receipt numbers.
-- `frontend/src/features/fees/fees.test.tsx` — money formatting, a parent's test checkout, class teacher view without amounts.
+- `frontend/src/features/fees/fees.test.tsx` — money formatting, a parent's test checkout, Class Mentor view without amounts.
 
 ## 12. Decisions and limits
 

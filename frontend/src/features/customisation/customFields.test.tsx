@@ -13,11 +13,11 @@ function on(method: string, path: string, answer: () => Response) {
 
 describe('custom-field manager', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 
-  it('offers a class teacher only their own section, never the whole school', async () => {
+  it('offers a Class Mentor only their own section, never the whole school', async () => {
     const user = userEvent.setup();
     fakeApi.me = {
       ...demoUser,

@@ -326,6 +326,9 @@
       "exams": {
         "datesheet": "Exam date sheets",
         "duty": "Invigilation duties"
+      },
+      "academic": {
+        "allocation": "Changes to classes and subjects"
       }
     },
     "settings": {
@@ -397,14 +400,20 @@
       "byOffice": "by the office",
       "reason": "Reason",
       "viewPhoto": "See the photo of the paper register",
-      "windowPassed": "Today's edit window has passed. You can still mark the day; after you save, any change goes through the Clerk or the Principal."
+      "windowPassed": "Today's edit window has passed. You can still mark the day; after you save, any change goes through the Clerk or the Principal.",
+      "halfDay": "Half day ({{title}}): only periods 1 to {{count}} are held.",
+      "lesson": "{{subject}} · {{teacher}}",
+      "substitute": "(substitute: {{name}})",
+      "uncovered": "Nobody covers this period, so the Class Mentor or the office marks it."
     },
     "refusals": {
       "attendance_window_closed": "The edit window for this day has closed.",
       "late_entry_past_limit": "Days more than {{days}} days old can be entered only by the Clerk or the Principal, with a reason.",
       "attendance_forbidden": "You cannot mark this section's register.",
       "holiday": "This day is a holiday in the school calendar.",
-      "future_date": "A register cannot be marked for a day that has not come yet."
+      "future_date": "A register cannot be marked for a day that has not come yet.",
+      "period_has_teacher": "This period has its own teacher (or a substitute), who marks it. The Class Mentor marks a period only when nobody covers it.",
+      "period_not_held": "This is a half day: that period is not held."
     },
     "photo": {
       "label": "Photo of the paper register (optional)",
@@ -446,7 +455,8 @@
       "state": "State",
       "links": "Links",
       "open": "Open",
-      "register": "Monthly register"
+      "register": "Monthly register",
+      "unmarkedPeriods": "Not marked yet: period {{list}}"
     },
     "below": {
       "title": "Below {{threshold}}% attendance",
@@ -463,12 +473,15 @@
       "name": "Name",
       "noMark": "not marked",
       "legend": "P present · A absent · L late · HD half-day · LV on leave · H holiday.",
-      "lateLegend": "* entered late from the paper register."
+      "lateLegend": "* entered late from the paper register.",
+      "partDay": "{{percent}}% of the day's periods attended"
     },
     "student": {
       "yearPercent": "attendance this year",
       "below": "Below the school's {{threshold}}% attendance threshold.",
-      "noDays": "No attendance was marked this month."
+      "noDays": "No attendance was marked this month.",
+      "periodMark": "period {{n}}: {{code}}",
+      "yearPercentPeriods": "of periods attended this year ({{attended}} of {{held}})"
     },
     "me": {
       "notStaff": "Your account has no staff record, so there is nothing to check in.",
@@ -533,7 +546,8 @@
       "intro": "Staff scan this code, or type the code under it, to check in or out. It changes every few minutes.",
       "alt": "QR code for staff check-in",
       "refreshes": "This code changes at {{time}}."
-    }
+    },
+    "periodNMarked": "Period {{n}} ✓"
   },
   "calendar": {
     "add": "Add an entry",
@@ -542,7 +556,8 @@
     "range": "{{from}} to {{to}}",
     "types": {
       "holiday": "Holiday",
-      "event": "Event"
+      "event": "Event",
+      "half_day": "Half day"
     },
     "status": {
       "pending": "Waiting for approval",
@@ -567,7 +582,9 @@
     "titleRequired": "Write a title of at least 2 characters.",
     "endBeforeStart": "The last day cannot be before the first.",
     "rejectTitle": "Reject \"{{title}}\"?",
-    "note": "Note (optional)"
+    "note": "Note (optional)",
+    "periods": "Periods held",
+    "periodsHint": "Leave blank for the school's usual half day."
   },
   "settings": {
     "school": {
@@ -583,7 +600,9 @@
       "modulesIntro": "Switch on what the school uses. Only modules in your licence can be switched on.",
       "signIn": "Sign-in",
       "studentLogin": "Students sign in with their own account",
-      "studentLoginHint": "When on, class teachers can print sign-in codes for their students.",
+      "studentLoginHint": "When on, Class Mentors can print sign-in codes for their students.",
+      "parentLogins": "Make parent logins automatically",
+      "parentLoginsHint": "When on, every guardian with a mobile number gets a parent login at admission (on screen or by import). Parents sign in with an SMS code; they never use a seat.",
       "moduleOff": {
         "title": "Switch off {{module}}?",
         "body": "People will no longer see this module's screens. Its records are kept and come back when you switch it on again.",
@@ -593,13 +612,23 @@
       "grievance": "Grievance contact (personal data)",
       "grievanceHint": "Whom parents, students and staff contact with questions or complaints about personal data. Shown on the school profile and on everyone's Privacy page.",
       "grievanceRole": "Role (for example Grievance officer)"
+    },
+    "attendance": {
+      "title": "Student attendance",
+      "intro": "How teachers take the register. Changing it applies from the next register; days already marked keep counting.",
+      "mode": "Take attendance",
+      "modes": {
+        "period": "By period",
+        "daily": "Once a day"
+      },
+      "periodHint": "Each period's teacher marks it; the Class Mentor marks a period nobody covers.",
+      "dailyHint": "The Class Mentor marks one register a day.",
+      "periodsPerDay": "Periods in a day",
+      "halfDayPeriods": "Periods on a half day",
+      "halfDayHint": "Used when a half day in the calendar doesn't say.",
+      "invalid": "Use 1 to 12, and no more than the periods in a day.",
+      "save": "Save attendance settings"
     }
-  },
-  "theme": {
-    "label": "Theme",
-    "light": "Light",
-    "dark": "Dark",
-    "system": "Match device"
   },
   "language": {
     "label": "Language"
@@ -643,8 +672,8 @@
     "signIn": {
       "title": "Sign in",
       "subtitle": "Sign in to {{school}}.",
-      "login": "Email, phone or login name",
-      "loginHint": "The one your school gave you.",
+      "login": "Email, phone or staff number",
+      "loginHint": "Staff can use their staff number. Others use the email, phone or login name your school gave them.",
       "password": "Password",
       "submit": "Sign in",
       "parentLink": "Parent? Sign in with a code sent to your phone",
@@ -734,6 +763,10 @@
       "recoveryRequired": "Enter a recovery code."
     },
     "apiErrors": {
+      "allocation_invalid": "A chosen section or subject is no longer there. Check the classes and subjects and try again.",
+      "allocation_self": "You cannot change your own classes and subjects. Ask the Principal.",
+      "duty_not_eligible": "Staff Affairs is for non-teaching staff. It cannot go to a Class Mentor or Subject Teacher.",
+      "staff_not_active": "Classes and subjects can be given only to an active staff member.",
       "sign_in_failed": "Those details didn't work, or there were too many tries. Try again in 15 minutes or ask your Principal.",
       "console_sign_in_failed": "Those details didn't work, or there were too many tries. Try again in 15 minutes.",
       "mfa_code_invalid": "That code is not right. Check the time on your phone and try again.",
@@ -854,13 +887,14 @@
     "principal": "Principal",
     "vice_principal": "Vice Principal",
     "clerk": "Clerk",
-    "class_teacher": "Class Teacher",
+    "class_teacher": "Class Mentor",
     "subject_teacher": "Subject Teacher",
     "staff": "Staff",
     "parent": "Parent / Guardian",
     "student": "Student",
     "fee_collector": "Fee Collector",
-    "attendance_officer": "Attendance Officer"
+    "attendance_officer": "Attendance Officer",
+    "staff_affairs": "Staff Affairs"
   },
   "people": {
     "status": {
@@ -924,6 +958,7 @@
       "removeGuardian": "Remove",
       "idsSection": "ID numbers (optional)",
       "admissionNo": "Admission number",
+      "admissionNoAuto": "The admission number is given automatically when you admit, for example SPS/2026/0413 (school code, year, number). It cannot be typed or changed.",
       "name": "Full name",
       "dob": "Date of birth",
       "gender": "Gender",
@@ -947,6 +982,7 @@
     },
     "profile": {
       "back": "Back to students",
+      "admissionAssigned": "Admission number {{number}} was given.",
       "rollShort": "Roll {{roll}}",
       "tabsLabel": "Student profile sections",
       "tabs": {
@@ -960,7 +996,7 @@
       "readOnly": "You can view this profile but not change it.",
       "saved": "Saved.",
       "admissionFixed": "The admission number does not change.",
-      "classTeacherNote": "A class teacher can change only the roll number and the class's own columns; the office changes the rest.",
+      "classTeacherNote": "A Class Mentor can change only the roll number and the class's own columns; the office changes the rest.",
       "loginName": "Student login name"
     },
     "guardians": {
@@ -971,12 +1007,12 @@
       "relation": "Relation",
       "relationHint": "Mother, father, guardian…",
       "phone": "Mobile number",
-      "phoneHint": "Needed for the parent login.",
+      "phoneHint": "Needed for the parent login, which is made automatically.",
       "email": "Email",
-      "parentLoginIntro": "Parents sign in with a one-time code sent by SMS to the guardian's mobile number; there is no password. Brothers and sisters who share a guardian share one parent login, so one sign-in shows all the children.",
+      "parentLoginIntro": "Every guardian with a mobile number gets a parent login as soon as the student is admitted; nothing is sent until the parent asks for a code. Parents sign in with a one-time code sent by SMS; there is no password. Brothers and sisters who share a guardian share one parent login, so one sign-in shows all the children.",
       "loginOn": "Parent login on",
       "loginOff": "No parent login",
-      "turnOn": "Turn parent login on",
+      "loginTurnedOff": "Parent login turned off",
       "turnOff": "Turn parent login off",
       "siblings_one": "Also guardian of {{count}} more student (sibling).",
       "siblings_other": "Also guardian of {{count}} more students (siblings)."
@@ -1061,6 +1097,34 @@
       "create": "Add staff",
       "sendDraft": "Send to the Principal"
     },
+    "allocation": {
+      "title": "Classes and subjects",
+      "intro": "Optional. Make them Class Mentor of a section and add the subjects they teach. A subject in a section has one teacher.",
+      "draftHint": "Optional. These go to the Principal with the draft and apply only when the Principal approves; the Principal can change them.",
+      "proposed": "Proposed classes and subjects",
+      "proposedIntro": "Proposed in the draft. Check or change them, then approve: they apply only then.",
+      "mentorOf": "Class Mentor of",
+      "noMentor": "Not a Class Mentor",
+      "subjects": "Subjects taught",
+      "noSubjects": "No subjects yet.",
+      "subject": "Subject {{n}}",
+      "section": "Section for subject {{n}}",
+      "chooseSubject": "Choose a subject",
+      "chooseSection": "Choose a section",
+      "addPair": "Add a subject",
+      "removePair": "Remove subject {{n}}",
+      "replaces": "This replaces {{name}}.",
+      "replacesUnknown": "This replaces the teacher set now.",
+      "removesMentor": "Will no longer be Class Mentor of {{section}}.",
+      "removesTeaching": "Will no longer teach {{subject}} in {{section}}.",
+      "save": "Save classes and subjects",
+      "saved": "Classes and subjects saved.",
+      "review": "Review and approve",
+      "problem": {
+        "section_not_found": "A section is no longer in this year. Choose another or remove it.",
+        "subject_not_found": "A subject no longer exists. Choose another or remove it."
+      }
+    },
     "setupCode": {
       "title": "Password setup code",
       "warning": "Give this code to the person so they can set their own password. It is shown only once and is not shown again.",
@@ -1076,7 +1140,7 @@
       "mfaOn": "two-step sign-in on",
       "mfaOff": "two-step sign-in off",
       "wings": "Wings",
-      "classTeacherOf": "Class teacher of",
+      "classTeacherOf": "Class Mentor of",
       "teaches": "Subjects taught"
     }
   },
@@ -1095,11 +1159,13 @@
       "students": "One row per student. Keep the column names. Your custom columns are included.",
       "staff": "One row per staff member. Keep the column names."
     },
+    "admissionNoNote": "Existing students may keep their old admission number: put it in the admission_no column. Each one must be unused in the school, the recycle bin included. Leave it blank to give an automatic number, like SPS/2026/0413.",
     "downloadTemplate": "Download template",
     "file": "File",
     "fileHint": "An .xlsx or .csv file up to 10 MB.",
     "upload": "Upload and check",
     "uploadAgain": "Upload another file",
+    "admissionAssigned": "An automatic admission number will be given.",
     "checking": "Checking the file…",
     "committing": "Importing…",
     "queued": "Waiting to start…",
@@ -1146,6 +1212,17 @@
       "students": "Go to the student list",
       "staff": "Go to the staff list"
     }
+  },
+  "electives": {
+    "link": "Electives for this section",
+    "title": "Electives: {{section}}",
+    "intro": "Tick the elective subjects each student takes. An elective's teacher sees only these students in their list, markbook, attendance register and report cards.",
+    "noSubjects": "No elective subjects are taught in this section. Mark a subject as elective under Academic structure and give it a teacher here first.",
+    "noStudents": "No students in this section yet.",
+    "takes": "{{student}} takes {{subject}}",
+    "saved": "Electives saved.",
+    "profileTitle": "Electives",
+    "none": "None chosen yet"
   },
   "setupCodes": {
     "title": "Student sign-in codes: {{section}}",
@@ -1234,6 +1311,7 @@
     "title": "School setup",
     "intro": "Set up the school step by step. Each step saves as you go, so you can stop and come back later.",
     "stepsLabel": "Setup steps",
+    "allocateOnly": "With Staff Affairs you can change teachers' Class Mentor sections and subjects here, but not your own. The rest of School setup is for the Principal.",
     "saved": "Saved.",
     "finish": "Go to students",
     "steps": {
@@ -1321,10 +1399,10 @@
       "intro": "Add staff one by one, or import them from a spreadsheet.",
       "count_one": "{{count}} active staff member.",
       "count_other": "{{count}} active staff members.",
-      "classTeachers": "Class teachers",
-      "classTeachersIntro": "Choose a class teacher for each section.",
-      "classTeacher": "Class teacher",
-      "classTeacherFor": "Class teacher of {{section}}",
+      "classTeachers": "Class Mentors",
+      "classTeachersIntro": "Choose a Class Mentor for each section.",
+      "classTeacher": "Class Mentor",
+      "classTeacherFor": "Class Mentor of {{section}}",
       "noSections": "Add classes and sections first.",
       "subjectTeachers": "Subject teachers",
       "subjectTeachersIntro": "Who teaches which subject in which section.",
@@ -1438,7 +1516,7 @@
       "vice_principal": "Vice Principal",
       "principal": "Principal",
       "chief": "Chief Admin",
-      "class_teacher": "class teacher",
+      "class_teacher": "Class Mentor",
       "applicant": "applicant",
       "decider": "decider"
     },
@@ -1568,7 +1646,7 @@
       "title": "Apply for my child",
       "who": "Child",
       "none": "No children are linked to your account.",
-      "hint": "Only you and the class teacher see the reason."
+      "hint": "Only you and the Class Mentor see the reason."
     },
     "calendar": {
       "title": "Leave calendar",
@@ -1686,7 +1764,7 @@
     "actions": {
       "open": "Open for entry",
       "openAll": "Open every paper",
-      "submit": "Submit to class teacher",
+      "submit": "Submit to Class Mentor",
       "verify": "Verify",
       "sendBack": "Send back",
       "lock": "Lock",
@@ -1704,7 +1782,7 @@
     "sendBackNote": "What should be checked?",
     "done": {
       "open": "Open for entry.",
-      "submit": "Submitted to the class teacher.",
+      "submit": "Submitted to the Class Mentor.",
       "verify": "Verified.",
       "send-back": "Sent back with your note.",
       "lock": "Locked.",
@@ -1740,7 +1818,7 @@
       "missing_other": "{{count}} students have no mark",
       "returned": "Sent back: “{{note}}”",
       "locked": "Locked by {{name}}. A mark changes now only through a correction the Principal approves.",
-      "flow": "After you submit, the class teacher checks the class's papers, then the Principal or the Clerk locks them and results go to students and parents. Once locked, a mark can change only with the Principal's approval."
+      "flow": "After you submit, the Class Mentor checks the class's papers, then the Principal or the Clerk locks them and results go to students and parents. Once locked, a mark can change only with the Principal's approval."
     },
     "new": {
       "titleExam": "Schedule a test or exam",
@@ -1846,7 +1924,7 @@
   },
   "reports": {
     "title": "Report cards",
-    "intro": "Cards are made in the background from locked papers only. The class teacher adds remarks, the Principal reviews each card and publishes.",
+    "intro": "Cards are made in the background from locked papers only. The Class Mentor adds remarks, the Principal reviews each card and publishes.",
     "noSections": "No sections to show. Report cards appear here for the sections you teach or run.",
     "sectionName": "Class {{label}}",
     "noCardsYet": "No cards yet",
@@ -1905,8 +1983,8 @@
       "grace": "grace {{amount}}",
       "incomplete": "some parts missing",
       "subjectRemark": "Remark for {{subject}}",
-      "classTeacher": "Class teacher",
-      "classRemark": "Class teacher’s remark",
+      "classTeacher": "Class Mentor",
+      "classRemark": "Class Mentor’s remark",
       "noGrade": "No grade",
       "save": "Save remarks",
       "saved": "Remarks saved.",
@@ -2732,7 +2810,7 @@
       "principal": "Principal",
       "vice_principal": "Vice Principals",
       "clerk": "Office staff",
-      "class_teacher": "Class teachers",
+      "class_teacher": "Class Mentors",
       "subject_teacher": "Subject teachers",
       "staff": "Other staff",
       "parent": "Parents",
@@ -2802,7 +2880,7 @@
     "free": "Free",
     "removeSlot": "Remove",
     "parentHint": "Choose one time with each teacher. You can change or cancel until {{hours}} hours before.",
-    "classTeacher": "Class teacher",
+    "classTeacher": "Class Mentor",
     "yourSlot": "Your time: {{from}}–{{to}}",
     "change": "Change time",
     "cancel": "Cancel booking",

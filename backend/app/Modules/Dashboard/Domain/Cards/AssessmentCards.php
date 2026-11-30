@@ -15,7 +15,7 @@ use App\Modules\Tenancy\Domain\SchoolConfigService;
  * Tests and marks cards (Phase 6):
  *
  *   marks_to_enter        teachers: papers open for my marks
- *   marks_to_verify       class teachers: papers submitted for my class
+ *   marks_to_verify       Class Mentors: papers submitted for my class
  *   marks_progress        Principal and Clerk: papers by state this year
  *   self_approved_marks   Chief: corrections the Principal raised and approved themself
  */

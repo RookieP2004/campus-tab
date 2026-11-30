@@ -82,23 +82,22 @@ export function RequireSession({ children }: { children: ReactNode }) {
   );
 }
 
-/** Loads the person's language and theme from their account, and saves changes back. */
+/** Loads the person's language from their account, and saves changes back. */
 function usePreferenceSync(me: Me | null) {
   const loadedFor = useRef<string | null>(null);
   const language = usePreferences((s) => s.language);
-  const theme = usePreferences((s) => s.theme);
 
   useEffect(() => {
     if (!me || loadedFor.current === me.id) return;
     loadedFor.current = me.id;
-    usePreferences.setState({ language: me.language, theme: me.theme });
+    usePreferences.setState({ language: me.language });
   }, [me]);
 
   useEffect(() => {
     if (!me || loadedFor.current !== me.id) return;
-    if (language === me.language && theme === me.theme) return;
-    void api.PATCH('/me/preferences', { body: { language: language as Me['language'] as never, theme } });
-  }, [language, theme, me]);
+    if (language === me.language) return;
+    void api.PATCH('/me/preferences', { body: { language: language as Me['language'] as never } });
+  }, [language, me]);
 }
 
 function SessionEndedOverlay({ open, user }: { open: boolean; user: Me }) {
