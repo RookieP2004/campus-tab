@@ -81,13 +81,17 @@ jobs:
           key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
 
+      # Before composer install: its package:discover hook boots Laravel, and
+      # without .env that is production, which refuses to start with no SMS
+      # provider configured.
+      - name: Prepare environment
+        run: cp .env.example .env
+
       - name: Install Composer packages
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate --force
+      - name: App key
+        run: php artisan key:generate --force
 
       - name: Pint
         run: vendor/bin/pint --test
