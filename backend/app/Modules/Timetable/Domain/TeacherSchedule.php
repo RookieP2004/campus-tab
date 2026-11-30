@@ -101,21 +101,44 @@ class TeacherSchedule
     {
         $leaves = LeaveRequest::query()->where('kind', 'staff')->where('status', LeaveRequest::APPROVED)->where('applicant_staff_id', $staffId)
             ->where('approved.from', '<=', $date)->where('approved.to', '>=', $date)->get();
-        $firstHalf = null;
 
         foreach ($leaves as $leave) {
             // The approval keeps the half only when it kept the dates asked for.
-            $half = $leave->approved['from'] === $leave->from && $leave->approved['to'] === $leave->to ? $leave->half_day : null;
+            $half = self::halfOf($leave);
             if ($half === null) {
                 return true;
             }
-            $firstHalf ??= app(AttendanceSettings::class)->all()['half_day_periods'];
-            if (($half === 'first') === ($period <= $firstHalf)) {
+            if (self::inHalf($half, $period)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether a period falls in the half of the day a half-day leave takes
+     * (first: periods 1 to half_day_periods; second: the periods after).
+     * No half (a whole-day leave) takes every period.
+     */
+    public static function inHalf(?string $half, int $period): bool
+    {
+        if ($half === null) {
+            return true;
+        }
+
+        return ($half === 'first') === ($period <= (int) app(AttendanceSettings::class)->all()['half_day_periods']);
+    }
+
+    /**
+     * The half a leave takes, or null for whole days. The approval keeps the
+     * half only when it kept the dates asked for.
+     */
+    public static function halfOf(LeaveRequest $leave): ?string
+    {
+        $approved = (array) ($leave->approved ?? []);
+
+        return ($approved['from'] ?? $leave->from) === $leave->from && ($approved['to'] ?? $leave->to) === $leave->to ? $leave->half_day : null;
     }
 
     /**

@@ -352,7 +352,7 @@ class LeaveWorkflow
                 'status' => LeaveRequest::APPROVED,
                 'approved' => ['from' => $from, 'to' => $to, 'days' => $count['days'], 'dates' => $count['counted'], 'working' => $count['working']],
                 'fast_tracked' => $fastTrack,
-                'cover_needed' => $type instanceof LeaveType ? $this->effects->coverFor((string) $fresh->applicant['staff_id'], $count['working']) : [],
+                'cover_needed' => $type instanceof LeaveType ? $this->effects->coverFor((string) $fresh->applicant['staff_id'], $count['working'], $changed ? null : $fresh->half_day) : [],
                 'steps' => $steps,
                 'stage' => null, 'stage_since' => null, 'reserved_days' => 0.0,
             ])->save();

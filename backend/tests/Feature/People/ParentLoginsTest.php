@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Licensing\Domain\Seats;
@@ -126,11 +127,57 @@ it('never uses a staff seat', function () {
         ->and(plUsersWithPhone($this, '+919833330001'))->toHaveCount(1);
 });
 
-it('has no manual switch-on step any more', function () {
-    $id = plAdmit($this, 'Aarav Patel', [['name' => 'Rakesh', 'phone' => '+919844440001']])->json('data.id');
-    $guardian = $this->guardianOf($this->tenant, $this->inSchool($this->tenant, fn () => Student::query()->findOrFail($id)));
+describe('switching a turned-off parent login back on', function () {
+    beforeEach(function () {
+        $this->inSchool($this->tenant, fn () => $this->sections['A']->forceFill(['wing' => 'senior'])->save());
+        $id = plAdmit($this, 'Aarav Patel', [['name' => 'Rakesh', 'phone' => '+919844440001']])->json('data.id');
+        $this->guardian = $this->guardianOf($this->tenant, $this->inSchool($this->tenant, fn () => Student::query()->findOrFail($id)));
+        $this->studentId = $id;
+        $this->actingWithToken($this->clerk['user'])->deleteJson('/api/v1/guardians/'.$this->guardian->getKey().'/parent-login')->assertOk();
+        $this->url = '/api/v1/guardians/'.$this->guardian->getKey().'/parent-login';
+    });
 
-    $this->actingWithToken($this->clerk['user'])->postJson('/api/v1/guardians/'.$guardian->getKey().'/parent-login')->assertStatus(405);
+    it('lets the office switch it back on from the guardian\'s record, with a reason, audited', function () {
+        $card = collect($this->actingWithToken($this->clerk['user'])->getJson("/api/v1/students/{$this->studentId}")->assertOk()->json('data.guardians'))->first();
+        expect($card['parent_login'])->toBeFalse()->and($card['parent_login_off'])->toBeTrue()->and($card['can_switch_on'])->toBeTrue();
+
+        $this->actingWithToken($this->clerk['user'])->postJson($this->url, [])->assertUnprocessable()->assertJsonPath('error.code', 'validation_failed')->assertJsonStructure(['error' => ['details' => ['reason']]]);
+        $this->actingWithToken($this->clerk['user'])->postJson($this->url, ['reason' => 'Custody question settled; mother confirmed the number'])
+            ->assertCreated()->assertJsonPath('data.parent_login', true)->assertJsonPath('data.parent_login_off', false);
+
+        expect(plUsersWithPhone($this, '+919844440001'))->toHaveCount(1)
+            ->and(plUsersWithPhone($this, '+919844440001')[0]->status)->toBe('active');
+        $entry = $this->inSchool($this->tenant, fn () => AuditLog::query()->where('action', 'parent_login.switched_on')->where('entity_id', (string) $this->guardian->getKey())->first());
+        expect($entry?->meta['reason'] ?? null)->toBe('Custody question settled; mother confirmed the number')
+            ->and($entry?->actor_id)->toBe((string) $this->clerk['user']->getKey());
+
+        // Already on: nothing to switch.
+        $this->actingWithToken($this->clerk['user'])->postJson($this->url, ['reason' => 'Trying again'])->assertStatus(409)->assertJsonPath('error.code', 'parent_login_on');
+    });
+
+    it('lets the Principal, the Chief and the Vice Principal of the child\'s wing do it, nobody else', function () {
+        $vpSenior = $this->staffMember($this->tenant, Role::VicePrincipal, ['wings' => ['senior']]);
+        $vpPrimary = $this->staffMember($this->tenant, Role::VicePrincipal, ['wings' => ['primary']]);
+        $mentor = $this->staffMember($this->tenant, Role::ClassTeacher);
+        $this->makeClassTeacher($this->tenant, $this->sections['A'], $mentor['staff']);
+        $principal = $this->staffMember($this->tenant, Role::Principal);
+        $reason = ['reason' => 'Parent asked at the office in person'];
+
+        $this->actingWithToken($vpPrimary['user'])->postJson($this->url, $reason)->assertForbidden();
+        $this->actingWithToken($mentor['user'])->postJson($this->url, $reason)->assertForbidden();
+        expect(collect($this->actingWithToken($mentor['user'])->getJson("/api/v1/students/{$this->studentId}")->assertOk()->json('data.guardians'))->first()['can_switch_on'])->toBeFalse();
+
+        foreach ([$vpSenior['user'], $principal['user'], $this->chief] as $who) {
+            $this->actingWithToken($who)->postJson($this->url, $reason)->assertCreated();
+            $this->actingWithToken($this->clerk['user'])->deleteJson($this->url)->assertOk();
+        }
+    });
+
+    it('switches one on even while the school makes none automatically', function () {
+        plSetAutomatic($this, false);
+
+        $this->actingWithToken($this->clerk['user'])->postJson($this->url, ['reason' => 'Requested by the Principal'])->assertCreated()->assertJsonPath('data.parent_login', true);
+    });
 });
 
 it('keeps a guardian the office turned off switched off, until their phone changes', function () {

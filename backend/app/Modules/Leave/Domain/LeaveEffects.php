@@ -160,7 +160,7 @@ class LeaveEffects
      * @param  list<string>  $dates  working days
      * @return list<array{date: string, section_id: string, section: string, subject: string|null, kind: string}>
      */
-    public function coverFor(string $staffId, array $dates): array
+    public function coverFor(string $staffId, array $dates, ?string $half = null): array
     {
         $year = AcademicYear::current();
         if (! $year instanceof AcademicYear || $dates === []) {
@@ -189,7 +189,7 @@ class LeaveEffects
                     }
                 }
             }
-            foreach (app(Cover::class)->periodsForStaff($staffId, $dates) as $p) {
+            foreach (app(Cover::class)->periodsForStaff($staffId, $dates, $half) as $p) {
                 $rows[] = ['date' => $p['date'], 'section_id' => $p['section_id'], 'section' => $p['section'], 'subject' => $p['subject'], 'kind' => 'period', 'period' => $p['period'], 'starts' => $p['starts'], 'ends' => $p['ends']];
             }
             usort($rows, fn ($x, $y) => [$x['date'], $x['kind'] === 'register' ? 0 : 1, (string) $x['starts'], $x['section']] <=> [$y['date'], $y['kind'] === 'register' ? 0 : 1, (string) $y['starts'], $y['section']]);

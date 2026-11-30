@@ -25,6 +25,7 @@ Route::middleware('school')->group(function () use ($id, $entity): void {
         Route::delete('students/{id}', 'destroy')->where('id', $id)->middleware('permission:students.admit')->name('students.destroy');
         Route::post('students/{id}/guardians', 'addGuardian')->where('id', $id)->middleware('permission:guardians.manage')->name('students.guardians.store');
         Route::patch('guardians/{id}', 'updateGuardian')->where('id', $id)->middleware('permission:guardians.manage')->name('guardians.update');
+        Route::post('guardians/{id}/parent-login', 'switchOnParentLogin')->where('id', $id)->middleware('permission:guardians.parent_login')->name('guardians.parent-login.store');
         Route::delete('guardians/{id}/parent-login', 'disableParentLogin')->where('id', $id)->middleware('permission:guardians.manage')->name('guardians.parent-login.destroy');
         Route::post('sections/{id}/student-setup-codes', 'setupCodes')->where('id', $id)->middleware('permission:students.login_codes')->name('sections.student-setup-codes');
     });

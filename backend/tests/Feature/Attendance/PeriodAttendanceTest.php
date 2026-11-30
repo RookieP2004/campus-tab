@@ -296,11 +296,13 @@ function paPublishSlots(object $test, array $slots): void
 }
 
 /** Half a day's approved leave (first or second half). */
-function paHalfLeave(object $test, array $who, string $date, string $half): void
+function paHalfLeave(object $test, array $who, string $date, string $half): string
 {
     $id = $test->actingWithToken($who['user'])->postJson('/api/v1/leave-requests', ['type_code' => 'CL', 'from' => $date, 'to' => $date, 'half_day' => $half, 'reason' => 'Doctor\'s appointment in the city'])->assertCreated()->json('data.id');
     $test->actingWithToken($test->clerk['user'])->postJson("/api/v1/leave-requests/{$id}/verify")->assertOk();
     $test->actingWithToken($test->principal['user'])->postJson("/api/v1/leave-requests/{$id}/approve")->assertOk();
+
+    return $id;
 }
 
 /** @return list<string> */
@@ -340,6 +342,31 @@ it('treats a teacher on half a day\'s leave as away only for that half of the da
     paMark($this, $this->meena, 2, [])->assertForbidden();
     paMark($this, $this->pooja, 7, [])->assertForbidden();
     paMark($this, $this->meena, 7, [])->assertOk();
+});
+
+it('asks for cover only for the periods in the half of the day the teacher is away', function () {
+    // Rakesh teaches periods 1 and 6 (first half 1-4, half_day_periods 4); Pooja teaches 2 and 7.
+    $slots = [];
+    foreach ([1, 2, 3, 4, 5, 6] as $day) {
+        array_push($slots, paSlot($day, 1, $this->math, $this->rakesh), paSlot($day, 6, $this->math, $this->rakesh), paSlot($day, 2, $this->sci, $this->pooja), paSlot($day, 7, $this->sci, $this->pooja));
+    }
+    paPublishSlots($this, $slots);
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-11-30 09:00', 'Asia/Kolkata'));
+    $first = paHalfLeave($this, $this->rakesh, '2026-12-03', 'first');
+    $second = paHalfLeave($this, $this->pooja, '2026-12-03', 'second');
+
+    $periods = fn (string $leave): array => array_values(array_map(fn ($r) => $r['period'], array_filter(
+        $this->actingWithToken($this->principal['user'])->getJson("/api/v1/leave-requests/{$leave}")->assertOk()->json('data.cover_needed'),
+        fn ($r) => $r['kind'] === 'period',
+    )));
+    $arranging = fn (string $leave): array => array_column($this->actingWithToken($this->clerk['user'])->getJson("/api/v1/timetable/cover?leave_request_id={$leave}")->assertOk()->json('data'), 'period');
+
+    expect($periods($first))->toBe([1])->and($arranging($first))->toBe([1])
+        ->and($periods($second))->toBe([7])->and($arranging($second))->toBe([7]);
+
+    // A whole day's leave still needs cover for every period.
+    $whole = paLeave($this, $this->rakesh, '2026-12-04');
+    expect($periods($whole))->toBe([1, 6])->and($arranging($whole))->toBe([1, 6]);
 });
 
 it('tells one notice for a run marked out of order', function () {

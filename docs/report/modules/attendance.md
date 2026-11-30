@@ -30,7 +30,7 @@
 
 **Upload instead of ticking.** The teacher can download an Excel template of the class (roll number, admission number, name, status P), fill it from paper, and upload it as Excel or CSV. A dry run shows every row as ok or error; the commit saves the register through the same rules as the screen.
 
-**Telling parents.** In daily mode, a student marked absent means one notification a day to their parents who have a login. In period mode, a missed period without approved leave tells the parents once per run of consecutive missed periods: absent from the first period on is one "absent today" notice; attending and then missing a later class is a notice naming that period and subject ("Aarav Patel missed period 4 (Hindi) today"). No period is told twice, marking periods out of order never sends a second notice for one run, an elective the student does not take does not break a run, and nobody is told about a child on approved leave or about a day the daily register already told. A late entry names the date ("Aarav Patel was absent on 3 December"); today's says "is marked absent today". Push and email carry only the generic text.
+**Telling parents.** In daily mode, a student marked absent means one notification a day to their parents who have a login, never for a child on approved leave that day (even when marked A). In period mode, a missed period without approved leave tells the parents once per run of consecutive missed periods: absent from the first period on is one "absent today" notice; attending and then missing a later class is a notice naming that period and subject ("Aarav Patel missed period 4 (Hindi) today"). No period is told twice, marking periods out of order never sends a second notice for one run, an elective the student does not take does not break a run, and nobody is told about a child on approved leave or about a day the daily register already told. A late entry names the date ("Aarav Patel was absent on 3 December"); today's says "is marked absent today". Push and email carry only the generic text.
 
 **Staff attendance.**
 
@@ -164,7 +164,7 @@ flowchart TD
 2. Checks every student is on the section's roll this year and every code is P, A, L or HD (P, A or L in period mode; a period after a half day's is `period_not_held`). Students not sent stay P.
 3. Writes the day inside `AuditRecorder::withMeta()`, so the audit entry carries the reason, `late_entry` or `after_window`, and the source (screen or excel).
 4. A new late entry stores `late_entry{reason, entered_by, entered_at, photo_path, by_office}`.
-5. **Absences (daily mode):** students newly absent (not already in `notified_absent` on any of that section's registers for the date) get their parents told through `Notifier::notify()` with type `attendance.absent`. 
+5. **Absences (daily mode):** students newly absent (not already in `notified_absent` on any of that section's registers for the date, and not on approved leave that day) get their parents told through `Notifier::notify()` with type `attendance.absent`. 
 6. **Missed periods (period mode, `notifyMissedPeriods`)**, worked out again for the whole day on every save:
    - a student's periods are the day's expected periods (`expectedPeriods`: with a timetable in force, the periods with a lesson; otherwise all held) plus any other marked period, up to the periods held; a marked period without the student's entry (an elective they do not take) is skipped;
    - a run is consecutive periods of theirs marked A. A run with any period already in `notified_absent` counts as told, and its new periods are only recorded;
@@ -288,7 +288,7 @@ Plus `locale.timezone` (the school clock) and `ATTENDANCE_QR_MINUTES` (5). See [
 **Limits:**
 
 - Leave (LV) is not filled until Phase 5.
-- A teacher on half a day's leave is away for periods 1 to `half_day_periods` (first half) or the periods after (second half), so only those periods are uncovered for the mentor (`TeacherSchedule::onLeaveInPeriod`). Cover still lists every period of a half-day leave.
+- A teacher on half a day's leave is away for periods 1 to `half_day_periods` (first half) or the periods after (second half), so only those periods are uncovered for the mentor (`TeacherSchedule::onLeaveInPeriod`). The needs-cover list (the leave's `cover_needed` and `GET /timetable/cover`) asks for cover only in that half; a whole-day leave still needs every period, and the half only counts when the approval kept the dates asked for.
 - A holiday or half day approved after periods were marked applies to every figure: the day's registers count as H, and periods after a half day's last period are not held.
 - With a timetable in force, only periods with a lesson are "not marked yet" in the daily summary and needed for the mentor card's `marked`; a period with no lesson can still be marked. The card's `data.periods` has an `expected` count.
 - The daily summary counts a daily register from before a switch to period mode as that day's periods, as the tally does. The tally reads the settings once and the calendar in two queries for a range (`AttendanceSettings::periodsOnDates`).

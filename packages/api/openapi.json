@@ -43092,116 +43092,8 @@
                                                     "type": "array",
                                                     "description": "A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them).",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "type": "string"
-                                                                        }
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "prefixItems": [
-                                                                            {
-                                                                                "type": "string"
-                                                                            }
-                                                                        ],
-                                                                        "minItems": 1,
-                                                                        "maxItems": 1
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "siblings": {}
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off",
-                                                                    "siblings"
-                                                                ]
-                                                            }
-                                                        ]
+                                                        "type": "array",
+                                                        "items": {}
                                                     }
                                                 },
                                                 "electives": {
@@ -43564,116 +43456,8 @@
                                                     "type": "array",
                                                     "description": "A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them).",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "type": "string"
-                                                                        }
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "prefixItems": [
-                                                                            {
-                                                                                "type": "string"
-                                                                            }
-                                                                        ],
-                                                                        "minItems": 1,
-                                                                        "maxItems": 1
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "siblings": {}
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off",
-                                                                    "siblings"
-                                                                ]
-                                                            }
-                                                        ]
+                                                        "type": "array",
+                                                        "items": {}
                                                     }
                                                 },
                                                 "electives": {
@@ -44041,116 +43825,8 @@
                                                     "type": "array",
                                                     "description": "A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them).",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "type": "string"
-                                                                        }
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "prefixItems": [
-                                                                            {
-                                                                                "type": "string"
-                                                                            }
-                                                                        ],
-                                                                        "minItems": 1,
-                                                                        "maxItems": 1
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "siblings": {}
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off",
-                                                                    "siblings"
-                                                                ]
-                                                            }
-                                                        ]
+                                                        "type": "array",
+                                                        "items": {}
                                                     }
                                                 },
                                                 "electives": {
@@ -44525,116 +44201,8 @@
                                                     "type": "array",
                                                     "description": "A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them).",
                                                     "items": {
-                                                        "anyOf": [
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "items": {
-                                                                            "type": "string"
-                                                                        }
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    }
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off"
-                                                                ]
-                                                            },
-                                                            {
-                                                                "type": "object",
-                                                                "properties": {
-                                                                    "id": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "name": {
-                                                                        "type": "string"
-                                                                    },
-                                                                    "relation": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "phone": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "email": {
-                                                                        "type": [
-                                                                            "string",
-                                                                            "null"
-                                                                        ]
-                                                                    },
-                                                                    "student_ids": {
-                                                                        "type": "array",
-                                                                        "prefixItems": [
-                                                                            {
-                                                                                "type": "string"
-                                                                            }
-                                                                        ],
-                                                                        "minItems": 1,
-                                                                        "maxItems": 1
-                                                                    },
-                                                                    "parent_login": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "parent_login_off": {
-                                                                        "type": "boolean"
-                                                                    },
-                                                                    "siblings": {}
-                                                                },
-                                                                "required": [
-                                                                    "id",
-                                                                    "name",
-                                                                    "relation",
-                                                                    "phone",
-                                                                    "email",
-                                                                    "student_ids",
-                                                                    "parent_login",
-                                                                    "parent_login_off",
-                                                                    "siblings"
-                                                                ]
-                                                            }
-                                                        ]
+                                                        "type": "array",
+                                                        "items": {}
                                                     }
                                                 },
                                                 "electives": {
@@ -44949,6 +44517,119 @@
             }
         },
         "/guardians/{id}/parent-login": {
+            "post": {
+                "operationId": "guardians.parent-login.store",
+                "tags": [
+                    "Student"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "minLength": 5,
+                                        "maxLength": 500
+                                    }
+                                },
+                                "required": [
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "relation": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "email": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "student_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "parent_login": {
+                                                    "type": "boolean"
+                                                },
+                                                "parent_login_off": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "relation",
+                                                "phone",
+                                                "email",
+                                                "student_ids",
+                                                "parent_login",
+                                                "parent_login_off"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            },
             "delete": {
                 "operationId": "guardians.parent-login.destroy",
                 "tags": [

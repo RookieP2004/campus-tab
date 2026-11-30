@@ -56,6 +56,8 @@ export interface Guardian {
   parent_login: boolean;
   /** The office turned this guardian's automatic login off; it stays off until the phone changes. */
   parent_login_off?: boolean;
+  /** Whether this person may switch the login back on (with a reason). */
+  can_switch_on?: boolean;
 }
 
 export interface Consent {
@@ -283,6 +285,8 @@ export const students = {
   addGuardian: (id: string, body: GuardianInput) => send<StudentProfile>('POST', '/students/{id}/guardians', { path: { id }, body }),
   updateGuardian: (id: string, body: GuardianInput) => send<Guardian>('PATCH', '/guardians/{id}', { path: { id }, body }),
   disableParentLogin: (id: string) => send<Guardian>('DELETE', '/guardians/{id}/parent-login', { path: { id } }),
+  /** The office (or the wing's Vice Principal) switches a turned-off login back on; the reason is audited. */
+  switchOnParentLogin: (id: string, reason: string) => send<Guardian>('POST', '/guardians/{id}/parent-login', { path: { id }, body: { reason } }),
   setupCodes: (sectionId: string) => send<SetupCodeSheet>('POST', '/sections/{id}/student-setup-codes', { path: { id: sectionId } }),
   setElectives: (id: string, subjectIds: string[]) => send<StudentElectives>('PUT', '/students/{id}/electives', { path: { id }, body: { subject_ids: subjectIds } }),
   saveSectionElectives: (sectionId: string, choices: Record<string, string[]>) =>

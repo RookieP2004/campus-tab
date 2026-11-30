@@ -1014,6 +1014,10 @@
       "loginOff": "No parent login",
       "loginTurnedOff": "Parent login turned off",
       "turnOff": "Turn parent login off",
+      "switchOn": "Switch parent login back on",
+      "switchOnTitle": "Switch the parent login back on for {{name}}",
+      "switchOnIntro": "The parent can then sign in again with an SMS code. Nothing is sent to them. Your reason is kept in the audit log.",
+      "switchOnReason": "Reason (at least 5 characters)",
       "siblings_one": "Also guardian of {{count}} more student (sibling).",
       "siblings_other": "Also guardian of {{count}} more students (siblings)."
     },

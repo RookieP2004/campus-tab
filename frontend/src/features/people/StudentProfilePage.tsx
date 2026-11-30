@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { Button } from '@/components/ui/button';
-import { Alert, Card, Dialog, Field, Input, Select, Spinner } from '@/components/ui/form';
+import { Alert, Card, Dialog, Field, Input, Select, Spinner, Textarea } from '@/components/ui/form';
 import { StudentResultsTab } from '@/features/assessment/StudentResultsTab';
 import { StudentAttendance } from '@/features/attendance/StudentAttendance';
 import { errorText, fieldError } from '@/shared/errors';
@@ -242,6 +242,7 @@ function GuardianCard({ student, guardian, canManage, onEdit }: { student: Stude
     mutationFn: () => students.disableParentLogin(guardian.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: peopleKeys.student(student.id) }),
   });
+  const [switchingOn, setSwitchingOn] = useState(false);
   const siblings = guardian.siblings ?? guardian.student_ids.length - 1;
 
   return (
@@ -272,7 +273,57 @@ function GuardianCard({ student, guardian, canManage, onEdit }: { student: Stude
           ) : null}
         </div>
       ) : null}
+      {guardian.can_switch_on ? (
+        <div>
+          <Button size="sm" variant="outline" onClick={() => setSwitchingOn(true)}>
+            <KeyRound aria-hidden="true" />
+            {t('students.guardians.switchOn')}
+          </Button>
+        </div>
+      ) : null}
+      {switchingOn ? <SwitchOnDialog studentId={student.id} guardian={guardian} onClose={() => setSwitchingOn(false)} /> : null}
     </Card>
+  );
+}
+
+/** Switching a turned-off parent login back on: a reason is required and kept in the audit log. */
+function SwitchOnDialog({ studentId, guardian, onClose }: { studentId: string; guardian: Guardian; onClose: () => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [reason, setReason] = useState('');
+  const save = useMutation({
+    mutationFn: () => students.switchOnParentLogin(guardian.id, reason.trim()),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: peopleKeys.student(studentId) });
+      onClose();
+    },
+  });
+
+  return (
+    <Dialog open title={t('students.guardians.switchOnTitle', { name: guardian.name })} onClose={onClose}>
+      <form
+        className="flex flex-col gap-3"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <p className="text-sm text-muted">{t('students.guardians.switchOnIntro')}</p>
+        {save.isError ? <Alert tone="danger">{errorText(t, save.error)}</Alert> : null}
+        <Field label={t('students.guardians.switchOnReason')} error={fieldError(save.error, 'reason')}>
+          {(p) => <Textarea {...p} value={reason} maxLength={500} rows={3} onChange={(e) => setReason(e.target.value)} required />}
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" disabled={save.isPending || reason.trim().length < 5}>
+            {t('students.guardians.switchOn')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

@@ -1800,7 +1800,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
+        post: operations["guardians.parent-login.store"];
         delete: operations["guardians.parent-login.destroy"];
         options?: never;
         head?: never;
@@ -10771,6 +10771,47 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "guardians.parent-login.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            email: string | null;
+                            id: string;
+                            name: string;
+                            parent_login: boolean;
+                            parent_login_off: boolean;
+                            phone: string | null;
+                            relation: string | null;
+                            student_ids: string[];
+                        };
+                    };
+                };
+            };
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "guardians.parent-login.destroy": {
         parameters: {
             query?: never;
@@ -19240,28 +19281,7 @@ export interface operations {
                             } | null;
                             gender: string;
                             /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
-                            guardians: ({
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                student_ids: string[];
-                            } | {
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                siblings: unknown;
-                                student_ids: [
-                                    string
-                                ];
-                            })[];
+                            guardians: unknown[][];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;
@@ -19342,28 +19362,7 @@ export interface operations {
                             } | null;
                             gender: string;
                             /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
-                            guardians: ({
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                student_ids: string[];
-                            } | {
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                siblings: unknown;
-                                student_ids: [
-                                    string
-                                ];
-                            })[];
+                            guardians: unknown[][];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;
@@ -19492,28 +19491,7 @@ export interface operations {
                             } | null;
                             gender: string;
                             /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
-                            guardians: ({
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                student_ids: string[];
-                            } | {
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                siblings: unknown;
-                                student_ids: [
-                                    string
-                                ];
-                            })[];
+                            guardians: unknown[][];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;
@@ -19668,28 +19646,7 @@ export interface operations {
                             } | null;
                             gender: string;
                             /** @description A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them). */
-                            guardians: ({
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                student_ids: string[];
-                            } | {
-                                email: string | null;
-                                id: string;
-                                name: string;
-                                parent_login: boolean;
-                                parent_login_off: boolean;
-                                phone: string | null;
-                                relation: string | null;
-                                siblings: unknown;
-                                student_ids: [
-                                    string
-                                ];
-                            })[];
+                            guardians: unknown[][];
                             id: string;
                             ids: {
                                 aadhaar_last4: string | null;

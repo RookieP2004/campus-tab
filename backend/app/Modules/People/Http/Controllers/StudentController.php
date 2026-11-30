@@ -35,6 +35,7 @@ use Illuminate\Validation\Rule;
  *   DELETE /students/{id}                            to the recycle bin
  *   POST   /students/{id}/guardians                  add or link a guardian (same phone = same guardian)
  *   PATCH  /guardians/{id}                           edit a guardian
+ *   POST   /guardians/{id}/parent-login              switch a turned-off parent login back on { reason } (audited)
  *   DELETE /guardians/{id}/parent-login              turn this guardian's automatic parent login off
  *   POST   /sections/{id}/student-setup-codes         one-time setup codes for the class (48 hours)
  */
@@ -210,6 +211,17 @@ class StudentController
         return response()->json(['data' => self::guardian(Guardian::query()->findOrFail($id))]);
     }
 
+    public function switchOnParentLogin(Request $request, string $id, ParentLogins $logins): JsonResponse
+    {
+        $guardian = Guardian::query()->findOrFail($id);
+        Gate::authorize('switchOnParentLogin', $guardian);
+        $input = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        $logins->switchOn($this->user($request), $guardian, trim($input['reason']));
+
+        return response()->json(['data' => self::guardian(Guardian::query()->findOrFail($id))], 201);
+    }
+
     public function disableParentLogin(Request $request, string $id, ParentLogins $logins): JsonResponse
     {
         Gate::authorize('manageGuardians', Student::class);
@@ -269,9 +281,12 @@ class StudentController
             ] : null,
             'login_name' => $student->login_name,
             // A sibling's id only for the office: a teacher sees how many siblings, not who (they may teach none of them).
-            'guardians' => $guardians->map(fn (Guardian $g) => Gate::allows('manageGuardians', Student::class) ? self::guardian($g) : array_merge(self::guardian($g), [
+            'guardians' => $guardians->map(fn (Guardian $g) => array_merge(Gate::allows('manageGuardians', Student::class) ? self::guardian($g) : array_merge(self::guardian($g), [
                 'student_ids' => [(string) $student->getKey()],
                 'siblings' => max(count($g->student_ids) - 1, 0),
+            ]), [
+                // The office (and the wing's Vice Principal) may switch a missing login back on, with a reason.
+                'can_switch_on' => ! is_string($g->user_id) && is_string($g->phone) && Gate::allows('switchOnParentLogin', $g),
             ]))->values()->all(),
             // The electives they take in their section (decision 0021).
             'electives' => ElectivesController::summary(app(Electives::class), $student, $user),

@@ -56,14 +56,15 @@ class Cover
         $staffId = (string) ($leave->applicant['staff_id'] ?? '');
         $dates = (array) ($leave->approved['working'] ?? []);
 
-        return $this->periodsForStaff($staffId, $dates);
+        return $this->periodsForStaff($staffId, $dates, TeacherSchedule::halfOf($leave));
     }
 
     /**
      * @param  list<string>  $dates
+     * @param  string|null  $half  first | second for a half-day leave: only the periods in that half
      * @return list<array{date: string, day: int, period: int, starts: string, ends: string, section_id: string, section: string, wing: string|null, subject_id: string, subject: string}>
      */
-    public function periodsForStaff(string $staffId, array $dates): array
+    public function periodsForStaff(string $staffId, array $dates, ?string $half = null): array
     {
         $rows = [];
         if ($staffId === '') {
@@ -83,7 +84,8 @@ class Cover
                         continue;
                     }
                     $bell = $this->settings->bell($timetable->wing, (int) $slot['period']);
-                    if ($bell === null || (int) $slot['period'] > $held) {
+                    // A half-day leave needs cover only in the half the teacher is away.
+                    if ($bell === null || (int) $slot['period'] > $held || ! TeacherSchedule::inHalf($half, (int) $slot['period'])) {
                         continue;
                     }
                     $rows[] = [

@@ -8,7 +8,7 @@ Students, guardians, enrolments, staff and consents, plus Excel import.
 
 - **Admission** checks the licence's student seats (and staff accounts check the staff seats; parents never count) and refuses past them with a clear message. It also blocks a likely duplicate (same name, date of birth and guardian phone) unless the person confirms it is a different child.
 - **Siblings share a guardian.** A guardian with the same phone is reused.
-- **Parent logins are made automatically.** When a student is admitted (on screen or by import), each guardian with a mobile number gets a **parent login** at once: one Parent account for all their children. Parents sign in with an SMS code, as before. Nothing is sent to them; they ask for a code when they first sign in. If that phone already has an account (a teacher who is also a parent), the Parent role is added to it, so there is never a second account for one phone. Parents never use a seat. There is no switch-on step for the Clerk any more. The office can still turn one guardian's login off, and it stays off until that guardian's phone changes. The Chief can stop automatic parent logins in **School settings → Sign-in**; turning them back on gives the guardians admitted meanwhile their logins.
+- **Parent logins are made automatically.** When a student is admitted (on screen or by import), each guardian with a mobile number gets a **parent login** at once: one Parent account for all their children. Parents sign in with an SMS code, as before. Nothing is sent to them; they ask for a code when they first sign in. If that phone already has an account (a teacher who is also a parent), the Parent role is added to it, so there is never a second account for one phone. Parents never use a seat. There is no switch-on step for the Clerk any more. The office can still turn one guardian's login off, and it stays off until that guardian's phone changes or the office switches it back on from the guardian's record with a reason (Clerk, Principal, Chief, or the Vice Principal of a child's wing; audited). The Chief can stop automatic parent logins in **School settings → Sign-in**; turning them back on gives the guardians admitted meanwhile their logins.
 - **PEN and APAAR** are optional and kept only after a parent consents **from their own Campus TAB account** (Phase 9, decision 0017). The office cannot record a consent, an admission or an Excel import never brings them in, and a parent saying no removes the number. See [privacy.md](privacy.md).
 - **Full Aadhaar numbers are never stored.** Any request whose body holds one, in any field, is refused; only the last four digits may be kept.
 - **Clerk drafts.** A Clerk can draft a new staff member for the Principal. The account is made only when the Principal approves.
@@ -46,7 +46,8 @@ The front-end files are in `frontend/src/features/{students,staff,imports}/`; se
 | `PATCH /students/{id}` | name, dob, gender, status, roll_no, ids, consents, custom (admission_no only unchanged) | profile | `students.edit` + record scope (class scope: roll_no and custom only) |
 | `DELETE /students/{id}` | — | to the recycle bin | `students.admit` |
 | `POST /students/{id}/guardians` · `PATCH /guardians/{id}` | name, relation, phone, email | guardian (`parent_login`, `parent_login_off`); a guardian with a phone gets its parent login at once, and a changed phone moves it | `guardians.manage` |
-| `DELETE /guardians/{id}/parent-login` | — | guardian with `parent_login: false`, `parent_login_off: true` (it stays off until the phone changes) | `guardians.manage` |
+| `POST /guardians/{id}/parent-login` | reason (5 to 500 characters) | guardian with `parent_login: true` (201); `parent_login_on` (409) when it is on already, `parent_login_unavailable` (409) when the phone belongs to an inactive staff account | `guardians.parent_login` at school, or over a child's wing |
+| `DELETE /guardians/{id}/parent-login` | — | guardian with `parent_login: false`, `parent_login_off: true` (it stays off until the phone changes or is switched back on) | `guardians.manage` |
 | `POST /sections/{id}/student-setup-codes` | — | login names and codes, **shown once** | `students.login_codes` + section scope |
 | `GET /sections/{id}/electives` · `PUT /sections/{id}/electives` | PUT: choices `{student_id: [subject_id]}` (each student's full list) | section, subjects (electives taught there), students with `electives`; PUT adds `meta.changed` | `students.edit` + section scope (school, wing, class) |
 | `PUT /students/{id}/electives` | subject_ids[] | `{offered, chosen, can_set}` (the profile's `electives` too) | `students.edit` + the student's section scope |
@@ -204,7 +205,8 @@ The full matrix is in [permissions.md](../permissions.md). For schools created e
 - [`ParentLoginsTest.php`](../../../backend/tests/Feature/People/ParentLoginsTest.php):
   - a login for each guardian with a phone at admission, shared by siblings, nothing sent, then sign-in by SMS code seeing exactly those children
   - a teacher who is also a parent keeps one account and gains the Parent role; no staff seat used
-  - no switch-on route; the office's off stays off until the phone changes; a phone change moves the login
+  - the office's off stays off until the phone changes; a phone change moves the login
+  - switching back on: a reason is required and audited; the Clerk, Principal, Chief and the child's wing's Vice Principal may, another wing's Vice Principal and the mentor may not; it works while automatic logins are off
   - a former staff member's inactive account is never woken; imported students too
   - the school setting off and back on; `people:parent-logins` for existing schools
 - [`ImportTest.php`](../../../backend/tests/Feature/People/ImportTest.php):

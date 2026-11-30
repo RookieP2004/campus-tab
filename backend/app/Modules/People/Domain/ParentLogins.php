@@ -24,7 +24,7 @@ use App\Support\Http\ApiException;
  * A school may switch this off (sign_in.automatic_parent_logins: false); it
  * is on when the setting is missing. The office may turn one guardian's login
  * off (custody, a wrong number); that guardian then stays off until their
- * phone changes.
+ * phone changes or the office switches it back on with a reason (switchOn).
  *
  * An inactive account that holds a staff role (a former teacher) is never
  * woken up to serve as a parent login: that would give back their staff
@@ -99,7 +99,7 @@ class ParentLogins
         return $this->link($guardian) ?? throw new ApiException('parent_login_unavailable', 'This phone belongs to an account that is switched off; the Principal can reactivate it.', 409);
     }
 
-    private function link(Guardian $guardian): ?User
+    private function link(Guardian $guardian, string $how = 'automatic'): ?User
     {
         if (is_string($guardian->user_id)) {
             $linked = User::query()->find($guardian->user_id);
@@ -154,7 +154,36 @@ class ParentLogins
         $this->audit->record('parent_login.enabled', 'admin', 'guardians', (string) $guardian->getKey(), meta: [
             'user_id' => (string) $user->getKey(),
             'children' => count($guardian->student_ids),
-            'how' => 'automatic',
+            'how' => $how,
+        ]);
+
+        return $user;
+    }
+
+    /**
+     * The office switches a guardian's login back on (after turning it off,
+     * or while the school makes none automatically): Clerk, Principal,
+     * Chief, or the Vice Principal of a child's wing (PeoplePolicy). The
+     * reason is kept in the audit entry `parent_login.switched_on`. Nothing
+     * is sent to the parent.
+     */
+    public function switchOn(User $actor, Guardian $guardian, string $reason): User
+    {
+        if (is_string($guardian->user_id) && User::query()->whereKey($guardian->user_id)->where('status', '!=', User::STATUS_INACTIVE)->exists()) {
+            throw new ApiException('parent_login_on', 'This guardian already has a parent login.', 409);
+        }
+
+        if (! is_string($guardian->phone) || $guardian->phone === '') {
+            throw new ApiException('phone_required', 'A parent login needs the guardian\'s mobile number: parents sign in with a code sent by SMS.', 422);
+        }
+
+        $user = $this->link($guardian, 'switched_on')
+            ?? throw new ApiException('parent_login_unavailable', 'This phone belongs to an account that is switched off; the Principal can reactivate it.', 409);
+
+        $guardian->forceFill(['parent_login_off' => false])->save();
+        $this->audit->record('parent_login.switched_on', 'admin', 'guardians', (string) $guardian->getKey(), meta: [
+            'user_id' => (string) $user->getKey(),
+            'reason' => $reason,
         ]);
 
         return $user;

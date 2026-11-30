@@ -472,13 +472,15 @@ class AttendanceRegister
         return $period;
     }
 
-    /** Daily mode: parents of students newly marked absent are told once per day. */
+    /** Daily mode: parents of students newly marked absent are told once per day; never for a child on approved leave. */
     private function notifyAbsences(Tenant $tenant, AttendanceDay $day): void
     {
         $absent = array_keys(array_filter($day->statusByStudent(), fn (string $s) => $s === 'A'));
         $already = AttendanceDay::query()->where('section_id', $day->section_id)->where('date', $day->date)->get()
             ->flatMap(fn (AttendanceDay $d) => $d->notified_absent)->unique()->all();
         $new = array_values(array_diff($absent, $already));
+        // A child on approved leave that day is not told about, even when marked A (as in period mode).
+        $new = $new === [] ? [] : array_values(array_diff($new, $this->leave->onLeave($new, $day->date)));
 
         if ($new === []) {
             return;

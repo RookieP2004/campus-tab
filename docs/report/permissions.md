@@ -35,6 +35,7 @@
 | `students.admit` (create, import, delete) | School | School | — | School | — | — |
 | `students.login_codes` (student setup codes) | School | School | Wing | — | Class | — |
 | `guardians.manage` (guardians; turning a guardian's automatic parent login off) | School | School | — | School | — | — |
+| `guardians.parent_login` (switching a turned-off parent login back on, with a reason; audited `parent_login.switched_on`) | School | School | Wing | School | — | — |
 | `staff.view` | School | School | School | School | — | — |
 | `staff.create` (with the account, at once) | School | School | — | — | — | — |
 | `staff.draft` (draft for the Principal) | — | — | — | School | — | — |

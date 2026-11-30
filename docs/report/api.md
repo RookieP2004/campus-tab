@@ -165,6 +165,7 @@ Only routes under `/api` are listed. Horizon's dashboard (`/horizon`, local only
 | GET | `/api/v1/files/report-cards/{tenant}/{card}` | files.report-card | `ReportCardController` | api, signed:relative, throttle:public |
 | PATCH | `/api/v1/guardians/{id}` | guardians.update | `StudentController` | api, school, permission:guardians.manage |
 | DELETE | `/api/v1/guardians/{id}/parent-login` | guardians.parent-login.destroy | `StudentController` | api, school, permission:guardians.manage |
+| POST | `/api/v1/guardians/{id}/parent-login` | guardians.parent-login.store | `StudentController` | api, school, permission:guardians.parent_login |
 | GET | `/api/v1/health` | system.health | `HealthController` | api |
 | POST | `/api/v1/imports/{entity}` | imports.store | `ImportController` | api, school, permission:imports.students,imports.staff |
 | GET | `/api/v1/imports/{entity}/template` | imports.template | `ImportController` | api, school, permission:imports.students,imports.staff |

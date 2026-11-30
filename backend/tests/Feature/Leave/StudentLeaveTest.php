@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Communication\Models\Notification;
 use App\Modules\Identity\Domain\Role;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\People\Domain\ParentLogins;
@@ -68,6 +69,23 @@ it('changes a register already saved for those days', function () {
 
     $day = $this->actingWithToken($this->teacher['user'])->getJson('/api/v1/attendance/sections/'.$this->section->getKey().'/days/2026-12-03')->assertOk();
     expect(collect($day->json('data.students'))->firstWhere('id', (string) $this->child->getKey())['status'])->toBe('LV');
+});
+
+it('tells no parent in daily mode about a child on approved leave, even when marked absent', function () {
+    $id = $this->actingWithToken($this->parent)->postJson('/api/v1/leave-requests', [
+        'student_id' => (string) $this->child->getKey(), 'from' => '2026-12-03', 'to' => '2026-12-03', 'reason' => 'Fever since last night',
+    ])->json('data.id');
+    $this->actingWithToken($this->teacher['user'])->postJson("/api/v1/leave-requests/{$id}/approve")->assertOk();
+    $classmateParent = $this->inSchool($this->tenant, fn () => app(ParentLogins::class)->enable($this->school['chief'], $this->guardianOf($this->tenant, $this->classmate)));
+
+    // The teacher marks both absent on purpose; only the classmate (no leave) is told about.
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-03 09:00', 'Asia/Kolkata'));
+    $this->actingWithToken($this->teacher['user'])->putJson('/api/v1/attendance/sections/'.$this->section->getKey().'/days/2026-12-03', ['statuses' => [
+        (string) $this->child->getKey() => 'A', (string) $this->classmate->getKey() => 'A',
+    ]])->assertOk();
+
+    $absences = fn ($user) => $this->inSchool($this->tenant, fn () => Notification::query()->where('user_id', (string) $user->getKey())->where('type', 'attendance.absent')->count());
+    expect($absences($this->parent))->toBe(0)->and($absences($classmateParent))->toBe(1);
 });
 
 it('refuses a parent applying for someone else\'s child', function () {

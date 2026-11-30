@@ -8,6 +8,7 @@ use App\Modules\Identity\Domain\Scopes\AccessSubject;
 use App\Modules\Identity\Models\User;
 use App\Modules\People\Domain\Electives;
 use App\Modules\People\Domain\StudentRecords;
+use App\Modules\People\Models\Guardian;
 use App\Modules\People\Models\Staff;
 use App\Modules\People\Models\Student;
 use Illuminate\Auth\Access\Response;
@@ -60,6 +61,22 @@ class PeoplePolicy
     public function manageGuardians(User $actor): Response
     {
         return $this->can($actor, 'guardians.manage');
+    }
+
+    /**
+     * Switching a guardian's parent login back on: guardians.parent_login
+     * at school (Clerk, Principal, Chief) or over the wing of one of the
+     * guardian's children (that wing's Vice Principal).
+     */
+    public function switchOnParentLogin(User $actor, Guardian $guardian): Response
+    {
+        foreach (Student::query()->whereIn('_id', $guardian->student_ids)->get() as $child) {
+            if ($this->access->allows($actor, 'guardians.parent_login', $this->students->withEnrolment($child))) {
+                return Response::allow();
+            }
+        }
+
+        return $this->deny();
     }
 
     /**

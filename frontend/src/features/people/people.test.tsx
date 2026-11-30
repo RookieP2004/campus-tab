@@ -8,7 +8,7 @@ import { renderApp } from '@/test/renderApp';
 import { demoUser, fakeApi, json } from '@/test/setup';
 
 /** Answers one method and API path (after /api/v1). */
-function on(method: string, path: string, answer: (request: Request) => Response) {
+function on(method: string, path: string, answer: (request: Request) => Response | Promise<Response>) {
   fakeApi.handlers.push((request) => {
     const url = new URL(request.url);
     return request.method === method && url.pathname === `/api/v1${path}` ? answer(request) : undefined;
@@ -184,11 +184,12 @@ describe('people screens', () => {
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Import 3 records' })).toBeDisabled());
   });
-  it('shows the automatic parent logins: no switch-on, only turning one off', async () => {
+  it('shows the automatic parent logins, turning one off and switching it back on with a reason', async () => {
     const user = userEvent.setup();
     const guardian = (id: string, name: string, parent_login: boolean, parent_login_off = false) => ({
-      id, name, relation: 'father', phone: '+919811110001', email: null, student_ids: ['st9'], parent_login, parent_login_off,
+      id, name, relation: 'father', phone: '+919811110001', email: null, student_ids: ['st9'], parent_login, parent_login_off, can_switch_on: parent_login_off,
     });
+    let switchedOn: unknown = null;
     let deleted: string | null = null;
     on('GET', '/students/st9', () =>
       json({
@@ -201,6 +202,10 @@ describe('people screens', () => {
         },
       }),
     );
+    on('POST', '/guardians/g2/parent-login', async (request) => {
+      switchedOn = await request.json();
+      return json({ data: guardian('g2', 'Seema Patel', true) }, 201);
+    });
     on('DELETE', '/guardians/g1/parent-login', () => {
       deleted = 'g1';
       return json({ data: guardian('g1', 'Rakesh Patel', false, true) });
@@ -219,5 +224,16 @@ describe('people screens', () => {
     expect(offButtons).toHaveLength(1);
     await user.click(offButtons[0] as HTMLElement);
     await waitFor(() => expect(deleted).toBe('g1'));
+
+    // The turned-off login can be switched back on, with a reason.
+    const switchButtons = screen.getAllByRole('button', { name: 'Switch parent login back on' });
+    expect(switchButtons).toHaveLength(1);
+    await user.click(switchButtons[0] as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Switch parent login back on' });
+    expect(confirm).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(/Reason/), 'Mother confirmed the number at the office');
+    await user.click(confirm);
+    await waitFor(() => expect(switchedOn).toEqual({ reason: 'Mother confirmed the number at the office' }));
   });
 });
