@@ -85,10 +85,12 @@ return [
         'ptm.reminder' => 'Reminder: you have a parent-teacher meeting at :school soon. Open Campus TAB to see it.',
         'exams.datesheet' => 'An exam date sheet was published at :school. Open Campus TAB to see it.',
         'exams.duty' => 'You have an invigilation duty update at :school. Open Campus TAB to see it.',
+        // Staff Affairs: only that classes and subjects changed, never whose or which.
+        'academic.allocation' => 'Classes and subjects were changed at :school. Open Campus TAB to see what changed.',
         'default' => 'There is something new for you from :school. Open Campus TAB to see it.',
     ],
 
     // Types a person can mute in their preferences.
-    'types' => ['notice', 'attendance.absent', 'leave.updated', 'leave.waiting', 'results.published', 'marks.correction', 'report_card.published', 'report_card.new_version', 'fees.payment_received', 'fees.waiver_alert', 'fees.reconciliation', 'timetable.published', 'timetable.arrangement', 'timetable.arrangement_removed', 'events.new', 'events.waiting', 'ptm.open', 'ptm.booking', 'ptm.reminder', 'exams.datesheet', 'exams.duty'],
+    'types' => ['notice', 'attendance.absent', 'leave.updated', 'leave.waiting', 'results.published', 'marks.correction', 'report_card.published', 'report_card.new_version', 'fees.payment_received', 'fees.waiver_alert', 'fees.reconciliation', 'timetable.published', 'timetable.arrangement', 'timetable.arrangement_removed', 'events.new', 'events.waiting', 'ptm.open', 'ptm.booking', 'ptm.reminder', 'exams.datesheet', 'exams.duty', 'academic.allocation'],
 
 ];

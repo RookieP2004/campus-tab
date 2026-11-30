@@ -26,6 +26,7 @@ type Step = (typeof STEPS)[number];
  */
 export function SetupWizardPage() {
   const { t } = useTranslation();
+  const me = useCurrentUser();
   const [params, setParams] = useSearchParams();
   const index = Math.min(Math.max(Number(params.get('step') ?? 1) || 1, 1), STEPS.length) - 1;
   const step: Step = STEPS[index] ?? 'profile';
@@ -35,6 +36,16 @@ export function SetupWizardPage() {
     next.set('step', String(i + 1));
     setParams(next);
   };
+
+  // Staff Affairs (academic.allocate without academic.manage): only teachers' classes and subjects.
+  if (!holds(me, 'academic.manage') && holds(me, 'academic.allocate')) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader title={t('setup.title')} intro={t('setup.allocateOnly')} />
+        <StaffStep />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">

@@ -4,6 +4,7 @@ namespace App\Modules\People\Models;
 
 use App\Modules\Audit\Domain\Recyclable;
 use App\Modules\Identity\Domain\Scopes\AccessSubject;
+use App\Modules\People\Domain\Electives;
 use App\Support\Models\SchoolModel;
 
 /**
@@ -48,6 +49,8 @@ class Student extends SchoolModel implements AccessSubject, Recyclable
             'student_ids' => [(string) $this->getKey()],
             'section_id' => $this->currentEnrolment?->section_id,
             'wing' => $this->currentWing,
+            // The electives they take: an elective's teacher reaches only its takers (decision 0021).
+            'elective_keys' => Electives::keysOf($this->currentEnrolment),
         ];
     }
 

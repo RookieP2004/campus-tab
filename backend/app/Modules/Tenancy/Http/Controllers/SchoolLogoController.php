@@ -6,12 +6,12 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Tenancy\Domain\SchoolConfigService;
 use App\Modules\Tenancy\Models\SchoolConfig;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -39,8 +39,8 @@ class SchoolLogoController
         $file = $request->file('file');
         $extension = $file?->extension() === 'jpeg' ? 'jpg' : (string) $file?->extension();
         $dir = 'tenants/'.$context->require().'/branding';
-        Storage::disk('local')->deleteDirectory($dir);
-        $file?->storeAs($dir, 'logo.'.$extension, 'local');
+        SchoolFiles::disk()->deleteDirectory($dir);
+        $file?->storeAs($dir, 'logo.'.$extension, SchoolFiles::diskName());
 
         /** @var Tenant $tenant */
         $tenant = $request->attributes->get('tenant');
@@ -57,13 +57,14 @@ class SchoolLogoController
     public function show(string $code): Response
     {
         $tenant = Tenant::findActiveByCode($code) ?? throw new ApiException('not_found', 'No school has this code.', 404);
-        $disk = Storage::disk('local');
+        $disk = SchoolFiles::disk();
 
         foreach (['png', 'jpg', 'webp'] as $extension) {
             $path = 'tenants/'.$tenant->id.'/branding/logo.'.$extension;
 
             if ($disk->exists($path)) {
-                return response()->file($disk->path($path), [
+                // Public branding, so cacheable; the file itself stays on the private disk.
+                return $disk->response($path, null, [
                     'Cache-Control' => 'public, max-age=86400',
                     'X-Content-Type-Options' => 'nosniff',
                 ]);

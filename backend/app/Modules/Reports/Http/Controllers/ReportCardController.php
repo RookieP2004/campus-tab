@@ -12,11 +12,11 @@ use App\Modules\Reports\Domain\ReportCards;
 use App\Modules\Reports\Domain\ResultBuilder;
 use App\Modules\Reports\Models\ReportCard;
 use App\Modules\Reports\Models\ReportCardRun;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -49,7 +49,10 @@ class ReportCardController
         $year = AcademicYear::current();
         $sections = $year === null ? collect() : Section::query()->where('year_id', (string) $year->getKey())->get()
             ->filter(fn (Section $s) => $this->access->mayViewSection($user, $s))->sortBy('label', SORT_NATURAL)->values();
+        // Only the cards this person may open: an elective's teacher counts its takers' (decision 0021).
+        $whole = $sections->filter(fn (Section $s) => $this->access->staffSeesWhole($user, $s))->map(fn ($s) => (string) $s->getKey())->flip();
         $counts = ReportCard::query()->whereIn('section_id', $sections->map(fn ($s) => (string) $s->getKey())->all())->where('status', '!=', ReportCard::REPLACED)->get()
+            ->filter(fn (ReportCard $c) => $whole->has($c->section_id) || $this->access->mayView($user, $c))
             ->groupBy('section_id')->map(fn ($g) => $g->countBy('status')->all());
 
         return response()->json(['data' => $sections->map(fn (Section $s) => [
@@ -61,7 +64,9 @@ class ReportCardController
     {
         $user = $this->user($request);
         $section = $this->findSection($user, $id);
-        $cards = ReportCard::query()->where('section_id', $id)->where('year_id', $section->year_id)->where('status', '!=', ReportCard::REPLACED)->orderBy('student_name')->get();
+        $cards = ReportCard::query()->where('section_id', $id)->where('year_id', $section->year_id)->where('status', '!=', ReportCard::REPLACED)->orderBy('student_name')->get()
+            // An elective's teacher: only the cards of students who take it (decision 0021).
+            ->filter(fn (ReportCard $c) => $this->access->mayView($user, $c))->values();
         $entries = $this->results->entries($section);
         $run = ReportCardRun::query()->where('section_id', $id)->orderBy('created_at', 'desc')->first();
         $manage = $this->cards->mayManage($user, $section);
@@ -137,9 +142,14 @@ class ReportCardController
 
     public function link(Request $request, string $id, TenantContext $context): JsonResponse
     {
-        $card = $this->find($this->user($request), $id);
+        $user = $this->user($request);
+        $card = $this->find($user, $id);
         if ($card->pdf === null) {
             throw new ApiException('no_pdf', 'This card has no PDF yet: it is made when the card is published.', 409);
+        }
+        // The PDF is the whole card: not for a subject teacher, who sees only their subjects.
+        if (! $this->access->mayDownload($user, $card)) {
+            throw new ApiException('forbidden', 'Only the Class Mentor, the school leaders and the family can open the whole card.', 403);
         }
 
         return response()->json(['data' => [
@@ -154,16 +164,14 @@ class ReportCardController
     {
         return $context->run($tenant, function () use ($card): Response {
             $record = ReportCard::query()->find($card);
-            if (! $record instanceof ReportCard || $record->pdf === null || ! Storage::disk('local')->exists($record->pdf['path'])) {
+            if (! $record instanceof ReportCard || $record->pdf === null || ! SchoolFiles::disk()->exists($record->pdf['path'])) {
                 throw new ApiException('not_found', 'The record was not found.', 404);
             }
             $name = preg_replace('/[^A-Za-z0-9 -]/', '', $record->student_name) ?: 'student';
 
-            return response((string) Storage::disk('local')->get($record->pdf['path']), 200, [
+            return SchoolFiles::response($record->pdf['path'], null, [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="Report card '.$name.' '.$record->year_name.' v'.$record->version.'.pdf"',
-                'Cache-Control' => 'private, no-store',
-                'X-Content-Type-Options' => 'nosniff',
             ]);
         });
     }

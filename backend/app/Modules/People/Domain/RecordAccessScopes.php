@@ -4,6 +4,7 @@ namespace App\Modules\People\Domain;
 
 use App\Modules\AcademicStructure\Models\AcademicYear;
 use App\Modules\AcademicStructure\Models\Section;
+use App\Modules\AcademicStructure\Models\Subject;
 use App\Modules\AcademicStructure\Models\TeachingAssignment;
 use App\Modules\Identity\Domain\Scopes\AccessScopeSource;
 use App\Modules\Identity\Models\User;
@@ -16,15 +17,16 @@ use App\Modules\People\Models\Staff;
  *   child    the students of every guardian record linked to this account
  *            (siblings share one guardian, so one login covers them all)
  *   class    sections whose class_teacher_id is this person's staff record
- *   subject  "<section_id>:<subject_id>" of their teaching assignments
+ *   subject  "<section_id>:<subject_id>" of their teaching assignments;
+ *            elective_sections are those whose subject is elective (decision 0021)
  *   wing     the wings on their staff record (a Vice Principal)
  *
  * Worked out once per user per request (the binding is scoped) and flushed
- * whenever a guardian, section, assignment or staff record changes.
+ * whenever a guardian, section, subject, assignment or staff record changes.
  */
 class RecordAccessScopes implements AccessScopeSource
 {
-    /** @var array<string, array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, wings: list<string>}> */
+    /** @var array<string, array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, elective_sections?: list<string>, wings: list<string>}> */
     private array $cache = [];
 
     public function for(User $user): array
@@ -40,7 +42,7 @@ class RecordAccessScopes implements AccessScopeSource
     }
 
     /**
-     * @return array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, wings: list<string>}
+     * @return array{children: list<string>, class_sections: list<string>, subject_sections: list<string>, elective_sections?: list<string>, wings: list<string>}
      */
     private function compute(User $user): array
     {
@@ -54,6 +56,7 @@ class RecordAccessScopes implements AccessScopeSource
 
         $classSections = [];
         $subjectSections = [];
+        $electiveSections = [];
 
         if ($staff instanceof Staff && $year instanceof AcademicYear) {
             $classSections = Section::query()->where('year_id', (string) $year->getKey())
@@ -62,6 +65,9 @@ class RecordAccessScopes implements AccessScopeSource
             $subjectSections = TeachingAssignment::query()->where('year_id', (string) $year->getKey())
                 ->where('teacher_id', (string) $staff->getKey())->get()
                 ->map(fn (TeachingAssignment $a) => $a->subjectKey())->unique()->values()->all();
+
+            $electives = Subject::query()->where('elective', true)->get()->map(fn (Subject $s) => (string) $s->getKey())->all();
+            $electiveSections = array_values(array_filter($subjectSections, fn (string $k) => in_array(substr($k, (int) strpos($k, ':') + 1), $electives, true)));
         }
 
         /** @var list<string> $wings */
@@ -71,6 +77,7 @@ class RecordAccessScopes implements AccessScopeSource
             'children' => array_values(array_map('strval', $children)),
             'class_sections' => $classSections,
             'subject_sections' => $subjectSections,
+            'elective_sections' => $electiveSections,
             'wings' => $wings,
         ];
     }

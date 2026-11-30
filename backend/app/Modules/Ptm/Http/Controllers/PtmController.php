@@ -206,7 +206,7 @@ class PtmController
             }
             $mine = PtmBooking::query()->where('meeting_id', $id)->where('student_id', (string) $child->getKey())->where('active', true)->get()->keyBy('teacher_id');
             $teachers = [];
-            foreach ($this->people->sectionTeachers((string) $section->getKey()) as $teacherId) {
+            foreach ($this->people->childTeachers((string) $section->getKey(), (string) $child->getKey()) as $teacherId) {
                 $teacherSlots = $slots[$teacherId] ?? collect();
                 $staff = Staff::query()->find($teacherId);
                 $booking = $mine[$teacherId] ?? null;

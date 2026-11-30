@@ -54,7 +54,7 @@ const dashboardRequests = () => fakeApi.requests.filter((r) => new URL(r.url).pa
 
 describe('dashboard', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 
@@ -125,7 +125,7 @@ describe('dashboard', () => {
         ],
       },
       [
-        { name: 'class_teacher', label: 'Class Teacher' },
+        { name: 'class_teacher', label: 'Class Mentor' },
         { name: 'parent', label: 'Parent' },
       ],
     );

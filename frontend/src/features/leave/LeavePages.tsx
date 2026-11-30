@@ -281,7 +281,7 @@ export function ApplyLeavePage() {
   );
 }
 
-/** A parent applies for one of their children; the class teacher decides. */
+/** A parent applies for one of their children; the Class Mentor decides. */
 export function ChildLeavePage() {
   const { t } = useTranslation();
   const me = useCurrentUser();

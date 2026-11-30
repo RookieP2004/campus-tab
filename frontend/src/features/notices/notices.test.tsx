@@ -31,12 +31,12 @@ const classTeacher = {
 
 describe('notices', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
     fakeApi.handlers.push((request) => (new URL(request.url).pathname.endsWith('/classes') ? json({ data: classes }) : undefined));
   });
 
-  it('offers a class teacher only their own sections, never the whole school or roles', async () => {
+  it('offers a Class Mentor only their own sections, never the whole school or roles', async () => {
     fakeApi.me = classTeacher;
     await renderApp('/notices/new');
 

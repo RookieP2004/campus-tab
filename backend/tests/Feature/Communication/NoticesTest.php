@@ -41,7 +41,7 @@ function noticeTitles(object $test, $user): array
     return collect($test->actingWithToken($user)->getJson('/api/v1/notices')->assertOk()->json('data'))->pluck('title')->all();
 }
 
-it('lets a class teacher send only to their own section, and reaches only that section', function () {
+it('lets a Class Mentor send only to their own section, and reaches only that section', function () {
     $this->actingWithToken($this->teacher['user'])->postJson('/api/v1/notices', ['title' => 'Whole school', 'body' => 'x', 'audience' => ['type' => 'school']])
         ->assertForbidden()->assertJsonPath('error.code', 'notice_audience_forbidden');
     $this->actingWithToken($this->teacher['user'])->postJson('/api/v1/notices', ['title' => 'Other class', 'body' => 'x', 'audience' => ['type' => 'section', 'refs' => [(string) $this->s7['A']->getKey()]]])

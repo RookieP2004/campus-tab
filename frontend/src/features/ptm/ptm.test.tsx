@@ -12,7 +12,7 @@ const base = { id: 'm1', title: 'Term 1 parent-teacher meeting', date: '2026-12-
 
 describe('parent-teacher meetings', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 

@@ -22,7 +22,7 @@ use MongoDB\BSON\Regex;
  * Reading fees.
  *
  *   GET /students/{id}/fees          dues, what is coming, ledger, receipts (office, the parent, the student if allowed)
- *   GET /fees/sections/{id}/status   paid or pending per student, no amounts (class teacher)
+ *   GET /fees/sections/{id}/status   paid or pending per student, no amounts (Class Mentor)
  *   GET /receipts/{id}               one receipt, printable (office, the family)
  */
 class StudentFeesController

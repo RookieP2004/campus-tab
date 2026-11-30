@@ -2,15 +2,25 @@
 
 namespace App\Support\Sms;
 
+use App\Support\Integrations\ChecksEnv;
+use App\Support\Integrations\Provider;
+
 /** Test driver: keeps every message so a test can read the OTP. */
-class ArraySmsSender implements SmsSender
+class ArraySmsSender implements Provider, SmsSender
 {
-    /** @var list<array{to: string, message: string}> */
+    use ChecksEnv;
+
+    /** @var list<array{to: string, message: string, type: string}> */
     public array $messages = [];
 
-    public function send(string $to, string $message): void
+    public static function local(): bool
     {
-        $this->messages[] = ['to' => $to, 'message' => $message];
+        return true;
+    }
+
+    public function send(string $to, string $message, string $type = ''): void
+    {
+        $this->messages[] = ['to' => $to, 'message' => $message, 'type' => $type];
     }
 
     public function lastTo(string $to): ?string

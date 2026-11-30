@@ -131,6 +131,25 @@ trait CreatesSchools
     }
 
     /**
+     * Set the school's attendance settings (policies.attendance), for
+     * example ['student_mode' => 'daily']. New schools take attendance by
+     * period (decision 0020); tests of the daily register say so.
+     *
+     * @param  array<string, mixed>  $settings
+     */
+    public function attendanceSettings(Tenant $tenant, array $settings): void
+    {
+        app(TenantContext::class)->run($tenant->id, function () use ($settings): void {
+            $configs = app(SchoolConfigService::class);
+            $current = $configs->current();
+            $body = $current->body;
+            $body['policies']['attendance'] = array_merge((array) ($body['policies']['attendance'] ?? []), $settings);
+            $chief = User::query()->where('roles', 'chief')->first();
+            $configs->save($chief, $body, $current->version);
+        });
+    }
+
+    /**
      * The current config body of a school, read inside that school.
      *
      * @return array<string, mixed>

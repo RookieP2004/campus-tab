@@ -9,7 +9,7 @@
 | Chief Admin | The school's key holder; highest level inside a school |
 | Wing | A part of the school such as Primary or Secondary, often run by a Vice Principal |
 | Section | One division of a class, for example 7-B |
-| Class teacher / subject teacher | Assignments, not separate logins: one teacher can be class teacher of 7-B and maths teacher of 8-A |
+| Class Mentor / subject teacher | Assignments, not separate logins: one teacher can be Class Mentor of 7-B and maths teacher of 8-A |
 | Fee Collector | A duty given to a staff member who takes fees at the counter, not a level |
 | PEN / APAAR | Government student identifiers; optional, stored only with consent |
 | UDISE+ | The government school-data system |
@@ -45,7 +45,7 @@
 | Vite | The front-end dev server and build tool |
 | Vitest | The front-end test framework |
 | TanStack Query | Fetches and caches server data in screens |
-| Zustand | Holds screen state such as the chosen theme |
+| Zustand | Holds screen state such as the chosen language |
 | i18next | Translates every on-screen string |
 | Design token | A named colour, size or radius (for example `--ct-surface`) used instead of a raw value |
 | Docker volume | Storage managed by Docker, outside the D: drive |

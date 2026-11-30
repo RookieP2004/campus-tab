@@ -17,7 +17,7 @@ use App\Modules\People\Models\Student;
  * Who an event is for, decided on the server.
  *
  * A person "belongs" to the sections of their children (parent), their own
- * section (student), and the sections they teach or are class teacher of
+ * section (student), and the sections they teach or are Class Mentor of
  * (staff); to those sections' classes and wings; and to a Vice Principal's
  * own wings. An event for a wing, class or section reaches the people who
  * belong there; an event for roles reaches people holding one of them;

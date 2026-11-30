@@ -11,7 +11,54 @@
       "schools": "Schools",
       "audit": "Audit log",
       "sessions": "My devices",
-      "alerts": "Alerts"
+      "alerts": "Alerts",
+      "integrations": "Integrations"
+    },
+    "integrations": {
+      "title": "Integrations",
+      "intro": "Outside services the platform uses. Read-only: keys are set only in the server's .env file and are never shown here. The same report is printed by php artisan integrations:check on the server.",
+      "runLive": "Run live checks",
+      "liveHint": "A live check signs in or asks for a balance; it sends nothing to anybody.",
+      "checkedAt": "Checked {{when}}",
+      "driver": "Driver",
+      "keys": "Keys",
+      "missingKeys": "Missing keys",
+      "missingPackages": "Packages to install",
+      "liveResult": "Live check",
+      "set": "set",
+      "notSet": "not set",
+      "noKeys": "No keys needed on the server.",
+      "services": {
+        "sms": "SMS",
+        "mail": "Email",
+        "storage": "File storage",
+        "push": "Push notifications",
+        "payments": "Online fee payments"
+      },
+      "notes": {
+        "storage": "Private files are served only through short-lived signed links from the API, never from a public bucket address.",
+        "payments": "Each school enters its own Razorpay keys in the app; they are stored encrypted. Live keys are accepted only when the server turns live mode on."
+      },
+      "state": {
+        "ready": "Configured",
+        "local": "Local only",
+        "missing": "Missing keys",
+        "package_missing": "Package missing",
+        "error": "Not usable",
+        "unknown": "Cannot be checked"
+      },
+      "live": {
+        "ok": "Passed",
+        "fail": "Failed",
+        "skipped": "Skipped"
+      },
+      "test": {
+        "send": "Send test",
+        "toYou": "Goes only to you: {{to}}",
+        "noPhone": "Your account has no mobile number. Someone with server access can add it: php artisan platform:admin-phone",
+        "sent": "Test sent to {{to}} through {{driver}}.",
+        "auditNote": "Each test is written to the audit log."
+      }
     },
     "status": {
       "active": "Active",
@@ -28,8 +75,12 @@
       "new": "New school",
       "empty": "No schools yet.",
       "code": "School code",
-      "codeHint": "Letters, digits and dashes, for example SUNRISE-BPL. People type it at sign-in.",
+      "codeHint": "Made by the console from the name and city, for example SPS-BPL-7K3. People type it at sign-in, and it cannot be changed once the school is active.",
+      "codePending": "Type the school name and city to make the code.",
+      "regenerate": "Regenerate",
       "name": "School name",
+      "city": "Town or city",
+      "cityHint": "Part of the school code.",
       "email": "Registered email",
       "phone": "Registered phone",
       "contactHint": "The activation code, and any Chief recovery code, go to this email and phone.",

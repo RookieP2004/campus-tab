@@ -50,7 +50,7 @@ it('masks the value on screen and decrypts it only for someone who may fill the 
         ->assertJsonPath('data.custom.medical_notes', '••••')
         ->assertJsonPath('data.sensitive_values.medical_notes', 'Made up: mild asthma');
 
-    // A class teacher sees the field (school-wide) but cannot fill it: mask only.
+    // A Class Mentor sees the field (school-wide) but cannot fill it: mask only.
     $teacher = $this->staffMember($this->tenant, Role::ClassTeacher);
     $this->makeClassTeacher($this->tenant, $this->sections['A'], $teacher['staff']);
     $this->actingWithToken($teacher['user'])->getJson('/api/v1/students/'.$this->student->getKey())

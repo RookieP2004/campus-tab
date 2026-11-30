@@ -44,7 +44,7 @@ describe('the seeded roles', function () {
         $roles = $this->inSchool($this->tenant, fn () => SchoolRole::query()->get()->keyBy('name'));
 
         expect($roles->keys()->sort()->values()->all())->toBe([
-            'attendance_officer', 'chief', 'class_teacher', 'clerk', 'fee_collector', 'parent', 'principal', 'staff', 'student', 'subject_teacher', 'vice_principal',
+            'attendance_officer', 'chief', 'class_teacher', 'clerk', 'fee_collector', 'parent', 'principal', 'staff', 'staff_affairs', 'student', 'subject_teacher', 'vice_principal',
         ])
             ->and($roles['chief']->level)->toBe(90)
             ->and($roles['fee_collector']->level)->toBeNull()

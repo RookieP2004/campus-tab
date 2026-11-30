@@ -7,13 +7,17 @@
 **The student register.**
 
 - **Everyone is present by default.** The teacher marks only the exceptions and saves the whole class in one go.
-- **Codes:** P present, A absent, L late, HD half-day. LV (on leave) and H (holiday) are not typed: H comes from the approved holiday calendar, and LV from approved student leave ([leave.md](leave.md)): a child on approved leave starts as LV, and approving leave changes a register already saved from P to LV (a teacher's own A, L or HD stays).
-- **Daily or per period**, as the school chooses. In daily mode the class teacher marks (or anyone with class, wing or school scope over the section). In period mode subject teachers mark their periods too.
+- **Codes:** P present, A absent, L late (counts as present), and in daily mode HD half-day. LV (on leave) and H (holiday) are not typed: H comes from the approved holiday calendar, and LV from approved student leave ([leave.md](leave.md)): a child on approved leave starts as LV, and approving leave changes a register already saved from P to LV (a teacher's own A, L or HD stays).
+- **By period (the default for new schools) or daily**, as the school chooses in **School settings → Student attendance** (decision 0020). Daily mode: the Class Mentor marks one register a day (or anyone with wing or school scope over the section).
+- **Who marks a period:** the timetabled subject teacher, or the arranged substitute; the section's **Class Mentor only for an uncovered period** (no teacher in the timetable, or that teacher on approved leave with no substitute); the **office** (Clerk, the wing's Vice Principal, Principal) always. With no timetable in force, subject teachers mark any period of a section they teach, and the mentor and the office any period.
+- **Half days:** the calendar can mark a date as a half day (same Clerk-then-Principal approval as a holiday), with the number of periods held (the school's `half_day_periods`, 4 by default, unless the entry says). Later periods are not expected and can't be marked.
+- **The figures in period mode:** a student's day is periods attended / periods held, as a %; the year is all periods attended / all periods held. Periods on approved leave and holidays are not held. The monthly register shows P (all periods), A (none) or the day's %. Daily mode keeps present = P + L + half of HD over marked days.
+
 - **Online only.** There is no offline marking; a missed day is entered later from the paper register (below).
 
 **Changing a day.**
 
-- The teacher may change today's register freely **until the edit window closes**: the school's start time plus the edit window hours (08:00 + 4 hours by default).
+- The teacher may change today's register freely **until the edit window closes**: the school's start time plus the edit window hours (08:00 + 4 hours by default). In period mode each period has its own window: that period's bell plus the same hours, for that period's own marker (late entry and upload work per period too).
 - After that, only the **Clerk or the Principal** (anyone with `attendance.edit_after_window`) may change it, and they must give a reason.
 
 **The paper-register late entry.** When the internet was down, the teacher keeps the paper register and enters the day later.
@@ -26,7 +30,7 @@
 
 **Upload instead of ticking.** The teacher can download an Excel template of the class (roll number, admission number, name, status P), fill it from paper, and upload it as Excel or CSV. A dry run shows every row as ok or error; the commit saves the register through the same rules as the screen.
 
-**Telling parents.** When a student is marked absent, their parents who have a login get one notification per day, even in period mode when the child misses several periods. A late entry names the date ("Aarav Patel was absent on 3 December"); today's says "is marked absent today". Push and email carry only the generic text.
+**Telling parents.** In daily mode, a student marked absent means one notification a day to their parents who have a login. In period mode, a missed period without approved leave tells the parents once per run of consecutive missed periods: absent from the first period on is one "absent today" notice; attending and then missing a later class is a notice naming that period and subject ("Aarav Patel missed period 4 (Hindi) today"). No period is told twice, marking periods out of order never sends a second notice for one run, an elective the student does not take does not break a run, and nobody is told about a child on approved leave or about a day the daily register already told. A late entry names the date ("Aarav Patel was absent on 3 December"); today's says "is marked absent today". Push and email carry only the generic text.
 
 **Staff attendance.**
 
@@ -44,7 +48,7 @@
 
 The screens are listed in [frontend.md](../frontend.md#phase-4-attendance-screens). Who uses them:
 
-- **Class teachers** (and subject teachers in period mode): today's register at `/attendance/:sectionId`, late entries, upload.
+- **Class Mentors** (and subject teachers in period mode): today's register at `/attendance/:sectionId`, late entries, upload.
 - **Clerk and Principal:** late edits and old late entries, the calendar, the staff day, the office QR screen, the biometric import, reports.
 - **Vice Principal:** their wing's registers and reports; manual staff entries for the Clerk.
 - **Every staff member:** their own check-in and month.
@@ -101,7 +105,7 @@ All are in the `school` group.
 
 **Errors:**
 
-- **Register:** `future_date`, `holiday` (422); `attendance_forbidden`, `attendance_window_closed`, `late_entry_past_limit` (403); `reason_required`, `student_not_in_section`, `attendance_status_invalid`, `period_invalid`, `date_invalid` (422); `not_found` for a section or student the person may not see; `not_late_entry` for a photo on an ordinary day.
+- **Register:** `future_date`, `holiday` (422); `attendance_forbidden`, `attendance_window_closed`, `late_entry_past_limit` (403); `period_has_teacher` (403, a Class Mentor on a period someone covers); `reason_required`, `student_not_in_section`, `attendance_status_invalid`, `period_invalid`, `period_not_held` (a period after a half day's), `date_invalid` (422); `not_found` for a section or student the person may not see; `not_late_entry` for a photo on an ordinary day.
 - **Staff:** `already_checked_in`, `not_checked_in` (409); `qr_invalid`, `location_required`, `staff_has_no_account` (422); `own_attendance`, `level_too_low`, `not_staff`, `permission_denied` (403).
 - **Calendar:** `calendar_not_pending` (409).
 
@@ -118,6 +122,7 @@ All are in the `school` group.
 | [`Domain/AttendanceRegister.php`](../../../backend/app/Modules/Attendance/Domain/AttendanceRegister.php) | Who may mark which day and when (`rules`), saving, absence notifications |
 | [`Domain/StaffAttendanceService.php`](../../../backend/app/Modules/Attendance/Domain/StaffAttendanceService.php) | Check-in, geofence, QR, manual entry with the level check, biometric import |
 | [`Domain/AttendanceReports.php`](../../../backend/app/Modules/Attendance/Domain/AttendanceReports.php) | Visible sections, daily summary, monthly register, per student, below threshold, the % rule |
+| [`Domain/AttendanceTally.php`](../../../backend/app/Modules/Attendance/Domain/AttendanceTally.php) | Period mode: each student's days as periods attended and held, the cell (P, A, LV, H or the day's %), the year's total (reports, dashboard, report card) |
 | [`Policies/AttendancePolicy.php`](../../../backend/app/Modules/Attendance/Policies/AttendancePolicy.php) | Record checks for registers, photos, reports, staff and calendar |
 | [`Models/*`](../../../backend/app/Modules/Attendance/Models/) | AttendanceDay, StaffAttendance, CalendarEvent |
 | [`config/attendance.php`](../../../backend/config/attendance.php) | `qr_minutes` |
@@ -149,17 +154,24 @@ flowchart TD
   J -- no --> X5[refuse: late_entry_past_limit]
 ```
 
-- **Marker:** holds `attendance.mark` on the section. In daily mode the scope must be school, the wing that covers the section, or class (the class teacher); subject scope is not enough. In period mode subject scope is enough.
+- **Marker:** holds `attendance.mark` on the section. In daily mode the scope must be school, the wing that covers the section, or class (the Class Mentor); subject scope is not enough. In period mode (`mayMark`): school or wing scope always; with a timetable in force, the staff member `PeriodOwners::staffIds` names (the slot's teacher or the substitute), unless the period is uncovered; the Class Mentor only when `PeriodOwners::uncovered` (no teacher, or the teacher on leave with no substitute); with no timetable in force, any `attendance.mark` scope that covers the section.
 - **Office:** holds `attendance.edit_after_window` on the section (Clerk and Principal at school scope, Vice Principal in their wing).
-- **The window:** `school_starts_at` on the date, in the school's time zone, plus `edit_window_hours`.
+- **The window:** `school_starts_at` on the date, in the school's time zone, plus `edit_window_hours`. In period mode, the period's bell (the wing's bells, else the default ones) plus `edit_window_hours` (`AttendanceSettings::windowClosesAt`).
 
 **Saving (`AttendanceRegister::save`):**
 
 1. Checks `rules`, then the reason when needed.
-2. Checks every student is on the section's roll this year and every code is P, A, L or HD. Students not sent stay P.
+2. Checks every student is on the section's roll this year and every code is P, A, L or HD (P, A or L in period mode; a period after a half day's is `period_not_held`). Students not sent stay P.
 3. Writes the day inside `AuditRecorder::withMeta()`, so the audit entry carries the reason, `late_entry` or `after_window`, and the source (screen or excel).
 4. A new late entry stores `late_entry{reason, entered_by, entered_at, photo_path, by_office}`.
-5. **Absences:** students newly absent (not already in `notified_absent` on any of that section's registers for the date, so period mode also tells parents once a day) get their parents told through `Notifier::notify()` with type `attendance.absent`. The ids are then added to `notified_absent` without an audit entry, so a second save never tells parents twice.
+5. **Absences (daily mode):** students newly absent (not already in `notified_absent` on any of that section's registers for the date) get their parents told through `Notifier::notify()` with type `attendance.absent`. 
+6. **Missed periods (period mode, `notifyMissedPeriods`)**, worked out again for the whole day on every save:
+   - a student's periods are the day's expected periods (`expectedPeriods`: with a timetable in force, the periods with a lesson; otherwise all held) plus any other marked period, up to the periods held; a marked period without the student's entry (an elective they do not take) is skipped;
+   - a run is consecutive periods of theirs marked A. A run with any period already in `notified_absent` counts as told, and its new periods are only recorded;
+   - an untold run is told once its start is known: at their first period ("absent today"), or when the period before is marked ("missed period N (Subject)"). Otherwise it waits, and the save that marks the period before tells it. An unmarked period before the run whose edit window has closed counts as a break, so a run is never left untold;
+   - never told: students on approved leave that day, and students the day's daily register already told about (a school switching mode that day).
+   The period's `notified_absent` keeps every id, so the same period is never told twice.
+7. **Saving keeps other markers' entries.** A save changes only the students in the saver's roll; entries of students outside it (marked earlier by the mentor or the office for the whole section) stay.
 
 **Staff check-in:**
 
@@ -206,11 +218,12 @@ School config `policies.attendance`:
 
 | Key | Default | Effect |
 | --- | --- | --- |
-| `student_mode` | daily | daily, or period (periods 1 to `periods_per_day`) |
+| `student_mode` | period (new schools; a school made before v1.7 keeps daily) | daily, or period (periods 1 to `periods_per_day`) |
 | `edit_window_hours` | 4 | Hours after `school_starts_at` the teacher may still change the day |
 | `school_starts_at` | 08:00 | Start of the window |
 | `late_entry_days` | 7 | Days the teacher may enter a missed day from paper |
 | `periods_per_day` | 8 | Periods in period mode |
+| `half_day_periods` | 4 | Periods held on an approved half day whose calendar entry gives no number |
 | `min_percent_alert` | 75 | The below-threshold line |
 | `staff.late_after` | 08:15 | A staff check-in after this is late |
 | `staff.geofence` | `{enabled: false}` | With `enabled`, `lat`, `lng` and `radius_m` (50–5,000), app check-ins must be inside |
@@ -221,6 +234,8 @@ Plus `locale.timezone` (the school clock) and `ATTENDANCE_QR_MINUTES` (5). See [
 
 **New abilities (Phase 4):** `calendar.view`, `calendar.manage`, `calendar.approve` (all school scope). The roles also gained `staff_attendance.enter` (Chief, Principal, Vice Principal), `staff_attendance.view` (Chief, Principal, Clerk) and `staff_attendance.mark:own` (Chief, Principal, Vice Principal, Clerk). The Attendance Officer duty holds `staff_attendance.enter` and `staff_attendance.view`. See [permissions.md](../permissions.md); existing schools get them with `php artisan identity:sync-roles --with-new-permissions`.
 
+**Electives (decision 0021):** a period-mode register's roll comes from `AttendanceRegister::rollFor`: in a timetabled, covered period it is the students who take the lesson's subject (an elective: only its takers, for everyone, so the % figures count only their periods); an uncovered period, no timetable or daily mode is the whole section. Anyone but the period's own teacher or substitute then sees only the students they reach (the office and the Class Mentor the whole section, a teacher of electives only their takers): the register, the paper template and import, the monthly register, the daily summary counts and below-threshold. A late-entry photo of the paper page is shown to an elective-only teacher only when they entered that day.
+
 **Fixed rules in code (not settings):**
 
 - nobody enters their own staff attendance by hand
@@ -228,6 +243,8 @@ Plus `locale.timezone` (the school clock) and `ATTENDANCE_QR_MINUTES` (5). See [
 - a late entry never overwrites a marked day, and always has a reason
 - after the window, only the office changes a day, with a reason
 - only approved holidays close the register
+- in period mode the Class Mentor marks only an uncovered period; a teacher on leave never marks their period
+- a period after a half day's periods is never marked
 - the geofence keeps only inside or outside, never the location
 
 ## 10. How to change it
@@ -249,8 +266,17 @@ Plus `locale.timezone` (the school clock) and `ATTENDANCE_QR_MINUTES` (5). See [
   - the Excel or CSV upload: template, dry run, commit
   - daily summary, monthly register and below threshold for the sections you may see
   - a parent reads their own child's days, never the class register or another child
+- [`PeriodAttendanceTest.php`](../../../backend/tests/Feature/Attendance/PeriodAttendanceTest.php) (decision 0020):
+  - a new school takes attendance by period with P, A, L only
+  - the subject teacher or substitute marks a period, the mentor only an uncovered one (no teacher, or the teacher on leave with no cover), the office any
+  - with no timetable, subject teachers of the section and the mentor mark any period
+  - each period's own edit window; late entry and upload per period for its own marker
+  - a half day holds only its periods; the summary lists the unmarked ones
+  - the day and the year as periods attended over held (leave not held): summary, monthly register cells, the parent's view, below threshold, the report card
+  - one notice per run of missed periods, naming the period and subject, never twice
+  - daily mode keeps HD
 - [`StaffAttendanceTest.php`](../../../backend/tests/Feature/Attendance/StaffAttendanceTest.php):
-  - **one test per level pair:** seven allowed pairs (Attendance Officer for class teacher, subject teacher and staff; Vice Principal and Principal for the Clerk; Principal for the Vice Principal; Chief for the Principal) and seven refused pairs (Attendance Officer for the Vice Principal, the Principal and another Clerk; Vice Principal for the Principal; Principal for the Chief; a Clerk without the duty; a class teacher)
+  - **one test per level pair:** seven allowed pairs (Attendance Officer for Class Mentor, subject teacher and staff; Vice Principal and Principal for the Clerk; Principal for the Vice Principal; Chief for the Principal) and seven refused pairs (Attendance Officer for the Vice Principal, the Principal and another Clerk; Vice Principal for the Principal; Principal for the Chief; a Clerk without the duty; a Class Mentor)
   - nobody records their own attendance, not even the Attendance Officer or the Chief
   - a manual entry needs a reason
   - the app button: late after the school's time, once a day
@@ -262,6 +288,11 @@ Plus `locale.timezone` (the school clock) and `ATTENDANCE_QR_MINUTES` (5). See [
 **Limits:**
 
 - Leave (LV) is not filled until Phase 5.
+- A teacher on half a day's leave is away for periods 1 to `half_day_periods` (first half) or the periods after (second half), so only those periods are uncovered for the mentor (`TeacherSchedule::onLeaveInPeriod`). Cover still lists every period of a half-day leave.
+- A holiday or half day approved after periods were marked applies to every figure: the day's registers count as H, and periods after a half day's last period are not held.
+- With a timetable in force, only periods with a lesson are "not marked yet" in the daily summary and needed for the mentor card's `marked`; a period with no lesson can still be marked. The card's `data.periods` has an `expected` count.
+- The daily summary counts a daily register from before a switch to period mode as that day's periods, as the tally does. The tally reads the settings once and the calendar in two queries for a range (`AttendanceSettings::periodsOnDates`).
+- A teacher whose period is uncovered (on leave) sees only their own students in it, not the whole section.
 - The attendance list screen gets its sections from `GET attendance/summary`, so someone with `attendance.mark` but no `attendance.view` would see an empty list. No role has that combination today.
 - `attendance.request_edit` (a teacher asking the office for a change) is in the catalogue but not built.
 - The biometric import reads one format (employee_code, date, in, out).
@@ -276,3 +307,5 @@ Plus `locale.timezone` (the school clock) and `ATTENDANCE_QR_MINUTES` (5). See [
 | 2026-11-27 | 5 | LV from approved student leave (`StudentLeaveDays`); staff attendance takes source `leave` with `leave_request_id` and `replaced`, written by approved leave as a system entry | Phase 5 leave, owner's rule 5 |
 | 2026-11-27 | 6 | `AttendanceRegister::roll` also gives the markbook its roll | Phase 6 |
 | 2026-11-28 | 9 | The paper-register template carries the export watermark and is audited (`export.made`); a register photo deleted under retention answers `410 removed_under_retention` | Phase 9 exports and DPDP retention |
+| 2026-11-29 | v1.7 | Attendance by period is the default for new schools: who marks a period (subject teacher or substitute, Class Mentor only when uncovered, office always), P/A/L, half days in the calendar, per-period edit window, figures from period registers everywhere (`AttendanceTally`), parents told once per run of missed periods; "Class Teacher" is now "Class Mentor" | Owner's session 7 (decision 0020) |
+| 2026-11-30 | v1.7 | Review fixes: saves keep other markers' entries; a teacher on leave sees only their own students; half-day staff leave covers half the periods; parent notices per run rewritten (out of order, gaps, electives, approved leave, daily register already told); holidays and half days approved after marking apply; only periods with a lesson are expected; the summary counts a pre-switch daily register; bounded queries for the tally | Session 7 review |

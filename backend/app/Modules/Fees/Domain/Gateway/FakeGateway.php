@@ -4,6 +4,8 @@ namespace App\Modules\Fees\Domain\Gateway;
 
 use App\Modules\Fees\Models\GatewayAccount;
 use App\Modules\Fees\Models\GatewayOrder;
+use App\Support\Integrations\ChecksEnv;
+use App\Support\Integrations\Provider;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -19,8 +21,16 @@ use LogicException;
  * webhook route the real gateway uses. Settlements are every payment it
  * made, as the real report would list them.
  */
-class FakeGateway implements PaymentGateway
+class FakeGateway implements PaymentGateway, Provider
 {
+    use ChecksEnv;
+
+    /** Integrations status: a local stand-in, nothing leaves the server. */
+    public static function local(): bool
+    {
+        return true;
+    }
+
     public function __construct()
     {
         if (! self::allowed()) {

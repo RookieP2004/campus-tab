@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
  *   school   everyone in the school
  *   role     accounts holding one of the named roles
  *   class    as "section", for every section of the named classes
- *   section  the section's students and their parents, its class teacher
+ *   section  the section's students and their parents, its Class Mentor
  *            and the subject teachers who teach there
  *
  * Sending (notices.send):

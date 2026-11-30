@@ -16,7 +16,7 @@ use App\Modules\People\Models\Student;
  *    Fee Collector): every student's dues, ledger and receipts;
  *  - a parent (child scope) or a student the school allows (own scope):
  *    their own dues, ledger and receipts;
- *  - a class teacher (class scope): only "paid" or "pending" for each
+ *  - a Class Mentor (class scope): only "paid" or "pending" for each
  *    student of their own section, never an amount (owner's rule 7).
  */
 class FeeAccess
@@ -40,7 +40,7 @@ class FeeAccess
         return $this->access->holdsAt($user, 'fees.pay_online', 'child') && $this->isChild($user, $student);
     }
 
-    /** "Paid or pending" for a section: its class teacher, or the office. */
+    /** "Paid or pending" for a section: its Class Mentor, or the office. */
     public function mayViewSectionStatus(User $user, Section $section): bool
     {
         if ($this->office($user)) {

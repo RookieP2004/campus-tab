@@ -19,7 +19,7 @@ Parts marked "Written by `php artisan report:generate`" are produced from the co
 | [01-overview.md](01-overview.md) | What Campus TAB is, who uses it, the architecture, how the parts link |
 | [02-request-journey.md](02-request-journey.md) | One request followed from screen to database and back, with the file at each step |
 | [modules/](modules/) | One page per module |
-| [frontend.md](frontend.md) | App structure, routing, state, design tokens, languages, themes; how to add a screen |
+| [frontend.md](frontend.md) | App structure, routing, state, design tokens and the fixed look, languages; how to add a screen |
 | [data-dictionary.md](data-dictionary.md) | Every collection and field |
 | [api.md](api.md) | Every request, in plain words and as a generated list |
 | [permissions.md](permissions.md) | The permission matrix as coded (from Phase 1) |
@@ -43,7 +43,6 @@ Parts marked "Written by `php artisan report:generate`" are produced from the co
 | Is the server up? | Sidebar footer: [`ServerStatus.tsx`](../../frontend/src/features/shell/ServerStatus.tsx) | `GET /api/v1/health` | [`System/Http/Controllers/HealthController.php`](../../backend/app/Modules/System/Http/Controllers/HealthController.php) → [`System/Domain/HealthCheck.php`](../../backend/app/Modules/System/Domain/HealthCheck.php) | none (pings MongoDB and Redis) |
 | Error messages from the API | every screen: [`lib/api.ts`](../../frontend/src/lib/api.ts) | every request | [`Support/Http/ApiExceptionRenderer.php`](../../backend/app/Support/Http/ApiExceptionRenderer.php) | none |
 | App shell and brand stack | [`features/shell/AppShell.tsx`](../../frontend/src/features/shell/AppShell.tsx), [`components/brand/BrandLockup.tsx`](../../frontend/src/components/brand/BrandLockup.tsx) | — | — | — |
-| Light, dark, Match device | Top bar: [`shared/ThemePicker.tsx`](../../frontend/src/shared/ThemePicker.tsx) | — (browser storage until Phase 1) | — | `localStorage` key `campus-tab:preferences` |
 | Language choice | Top bar: [`shared/LanguagePicker.tsx`](../../frontend/src/shared/LanguagePicker.tsx) | — (browser storage until Phase 1) | — | `localStorage` key `campus-tab:preferences` |
 | Colours and theme tokens | all screens | — | — | [`packages/ui/src/tokens.css`](../../packages/ui/src/tokens.css) |
 | Test database reset | — | — | [`tests/Concerns/RefreshMongoDatabase.php`](../../backend/tests/Concerns/RefreshMongoDatabase.php) | drops `campus_tab_test` |

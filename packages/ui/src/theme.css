@@ -3,11 +3,9 @@
  * classes such as bg-surface, text-muted, border-border, bg-primary-solid,
  * text-danger, bg-status-pending-bg. Import after tokens.css and tailwindcss.
  *
- * `inline` keeps the var() references, so switching data-theme on <html>
- * re-colours everything without rebuilding.
+ * `inline` keeps the var() references, so the .ct-nav scope in tokens.css
+ * re-colours the same classes inside the dark menu.
  */
-
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --font-sans: var(--ct-font-sans);
@@ -35,6 +33,17 @@
   --color-muted: var(--ct-text-muted);
   --color-border: var(--ct-border);
   --color-ring: var(--ct-focus-ring);
+
+  --color-nav: var(--ct-nav-bg);
+  --color-nav-surface: var(--ct-nav-surface);
+  --color-nav-fg: var(--ct-nav-text);
+  --color-nav-muted: var(--ct-nav-text-muted);
+  --color-nav-border: var(--ct-nav-border);
+  --color-nav-active: var(--ct-nav-active-bg);
+  --color-nav-active-fg: var(--ct-nav-active-text);
+  --color-nav-accent: var(--ct-nav-accent-text);
+  --color-nav-ring: var(--ct-nav-focus-ring);
+  --color-logo-tile: var(--ct-logo-tile);
 
   --color-status-draft-bg: var(--ct-status-draft-bg);
   --color-status-draft-fg: var(--ct-status-draft-fg);

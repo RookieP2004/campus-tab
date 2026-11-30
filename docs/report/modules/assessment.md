@@ -9,7 +9,7 @@
 **Exams and class tests.**
 
 - A **school exam** (periodic, half-yearly, annual, practical, project, internal) is scheduled by whoever holds `exams.schedule` (Principal, Clerk). Its papers start as drafts and open together.
-- A **class test** (weekly or monthly) is set by a teacher for their **own** subject-sections only (a class teacher also for their class); its papers open at once.
+- A **class test** (weekly or monthly) is set by a teacher for their **own** subject-sections only (a Class Mentor also for their class); its papers open at once.
 - Each **paper** is one section × one subject × one assessment, with the maximum marks and date, and the marks embedded.
 
 **The lifecycle**, each move permission-checked:
@@ -18,13 +18,13 @@
 | --- | --- | --- | --- |
 | draft | open | open | exams: `exams.schedule`; class tests: `tests.create` in scope |
 | open | submit (every student has a mark, AB or ML) | submitted | whoever may enter marks on it |
-| submitted | verify | verified | the class teacher (`marks.verify`) |
-| submitted, verified | send back with a note | open | the class teacher or the office |
+| submitted | verify | verified | the Class Mentor (`marks.verify`) |
+| submitted, verified | send back with a note | open | the Class Mentor or the office |
 | verified | lock (one paper, or every verified paper of an assessment, **in one transaction**) | locked | `marks.lock` (Principal, Clerk, a Vice Principal's wing) |
 | locked | publish (one or all, **in one transaction**) | published | `results.publish` |
 
 - **Auto-publish class tests** (`policies.marks.auto_publish_class_tests`): a class test is published at submit. Its marks **stay editable until it is locked** (owner's decision this session), and every change is audited.
-- **Who enters marks:** the subject teacher (subject scope), the Clerk (school scope, before lock), a Vice Principal for their wing. The class teacher **only if the school switches on `policies.marks.class_teacher_can_enter`** (the matrix's "Class (if enabled)").
+- **Who enters marks:** the subject teacher (subject scope), the Clerk (school scope, before lock), a Vice Principal for their wing. The Class Mentor **only if the school switches on `policies.marks.class_teacher_can_enter`** (the matrix's "Class (if enabled)").
 
 **The markbook** follows `Markbook.dc.html`:
 
@@ -55,7 +55,7 @@ There is **no "unlock marks"** action (owner's decision). `marks.unlock` and the
 
 **Who sees marks.** Staff see papers in their scope. **Students and parents see a paper only once it is published** (owner's rule), through `GET /results/students/{id}`, `GET /results/mine` and the Results screens. Publishing notifies them only that **results are out**, never the marks.
 
-**The completion grid**: sections down, subjects across, each cell the paper's state and how many marks are in. The class teacher sees their class; the Principal sees every section.
+**The completion grid**: sections down, subjects across, each cell the paper's state and how many marks are in. The Class Mentor sees their class; the Principal sees every section.
 
 ## 2. Who uses it and from which screens
 
@@ -64,7 +64,7 @@ Screens are in [frontend.md](../frontend.md#phase-6-tests-and-marks-screens).
 | Who | Screens |
 | --- | --- |
 | Subject teacher | `/tests` (my papers), `/tests/new` (class test), `/tests/papers/:id` (markbook), "Ask to correct" on a locked paper |
-| Class teacher | the papers of their class to verify or send back, the completion grid; class tests for their class |
+| Class Mentor | the papers of their class to verify or send back, the completion grid; class tests for their class |
 | Clerk | `/tests/new` (schedule exams), open all, lock, corrections |
 | Principal | lock and publish (one or all), `/tests/schemes`, corrections in `/approvals`, the completion grid |
 | Chief | the self-approved corrections card and list |
@@ -113,7 +113,7 @@ All are in the `school` group behind `module:assessment`. Creates and lifecycle 
 | `Models/Assessment.php` | an exam or class test |
 | `Models/Paper.php` | section × subject × assessment, marks embedded, `version` (ETag); marks audited one by one, so `marks` is left out of the automatic entry |
 | `Models/CorrectionRequest.php` | a correction: old, new, reasons, who, when, self_approved |
-| `Domain/PaperAccess.php` | who may view, enter (class teachers only with the setting), verify, lock, publish, correct, open |
+| `Domain/PaperAccess.php` | who may view, enter (Class Mentors only with the setting), verify, lock, publish, correct, open |
 | `Domain/Markbook.php` | the roll with marks; conditional save on the version; validation; a `marks.changed` audit entry per mark |
 | `Domain/PaperLifecycle.php` | open, submit (auto-publish), send back, verify, lock and publish in transactions; "results are out" |
 | `Domain/Corrections.php` | raise, approve (separate MFA step when self-raised, transaction, audit), reject |
@@ -185,6 +185,8 @@ See [configuration.md](../configuration.md).
 
 ## 9. Permissions and the rules behind them
 
+**Electives (decision 0021):** an elective paper's markbook holds only the students who take it (`Markbook::roll` passes the paper's subject to `AttendanceRegister::roll`), for everyone; a mark or a correction for anyone else is refused (`student_not_in_section`, `student_not_in_paper`), and a family's published results never list an elective the child does not take.
+
 | Ability | Chief | Principal | Vice Principal | Clerk | Class T. | Subject T. | Parent | Student |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `assessment.scheme` / `assessment.setup` | School | School | — | Setup | — | — | — | — |
@@ -218,7 +220,7 @@ Fixed rules in code:
   - **the four "done when" items:** a conflict (412) instead of an overwrite; a locked paper refusing edits by everyone; a post-lock change refused without the Principal (Clerk, teacher and Chief refused, step-up and typed reason required); old and new in the audit log
   - mark validation; the lifecycle order and who may do each move
   - class tests only in scope; auto-publish editable until lock
-  - the class-teacher setting; presets and scheme edits; weights total
+  - the Class Mentor setting; presets and scheme edits; weights total
   - self-approval needing a fresh code, flagged, on the Chief's dashboard, and the Chief notified
   - published-only results, with a notification that holds no marks
   - bulk lock and the completion grid

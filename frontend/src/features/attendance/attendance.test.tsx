@@ -88,7 +88,7 @@ const otherWrites = () => fakeApi.requests.filter((r) => r.method !== 'GET' && n
 
 describe('attendance taker', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
     fakeApi.me = classTeacher;
     day = registerDay();
@@ -200,23 +200,19 @@ describe('attendance taker', () => {
     expect(screen.queryByRole('button', { name: /Save attendance/ })).not.toBeInTheDocument();
   });
 
-  it('has no accessibility violations on the taker screen, in light and dark', async () => {
+  it('has no accessibility violations on the taker screen', async () => {
     document.title = 'Campus TAB';
     await renderApp('/attendance/sec1');
     await screen.findByRole('heading', { level: 1, name: '7-B attendance' });
 
-    for (const theme of ['light', 'dark'] as const) {
-      act(() => usePreferences.setState({ theme }));
-      await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', theme));
-      const results = await axe.run(document, { resultTypes: ['violations'] });
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-    }
+    const results = await axe.run(document, { resultTypes: ['violations'] });
+    expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });
 });
 
 describe('staff attendance', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 
@@ -306,7 +302,7 @@ describe('staff attendance', () => {
 
 describe('holiday calendar', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 
@@ -346,12 +342,12 @@ describe('holiday calendar', () => {
 
 describe('attendance reports and dashboard', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
     fakeApi.me = classTeacher;
   });
 
-  it('puts a big Take attendance button on the class teacher dashboard and makes Attendance the main phone tab', async () => {
+  it('puts a big Take attendance button on the Class Mentor dashboard and makes Attendance the main phone tab', async () => {
     const { device } = await import('@/test/setup');
     device.width = 375;
     fakeApi.handlers.push((request) =>
@@ -359,7 +355,7 @@ describe('attendance reports and dashboard', () => {
         ? json({
             data: {
               role: 'class_teacher',
-              roles: [{ name: 'class_teacher', label: 'Class Teacher' }],
+              roles: [{ name: 'class_teacher', label: 'Class Mentor' }],
               cards: [
                 { id: 'take_attendance.sec1', kind: 'action', title: 'dashboard.cards.takeAttendance', params: { section: '7-B' }, priority: 0, link: '/attendance/sec1', data: { section_id: 'sec1', date: TODAY, marked: false, absent: null, holiday: null } },
                 { id: 'check_in', kind: 'action', title: 'dashboard.cards.checkIn', priority: 2, link: '/attendance/me', data: { checked_in: false, in: null, out: null, late: false, late_after: '08:15' } },
@@ -424,5 +420,71 @@ describe('attendance reports and dashboard', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     await user.click(screen.getByRole('button', { name: 'Print' }));
     expect(print).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('attendance by period', () => {
+  beforeEach(async () => {
+    act(() => usePreferences.setState({ language: 'en' }));
+    await i18n.changeLanguage('en');
+    fakeApi.me = classTeacher;
+    puts = [];
+  });
+
+  it('offers only Present, Absent and Late, says who takes the period, and limits the periods to the half day', async () => {
+    const periodSettings = { ...settings, student_mode: 'period', half_day_periods: 4 };
+    day = registerDay({
+      period: 3,
+      mode: 'period',
+      codes: ['P', 'A', 'L'],
+      half_day: { title: 'Sports day', periods: 4 },
+      periods_held: 4,
+      periods_marked: [1],
+      lesson: { subject: 'English', teacher: 'Sunita Rao', substitute: null, starts: '09:20', ends: '10:00', uncovered: true },
+    });
+    fakeApi.handlers.push((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/attendance/settings')) return json({ data: periodSettings });
+      if (path.endsWith(`/attendance/sections/sec1/days/${day.date}`)) return json({ data: day });
+      return undefined;
+    });
+    const user = userEvent.setup();
+    await renderApp('/attendance/sec1?period=3');
+
+    expect(await screen.findByText(/only periods 1 to 4 are held/)).toBeInTheDocument();
+    expect(screen.getByTestId('lesson')).toHaveTextContent('English · Sunita Rao');
+    expect(screen.getByTestId('lesson')).toHaveTextContent('Nobody covers this period');
+    const picker = screen.getByRole('combobox', { name: 'Period' });
+    expect(within(picker).getAllByRole('option').map((o) => o.textContent)).toEqual(['Period 1 ✓', 'Period 2', 'Period 3', 'Period 4']);
+
+    await user.click(screen.getByRole('button', { name: 'More choices for Diya Gupta' }));
+    const group = within(screen.getByRole('group', { name: 'Status for Diya Gupta' }));
+    expect(group.getAllByRole('button').map((b) => b.textContent)).toEqual(['Present', 'Absent', 'Late']);
+  });
+
+  it('shows a part-attended day as its % in the monthly register', async () => {
+    fakeApi.handlers.push((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/attendance/settings')) return json({ data: { ...settings, student_mode: 'period' } });
+      if (path.endsWith('/attendance/register')) {
+        return json({
+          data: {
+            section: { id: 'sec1', label: '7-B' },
+            month: '2026-11',
+            mode: 'period',
+            dates: ['2026-11-24', '2026-11-25'],
+            half_days: [],
+            late_entries: [],
+            students: [{ id: 's1', name: 'Aarav Sharma', roll_no: 1, admission_no: 'A1', marks: { '2026-11-24': 75, '2026-11-25': 'P' }, percent: 87.5 }],
+          },
+        });
+      }
+      return undefined;
+    });
+    await renderApp('/attendance/register?section_id=sec1&month=2026-11');
+
+    const row = (await screen.findByRole('rowheader', { name: 'Aarav Sharma' })).closest('tr') as HTMLElement;
+    expect(within(row).getByTitle("75% of the day's periods attended")).toHaveTextContent('75%');
+    expect(within(row).getByText('87.5%')).toBeInTheDocument();
   });
 });

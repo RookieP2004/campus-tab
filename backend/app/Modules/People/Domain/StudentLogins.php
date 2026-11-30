@@ -90,7 +90,7 @@ class StudentLogins
             }
         }
 
-        $login = self::loginName($student->admission_no);
+        $login = self::freeLoginName(self::loginName((string) $student->admission_no));
 
         $user = AuditRecorder::muted(fn () => User::create([
             'name' => $student->name,
@@ -111,9 +111,37 @@ class StudentLogins
         return $user;
     }
 
-    /** From the admission number: "SPS/2026/0412" becomes "sps20260412". */
+    /**
+     * From the admission number, lower case, letters and digits only:
+     * "SPS/2026/0412" becomes "sps20260412". An imported old number that
+     * does not start with a letter gets an "s" in front ("2015/0123" becomes
+     * "s20150123"), so it is never read as a phone number at sign-in; one
+     * with no letter or digit at all becomes "student".
+     */
     public static function loginName(string $admissionNo): string
     {
-        return mb_strtolower(preg_replace('/[^A-Za-z0-9]/', '', $admissionNo) ?? '');
+        $name = mb_strtolower(preg_replace('/[^A-Za-z0-9]/', '', $admissionNo) ?? '');
+
+        if ($name === '') {
+            return 'student';
+        }
+
+        return ctype_alpha($name[0]) ? $name : 's'.$name;
+    }
+
+    /**
+     * Two admission numbers can give the same name (an imported "A-12" and
+     * "A12"), or another account may hold it already: the later one gets
+     * "_2", "_3" and so on.
+     */
+    private static function freeLoginName(string $base): string
+    {
+        $name = $base;
+
+        for ($n = 2; User::query()->withTrashed()->where('username', $name)->exists(); $n++) {
+            $name = $base.'_'.$n;
+        }
+
+        return $name;
     }
 }

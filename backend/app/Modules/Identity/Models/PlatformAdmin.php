@@ -23,6 +23,7 @@ use MongoDB\Laravel\Auth\User as Authenticatable;
  * @property string $id
  * @property string $name
  * @property string $email
+ * @property string|null $phone own mobile (E.164), set only on the server (platform:admin-phone); the console sends its SMS tests here
  * @property string|null $password
  * @property array{enabled?: bool, enrolled_at?: string|null, last_timestep?: int|null} $mfa
  * @property string|null $mfa_secret
@@ -50,7 +51,7 @@ class PlatformAdmin extends Authenticatable
     protected $table = 'platform_admins';
 
     /** @var list<string> */
-    protected $fillable = ['name', 'email', 'password', 'mfa', 'status'];
+    protected $fillable = ['name', 'email', 'phone', 'password', 'mfa', 'status'];
 
     /** @var list<string> */
     protected $hidden = ['password', 'remember_token', 'mfa', 'mfa_secret', 'mfa_pending_secret', 'mfa_recovery_codes', 'password_link_hash'];

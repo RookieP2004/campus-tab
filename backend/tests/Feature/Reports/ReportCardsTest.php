@@ -199,7 +199,7 @@ it('lets teachers add remarks within their scope, and a change after review send
     $id = (string) $card->getKey();
     $maths = (string) $this->maths->getKey();
 
-    // The class teacher gets the co-scholastic areas and grades to choose from; a subject teacher does not.
+    // The Class Mentor gets the co-scholastic areas and grades to choose from; a subject teacher does not.
     $this->actingWithToken($this->classTeacher['user'])->getJson("/api/v1/report-cards/{$id}")->assertOk()
         ->assertJsonPath('data.co_scholastic_options.grades', ['A', 'B', 'C', 'D', 'E'])
         ->assertJsonPath('data.co_scholastic_options.areas.discipline', 'Discipline');

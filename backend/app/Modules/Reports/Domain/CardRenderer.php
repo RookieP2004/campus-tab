@@ -4,11 +4,11 @@ namespace App\Modules\Reports\Domain;
 
 use App\Modules\Reports\Models\ReportCard;
 use App\Modules\Reports\Models\ReportTemplate;
+use App\Support\Files\SchoolFiles;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Builds the card's printable HTML from the template's blocks, in their
@@ -30,7 +30,7 @@ class CardRenderer
         $snapshot = $card->snapshot;
         $parts = [];
 
-        if ($template->letterhead !== null && Storage::disk('local')->exists($template->letterhead['path'])) {
+        if ($template->letterhead !== null && SchoolFiles::disk()->exists($template->letterhead['path'])) {
             $parts[] = '<img class="letterhead" alt="" src="'.self::dataUri($template->letterhead['path'], $template->letterhead['mime']).'">';
         }
 
@@ -86,7 +86,7 @@ class CardRenderer
      */
     private function header(ReportCard $card, array $school, \Closure $t): string
     {
-        $logo = $school['logo_path'] !== null && Storage::disk('local')->exists($school['logo_path'])
+        $logo = $school['logo_path'] !== null && SchoolFiles::disk()->exists($school['logo_path'])
             ? '<img alt="" src="'.self::dataUri($school['logo_path'], str_ends_with($school['logo_path'], '.svg') ? 'image/svg+xml' : 'image/png').'">'
             : '';
 
@@ -164,6 +164,13 @@ class CardRenderer
         if ($a === null || $a['working'] === 0) {
             return '';
         }
+        // Period mode: periods attended / periods held, over the working days.
+        if (($a['mode'] ?? 'daily') === 'period' && isset($a['percent'])) {
+            $percent = rtrim(rtrim(number_format((float) $a['percent'], 1, '.', ''), '0'), '.');
+
+            return '<h2>'.$t('attendance').'</h2><p>'.$t('attendance_line_periods', ['percent' => $percent, 'working' => (string) $a['working']]).'</p>';
+        }
+
         $present = rtrim(rtrim(number_format($a['present_halves'] / 2, 1, '.', ''), '0'), '.');
 
         return '<h2>'.$t('attendance').'</h2><p>'.$t('attendance_line', ['present' => $present, 'working' => (string) $a['working']]).'</p>';
@@ -181,10 +188,14 @@ class CardRenderer
         $names = array_column((array) ($snapshot['subjects'] ?? []), 'subject', 'subject_id');
         $rows = '';
         foreach ($remarks as $subjectId => $text) {
-            $rows .= '<tr><td>'.e($names[$subjectId] ?? '').'</td><td>'.nl2br(e($text)).'</td></tr>';
+            // Only the subjects on this card: never an elective the student does not take (decision 0021).
+            if (! isset($names[$subjectId])) {
+                continue;
+            }
+            $rows .= '<tr><td>'.e($names[$subjectId]).'</td><td>'.nl2br(e($text)).'</td></tr>';
         }
 
-        return '<h2>'.$t('descriptive').'</h2><table>'.$rows.'</table>';
+        return $rows === '' ? '' : '<h2>'.$t('descriptive').'</h2><table>'.$rows.'</table>';
     }
 
     /**
@@ -220,6 +231,6 @@ class CardRenderer
 
     private static function dataUri(string $path, string $mime): string
     {
-        return 'data:'.$mime.';base64,'.base64_encode((string) Storage::disk('local')->get($path));
+        return 'data:'.$mime.';base64,'.base64_encode((string) SchoolFiles::disk()->get($path));
     }
 }

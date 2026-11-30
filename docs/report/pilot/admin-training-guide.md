@@ -9,7 +9,7 @@ For the people who run Campus TAB at a school: the Chief Admin, the Principal an
 1. Enter your **school code** (on your ID card or the school's letter), then your email or phone and password.
 2. Type the 6-digit code from your authenticator app.
 3. The **Home** page shows your own jobs for today. The menu on the left (or the bottom bar on a phone) has your screens; you see only what your role allows.
-4. Top bar: **search** (Ctrl K), **New** (quick create), the **bell** (notifications), and your **account menu** (language, theme, devices, privacy, sign out).
+4. Top bar: **search** (Ctrl K), **New** (quick create), the **bell** (notifications), and your **account menu** (language, devices, privacy, sign out).
 
 ![Sign in](img/01-sign-in.jpg)
 ![The Principal's home page](img/02-home-principal.jpg)
@@ -30,7 +30,7 @@ For the people who run Campus TAB at a school: the Chief Admin, the Principal an
 
 **Attendance (teachers):** open **Attendance**, everyone starts as present, tap the absent ones, **Save**. It takes under a minute for a class of 45. If the internet is down, keep the paper register and enter it later (with a reason).
 
-**Leave:** staff apply in **Leave**. The Clerk checks, the Principal decides in **Approvals**. Parents apply for their child; the class teacher decides.
+**Leave:** staff apply in **Leave**. The Clerk checks, the Principal decides in **Approvals**. Parents apply for their child; the Class Mentor decides.
 
 **Fees (Fee Collector):** **Fees → Counter**: find the student, take the amount, choose the mode, print the receipt. At the end of the day **close the counter**; the Clerk or Principal confirms the count.
 
@@ -41,7 +41,7 @@ For the people who run Campus TAB at a school: the Chief Admin, the Principal an
 ## Part 4. Tests, marks and report cards
 
 1. The Principal sets the **assessment scheme** once (Tests → Schemes). Teachers create class tests for their own subjects; the office schedules exams.
-2. Teachers enter marks in the **markbook** (keyboard, paste from Excel). Then: submit → class teacher verifies → office locks → Principal publishes.
+2. Teachers enter marks in the **markbook** (keyboard, paste from Excel). Then: submit → Class Mentor verifies → office locks → Principal publishes.
 3. A **locked** mark changes only through a correction request that the Principal approves from their own account with a fresh code.
 4. **Report cards:** generate for a section, review, publish. Each card has a QR code anyone can check.
 

@@ -28,14 +28,22 @@ Defined in [`backend/.env.example`](../../backend/.env.example). In Docker, [`in
 | `BROADCAST_CONNECTION` | `reverb` | Live updates through Reverb |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | dev placeholders | Reverb credentials; secret outside development |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | `reverb`, `8080`, `http` | How the API reaches Reverb |
-| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT` | `smtp`, `mailpit`, `1025` | Outgoing email (Mailpit catches it in dev) |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT` | `smtp`, `mailpit`, `1025` | Outgoing email (Mailpit catches it in dev). `smtp` (any SMTP server, Amazon SES's SMTP interface included), `ses` (SES API), `log`, `array`. See [third-party keys](how-to/third-party-keys.md) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | none | SMTP sign-in; secret |
 | `MAIL_FROM_ADDRESS` | `no-reply@campustab.local` | Sender address |
-| `AWS_*` | empty, `ap-south-1` | Object storage for files (from Phase 2) |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` | empty, `ap-south-1` | Amazon SES API keys (`MAIL_MAILER=ses`); secret |
+| `FILES_DISK` | `local` | Disk for every school file (register photos, notice attachments, leave documents, import uploads, report cards, letterheads, logo): `local` or `s3`, used by all modules through `App\Support\Files\SchoolFiles`. Reported by `integrations:check` |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_USE_PATH_STYLE_ENDPOINT` | empty, `ap-south-1`, `false` | Any S3-compatible store (AWS S3, Cloudflare R2, DigitalOcean Spaces) for the `s3` disk; a private bucket, files served only through the API's signed links. Fall back to the older `AWS_*` names. Needs `league/flysystem-aws-s3-v3` (installed) |
+| `RAZORPAY_LIVE_ENABLED` | `false` | When `true`, a school may save Razorpay live keys (`rzp_live_`); test keys are always accepted. The keys themselves are per school, encrypted |
+| `RAZORPAY_API_URL` | `https://api.razorpay.com/v1` | Razorpay API base |
 | `REPORT_PATH` | `/docs/report` in Docker, else `../docs/report` | Where `report:generate` writes |
 | `LICENCE_KEY_PEPPER` | none; `php artisan licence:keygen --write` | Secret for hashing licence keys. Changing it invalidates every issued key |
 | `LICENCE_SIGNING_SECRET_KEY`, `LICENCE_SIGNING_PUBLIC_KEY` | none; `php artisan licence:keygen --write` | Ed25519 pair (base64) that signs and checks licence payloads; secret |
 | `LICENCE_GRACE_DAYS` | `15` | Days after the licence ends with a banner, before read-only |
-| `SMS_DRIVER` | `log` | Text messages (OTP, password links): `log` writes them to `storage/logs/laravel.log`; `array` keeps them in memory (tests). Both are allowed **only** when `APP_ENV` is `local` or `testing`; anywhere else a missing or local-only driver stops the app at start-up |
+| `SMS_DRIVER` | `log` | Text messages (OTP, password links): `log` writes them to `storage/logs/laravel.log`; `array` keeps them in memory (tests). Both are allowed **only** when `APP_ENV` is `local` or `testing`; anywhere else a missing or local-only driver stops the app at start-up. `msg91` sends through MSG91 (India) with DLT templates |
+| `MSG91_AUTH_KEY`, `MSG91_SENDER_ID` | none | MSG91 auth key (secret) and the DLT-approved sender id (header) |
+| `MSG91_TEMPLATE_PARENT_OTP`, `MSG91_TEMPLATE_ACTIVATION_OTP`, `MSG91_TEMPLATE_PASSWORD_SET_LINK`, `MSG91_TEMPLATE_PASSWORD_RESET_LINK`, `MSG91_TEMPLATE_PASSWORD_CHANGED`, `MSG91_TEMPLATE_CHIEF_RECOVERY_OTP`, `MSG91_TEMPLATE_INTEGRATION_TEST` | none | One DLT template id per SMS message type; a send whose type has no id is refused. Texts and DLT steps: [third-party keys](how-to/third-party-keys.md) |
+| `MSG91_BASE_URL`, `MSG91_ROUTE`, `MSG91_COUNTRY` | `https://api.msg91.com`, `4`, `91` | MSG91 API base, route (4 = transactional) and country code |
 | `TENANCY_QUERY_GUARD` | `log` | `log` warns about school-data queries without `tenant_id`; `record` (tests) fails the test; `off` |
 | `SIGN_IN_IP_MAX_FAILURES` | `100` | Failed sign-ins per IP per 15 minutes before `429` (bulk abuse only; many people share an IP) |
 | `PARENT_OTP_IP_MAX_SENDS` | `60` | Parent OTP sends per IP per 10 minutes |
@@ -82,7 +90,7 @@ Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `W
 | `licensing.php` | `modules` | Modules a licence can switch on: attendance, leave, assessment, reports, fees, communication, and (v1.5) timetable, events, ptm, exam_schedule |
 | `licensing.php` | `activation.*` | OTP minutes (10), tries (5), sends per 10 minutes (3) |
 | `tenancy.php` | `platform_collections` | Collections that are not school data (decision 0005) |
-| `identity.php` | `languages`, `default_language`, `themes`, `default_theme` | Every language the app ships (any user may pick any of them), English and Match device by default |
+| `identity.php` | `languages`, `default_language` | Every language the app ships (any user may pick any of them), English by default. There is no theme setting: the look is fixed |
 | `identity.php` | `mfa.*` | Required from level 60; challenge 5 minutes and 5 tries; 10 recovery codes; TOTP window ±1 step; enrol-only session 30 minutes |
 | `identity.php` | `step_up.*` | Valid 10 minutes; actions `export`, `permanent_delete`, `role_edit` (roles and users' roles), `marks_correction_approve` (Phase 6; `marks_unlock` removed), `support_grant`, `mfa_reset`. Later phases add fee rebates, waivers and locked-mark approvals |
 | `identity.php` | `sign_in.*` | 5 failures in a row lock an account for 15 minutes; per-IP limit from `SIGN_IN_IP_MAX_FAILURES` |
@@ -93,6 +101,11 @@ Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `W
 | `permissions.php` | `abilities`, `scopes`, `roles`, `duties` | The permission catalogue, the default matrix, the duty allow-lists ([permissions.md](permissions.md)) |
 | `audit.php` | `purge_after_days`, `recyclable` | 30 days in the recycle bin before purge; models listed in the bin |
 | `session.php` | `expire_on_close` | Always true: no "remember me" |
+| `integrations.php` | `services.*` | The outside services (sms, mail, storage, push, payments): the setting that picks each one's driver, its default, the local-only drivers, and one line per driver class. A new provider is one class plus one line here ([third-party keys](how-to/third-party-keys.md)) |
+| `integrations.php` | `console.*` | Console test sends: 3 per admin per 10 minutes; live checks: 6 per admin per 10 minutes |
+| `services.php` | `sms.msg91.*` | MSG91 auth key, sender id, route, and the DLT template id per SMS message type (from `MSG91_*`) |
+| `filesystems.php` | `files_disk`, `disks.s3` | `FILES_DISK`; the S3-compatible disk (private visibility) from `S3_*` |
+| `fees.php` | `gateway.razorpay_live` | `RAZORPAY_LIVE_ENABLED`: live Razorpay keys accepted |
 
 ### Phase 1 part C settings
 
@@ -108,6 +121,7 @@ Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `W
 ### Phase 2 settings
 
 - **School config `sign_in.methods`:** add `student_login` to switch student sign-in on (off by default).
+- **School config `sign_in.automatic_parent_logins`:** `true` (the default; also when missing) gives each guardian with a phone a parent login at admission; `false` stops it. Turning it back on gives the guardians admitted meanwhile their logins.
 - **The licence's `seats.students`:** the student seat limit. Admission and import are refused past it; there is a warning from 90%.
 - **Import limits:** a file is up to 10 MB with 5,000 rows (`Spreadsheet::MAX_ROWS`); progress is written every 25 rows.
 - **Custom fields:** at most 50 per entity and scope (`FieldRules::MAX_PER_SCOPE`).
@@ -204,6 +218,7 @@ The language settings never limit anyone: every user may always pick any languag
 | `academic.terms` | 1–4 names (Term 1, Term 2) | Chief, Principal |
 | `modules.attendance` … `modules.communication` | true/false (true when licensed); can't be on unless licensed | Chief |
 | `sign_in.methods` | password, parent_otp (both) | Chief |
+| `sign_in.automatic_parent_logins` | true (missing counts as true) | Chief |
 | `policies.attendance.student_mode` | daily, period (daily) | Chief, Principal |
 | `policies.attendance.edit_window_hours` | 0–168 (4) | Chief, Principal |
 | `policies.attendance.min_percent_alert` | 0–100 (75) | Chief, Principal |
@@ -226,7 +241,7 @@ What the attendance keys do:
 | `policies.leave.escalate_after_hours` | 1–336 (48) | Chief, Principal |
 | `policies.leave.student_principal_after_days` | 1–60 (3): longer student leave is also shown to the Principal | Chief, Principal |
 | `policies.marks.auto_publish_class_tests` | true/false (true): a class test is published at submit and stays editable until locked | Chief, Principal |
-| `policies.marks.class_teacher_can_enter` | true/false (false): class teachers may type marks for their class | Chief, Principal |
+| `policies.marks.class_teacher_can_enter` | true/false (false): Class Mentors may type marks for their class | Chief, Principal |
 | `policies.fees.gateway` | none, razorpay (none) | Chief, Principal |
 | `policies.fees.waiver_by` | principal, chief (principal) | Chief, Principal |
 | `policies.fees.receipt_prefix` | text or null (null) | Chief, Principal |
@@ -237,6 +252,7 @@ What the attendance keys do:
 | `policies.ptm.change_cutoff_hours` | 0–168 (24): parents change or cancel until then | Chief, Principal |
 | `policies.ptm.remind_before_hours` | 1–168 (24) | Chief, Principal |
 | `policies.exam_schedule.max_duties_per_day` | 1–8 (2) | Chief, Principal |
+| `policies.people.admission_no_format` | **Retired, ignored.** Admission numbers follow one fixed pattern for every school, `<school code up to the first dash>/<academic year's start year>/<4 digits>` (e.g. SPS/2026/0413), see [People](modules/people.md). The schema still accepts the key so settings saved with it stay valid | — |
 | `modules.timetable` · `events` · `ptm` · `exam_schedule` | true/false; can't be on unless licensed | Chief |
 | `policies.exports.chief_alert_rows` | integer (not set: `EXPORT_LARGE_ROWS`, 1,000) | Chief, Principal |
 

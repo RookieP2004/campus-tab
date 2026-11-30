@@ -11,8 +11,8 @@ use App\Support\Http\ApiException;
 use App\Support\Models\ClosedYears;
 
 /**
- * The markbook for one paper: the section's roll with each student's mark,
- * and saving changed cells.
+ * The markbook for one paper: the section's roll (for an elective, only the
+ * students who take it) with each student's mark, and saving changed cells.
  *
  *  - Online only (owner's rule): there is no offline entry; a save that
  *    fails is kept on screen until it goes through.
@@ -44,7 +44,8 @@ class Markbook
     {
         $section = Section::query()->find($paper->section_id);
 
-        return $section instanceof Section ? $this->register->roll($section) : [];
+        // An elective paper: only the students who take it (decision 0021).
+        return $section instanceof Section ? $this->register->roll($section, $paper->subject_id) : [];
     }
 
     /**

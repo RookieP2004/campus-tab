@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Copy, KeyRound, Plus, ShieldAlert } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Copy, KeyRound, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -83,15 +83,47 @@ export function ConsoleSchoolsPage() {
   );
 }
 
+/** The value once it has stopped changing for `ms`. */
+function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+const emptySchoolForm = { name: '', city: '', email: '', phone: '' };
+
 function CreateSchoolDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ code: '', name: '', email: '', phone: '' });
+  const [form, setForm] = useState(emptySchoolForm);
+  const name = useDebounced(form.name.trim(), 400);
+  const city = useDebounced(form.city.trim(), 400);
+  // The console makes the code; nobody types it. It stays put until the
+  // name or city changes or the admin asks for another one.
+  const generated = useQuery({
+    queryKey: ['console', 'school-code', name, city],
+    queryFn: consoleSchools.generateCode(name, city),
+    enabled: open && name !== '',
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+  const settled = name === form.name.trim() && city === form.city.trim();
+  const code = name !== '' && settled ? (generated.data?.code ?? '') : '';
   const create = useMutation({
-    mutationFn: () => consoleSchools.create({ code: form.code.trim().toUpperCase(), name: form.name.trim(), email: form.email.trim() || undefined, phone: form.phone.trim() || undefined } as never),
+    mutationFn: () =>
+      consoleSchools.create({
+        code,
+        name: form.name.trim(),
+        city: form.city.trim() || undefined,
+        email: form.email.trim() || undefined,
+        phone: form.phone.trim() || undefined,
+      }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: schoolsKey });
-      setForm({ code: '', name: '', email: '', phone: '' });
+      setForm(emptySchoolForm);
       onClose();
     },
   });
@@ -108,11 +140,30 @@ function CreateSchoolDialog({ open, onClose }: { open: boolean; onClose: () => v
         noValidate
       >
         {create.isError && Object.keys(fieldErrors).length === 0 ? <Alert tone="danger">{errorText(t, create.error)}</Alert> : null}
-        <Field label={t('console.schools.code')} hint={t('console.schools.codeHint')} error={fieldErrors.code?.[0]}>
-          {(p) => <Input {...p} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} className="font-mono uppercase" />}
-        </Field>
         <Field label={t('console.schools.name')} error={fieldErrors.name?.[0]}>
           {(p) => <Input {...p} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}
+        </Field>
+        <Field label={t('console.schools.city')} hint={t('console.schools.cityHint')} error={fieldErrors.city?.[0]}>
+          {(p) => <Input {...p} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />}
+        </Field>
+        <Field label={t('console.schools.code')} hint={code !== '' ? t('console.schools.codeHint') : t('console.schools.codePending')} error={fieldErrors.code?.[0]}>
+          {(p) => (
+            <div className="flex gap-2">
+              <Input {...p} value={code} readOnly className="font-mono" />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={name === '' || !settled || generated.isFetching}
+                onClick={() => {
+                  create.reset();
+                  void generated.refetch();
+                }}
+              >
+                <RefreshCw aria-hidden="true" />
+                {t('console.schools.regenerate')}
+              </Button>
+            </div>
+          )}
         </Field>
         <Field label={t('console.schools.email')} hint={t('console.schools.contactHint')} error={fieldErrors.email?.[0]}>
           {(p) => <Input {...p} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
@@ -124,7 +175,7 @@ function CreateSchoolDialog({ open, onClose }: { open: boolean; onClose: () => v
           <Button type="button" variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" disabled={create.isPending || code === '' || generated.isFetching}>
             {t('console.schools.create')}
           </Button>
         </div>

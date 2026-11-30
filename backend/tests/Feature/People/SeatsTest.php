@@ -59,13 +59,14 @@ it('refuses a new staff account past the staff seats, with a clear message', fun
         ->assertStatus(422)->assertJsonPath('error.details.kind', 'staff');
 });
 
-it('never counts parents: a parent login works with every staff seat taken', function () {
+it('never counts parents: admission makes the parent login with every staff seat taken', function () {
     $this->schoolUser($this->tenant, Role::ClassTeacher);
     $this->schoolUser($this->tenant, Role::Staff);
-    $student = $this->enrol($this->tenant, $this->sections['A'], 'Aarav Patel');
-    $guardian = $this->guardianOf($this->tenant, $student);
 
-    $this->actingWithToken($this->chief)->postJson('/api/v1/guardians/'.$guardian->getKey().'/parent-login')->assertCreated();
+    $this->actingWithToken($this->chief)->postJson('/api/v1/students', [
+        'name' => 'Aarav Patel', 'dob' => '2014-05-21', 'gender' => 'male', 'section_id' => (string) $this->sections['A']->getKey(),
+        'guardians' => [['name' => 'Suresh Patel', 'phone' => '9800011122']],
+    ])->assertCreated()->assertJsonPath('data.guardians.0.parent_login', true);
     expect(staffCount($this)['used'])->toBe(3);
 });
 

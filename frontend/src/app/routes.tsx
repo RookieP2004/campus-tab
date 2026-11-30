@@ -115,6 +115,7 @@ export const routes: RouteObject[] = [
       { path: 'settings/custom-fields', lazy: page(() => import('@/features/customisation/CustomFieldsPage'), 'CustomFieldsPage') },
       { path: 'imports/:entity', lazy: page(() => import('@/features/people/ImportPage'), 'ImportPage') },
       { path: 'sections/:id/setup-codes', lazy: page(() => import('@/features/people/SetupCodesPage'), 'SetupCodesPage') },
+      { path: 'sections/:id/electives', lazy: page(() => import('@/features/people/ElectivesPage'), 'SectionElectivesPage') },
       { path: '*', lazy: page(() => import('@/features/home/NotFoundPage'), 'NotFoundPage') },
     ],
   },

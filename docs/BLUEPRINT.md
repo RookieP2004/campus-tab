@@ -8,10 +8,10 @@ We build Campus TAB, one multi-tenant school platform under our brand. Each scho
 
 **The design calls that matter most**
 
-- **Authority = role + assignment + scope.** One teacher can be class teacher of 7-B and Maths teacher of 8-A and 8-B at the same time. Their powers follow those assignments, not separate logins.
+- **Authority = role + assignment + scope.** One teacher can be Class Mentor of 7-B and Maths teacher of 8-A and 8-B at the same time. Their powers follow those assignments, not separate logins.
 - **Ten ranked levels,** from our Platform Admin down to Student. Parent is added: the brief missed it, Indian schools expect a parent app, and online fee payment needs it.
 - **Staff leave runs Staff → Clerk (verify) → Principal (decide).** The applicant sees every step live. Approved leave writes into staff attendance and lists the classes that need a substitute.
-- **One assessment engine for every test** — weekly, monthly, half-yearly, annual. Subject teacher enters, class teacher verifies, principal or clerk locks and publishes. Any change after lock is a correction request that only the Principal can approve, from their own account.
+- **One assessment engine for every test** — weekly, monthly, half-yearly, annual. Subject teacher enters, Class Mentor verifies, principal or clerk locks and publishes. Any change after lock is a correction request that only the Principal can approve, from their own account.
 - **The yearly report card is computed, not typed.** Each school's Principal sets up its own board, scheme and report format; the PDF carries a QR code that proves it is genuine.
 - **Fees are fully school-defined.** Principal and Clerk build the fee plans. Online payments mark themselves paid, counter payments are entered by fee staff, and only the Principal grants rebates or waivers. Every rupee keeps its history.
 - **Every custom column has an owner level and a scope** (subject, class, school). Nobody can change a field owned above their level. Values are stored as JSON on the record — this is where "JSON based" pays off.
@@ -49,7 +49,7 @@ Indian leaders win on board compliance, fee collection and WhatsApp reach to par
 
 **Patterns we adopt**
 
-- Approval chains per leave type with stages that can be switched on or off — the same idea as [Odoo's school leave app](https://apps.odoo.com/apps/modules/16.0/do_school_leave), which toggles class teacher, coordinator and principal stages.
+- Approval chains per leave type with stages that can be switched on or off — the same idea as [Odoo's school leave app](https://apps.odoo.com/apps/modules/16.0/do_school_leave), which toggles Class Mentor, coordinator and principal stages.
 - Plan for poor internet: only [67.4% of Indian schools had internet in 2025-26](https://www.freepressjournal.in/education/udise-2025-26-2472-crore-students-103-crore-teachers-1-in-3-schools-still-without-internet). Campus TAB stays online-only, with a paper fallback that the teacher enters later.
 - Buyers check board support, UDISE+ and NEP fit, fees, WhatsApp parent access and clear pricing first ([buyer checklist](https://schoolites.com/compare/top-10-school-management-software-india)).
 - UPI fee payments carry zero MDR by RBI rule, so online fees cost schools little ([source](https://schoolites.com/school-fee-payment-gateway)).
@@ -67,7 +67,7 @@ v1 ships everything in your brief — now including fees — plus parent access,
 | Staff information | Profile, designation, teaching or non-teaching, documents | v1 | Principal creates and removes staff |
 | My Dashboard | Role-based home for every login | v1 | Brief |
 | Attendance | Students daily or period-wise; staff check-in; holiday calendar | v1 | Brief |
-| Leave | Staff two-stage approval; student leave via parent and class teacher; balances | v1 | Brief |
+| Leave | Staff two-stage approval; student leave via parent and Class Mentor; balances | v1 | Brief |
 | Tests and marks | Weekly, monthly, half-yearly, annual; markbook; lock and publish | v1 | Brief |
 | Yearly report card | School-defined scheme and template, PDF, QR verification, promotion | v1 | Brief |
 | Fees | School-defined fee heads and plans, online and counter payments, receipts, full history, rebates and waivers, dues reports | v1 | Chairman's decision |
@@ -124,6 +124,7 @@ Activation runs in five steps:
 ### One app, many schools
 
 - At first launch the user enters a **school code** (for example `SUNRISE-BPL`), opens a school sub-domain, or scans the school's QR code.
+- **School codes are made by the console** (v1.7): the name's initials, a short city part and 3 random characters from the licence-key alphabet, like `SPS-BPL-7K3`; never typed, unique, and fixed once the school is active. Admission numbers follow the code: `<short code>/<year>/<4 digits>`, like `SPS/2026/0413`, always automatic (the import of existing students may keep old ones).
 - The app calls `GET /public/tenants/{code}/config` and receives public branding only: name, logo, accent colour, languages, login methods. Nothing private loads before sign-in.
 - Brand stack on every screen: our logo and app name top-left, the school's logo and name directly below.
 
@@ -174,7 +175,7 @@ Ten levels rank who can do what. A user can manage only people below their own l
 | 80 | Principal | Head of school | Create and remove staff, final leave decision, assessment scheme, publish results, school-wide columns, report template | Branding, licence, permanent delete |
 | 70 | Vice Principal / Coordinator | Optional, per wing (e.g. Primary) | Principal powers for their wing, or as a dated delegate | Act outside their wing |
 | 60 | Clerk | Office staff | Admissions, records, leave verification (stage 1), exam administration, certificates, clerical fields | Final leave decision; change locked marks (can only request a correction) |
-| 50 | Class Teacher | A teacher, by assignment | Own section: attendance, remarks, co-scholastic grades, marks verification, class columns, student leave | Act on other sections |
+| 50 | Class Mentor | A teacher, by assignment | Own section: attendance, remarks, co-scholastic grades, marks verification, class columns, student leave | Act on other sections |
 | 40 | Subject Teacher | A teacher, by assignment | Own subject-sections: class tests, marks entry, subject columns | Touch other subjects' marks |
 | 30 | Staff | Non-teaching staff | Own attendance, leave, profile, notices | Student records |
 | 20 | Parent / Guardian | Linked to one or more children | Children's attendance, tests, report card, notices, child leave | See other children |
@@ -188,6 +189,7 @@ Ten levels rank who can do what. A user can manage only people below their own l
 - **"Delete staff" means deactivate.** The Principal removes access and the record moves to the recycle bin; history stays for audit. Only the Chief can purge it permanently, after 30 days. This is a deliberate safety change to your brief: one wrong click should never erase years of attendance and marks.
 
 * **Fee Collector is a duty, not a level.** The Principal gives it to any staff member or clerk who takes fees at the counter; it adds fee-collection rights and nothing else.
+* **Staff Affairs is a duty too** (v1.7). The Principal gives it to a Clerk or other non-teaching staff; the holder allocates any teacher's Class Mentor section and subject-section pairs (never their own). Every change is audited and the teacher and the Principal are told.
 * **Attendance Officer is a duty, not a level.** The Principal gives it, usually to the Clerk, to enter staff attendance for people who couldn't check in themselves. It adds only that, and only for people below the officer's own level: nobody enters their own attendance through it.
 * **Language is personal.** Every account starts in English. Each person can switch to a regional language at sign-up or later in settings, and it changes only their own screens.
 
@@ -207,7 +209,7 @@ The Vice Principal gets the Principal's column, limited to their wing. Platform 
 | Deactivate staff | School | School | — | — | — | — | — | — |
 | Permanent delete (any record) | School | — | — | — | — | — | — | — |
 | Admit or edit student | School | School | School | Limited fields, Class | — | — | Request edit, Child | — |
-| Mark student attendance | School | School | Corrections | Class | Subj (period mode) | — | View, Child | View, Own |
+| Mark student attendance | School | School | Corrections, any period (office) | Class (daily mode; period mode only an uncovered period) | Subj (period mode: their own or covered periods) | — | View, Child | View, Own |
 | Edit attendance after window | School | School | With reason | Req | Req | — | — | — |
 | Staff attendance | School | School | Manage (Attendance Officer: enter for others below them) | Own | Own | Own | — | — |
 | Apply for leave | Own | Own | Own | Own | Own | Own | Child (student leave) | — |
@@ -273,14 +275,18 @@ A returned request loops back to the applicant; only the Principal gives the fin
 
 ### Student leave
 
-Parent applies with dates, reason and an optional attachment → Class Teacher approves or rejects → attendance shows *Leave* → parent is notified. Leaves longer than a set number of days also appear to the Principal.
+Parent applies with dates, reason and an optional attachment → Class Mentor approves or rejects → attendance shows *Leave* → parent is notified. Leaves longer than a set number of days also appear to the Principal.
 
 ### Attendance
 
 **Students**
 
-1. Each school picks a mode: *daily* (class teacher, once a day — the v1 default) or *period-wise* (subject teacher, each period).
-2. The screen opens with everyone present; the teacher taps the absentees. Codes: Present, Absent, Late, Half-day, Leave (filled from approved leave), Holiday (from the calendar).
+1. Each school picks a mode: *period-wise* (the default for new schools since v1.7) or *daily* (Class Mentor, once a day). The Principal changes it in settings; an existing school keeps its own (decision 0020).
+   - **Who marks a period:** the timetabled subject teacher, or the arranged substitute; the section's Class Mentor only for an uncovered period (no teacher in force, or that teacher on leave with no cover); the office (Clerk, the wing's Vice Principal, Principal) always. With no timetable in force, subject teachers mark any period of a section they teach, and the mentor and the office any period.
+   - **Half days:** the calendar can mark a date as a half day (same approval as holidays) with the number of periods held (school setting, default 4); later periods are not expected and can't be marked.
+   - **Figures:** a student's day = periods attended / periods held; the year = all periods attended / all periods held. Approved leave and holidays are not held. The monthly register shows P (all periods), A (none) or the day's %.
+   - **Parents** hear once per run of consecutive missed periods: absent all day is one "absent today" notice; attending and then missing a later class is a notice naming that period and subject. Never twice for the same period.
+2. The screen opens with everyone present; the teacher taps the absentees. Codes: Present, Absent, Late (counts as present), Half-day (daily mode only), Leave (filled from approved leave), Holiday (from the calendar).
 3. Teachers can edit until the window closes (default 4 hours after school starts). After that, a correction needs the Clerk or Principal and a reason. Every change is audited.
 4. An absence notifies the parent by push now, by WhatsApp in v1.5. For a day entered late, the notice goes out when the entry is saved and names the date ("Aarav was absent on 3 December").
 5. Marking is online. If the internet fails, the teacher keeps the register on paper and enters it once the problem is fixed, on the same screen or by Excel upload (template, dry-run check, then commit), within a set number of days (school setting, default 7). A late entry needs a reason, can carry a photo of the paper register, only fills a day that was never marked, shows as a late entry and is audited. Past the limit, the Clerk or the Principal enters it with a reason.
@@ -296,8 +302,8 @@ Structure: Academic year → Term → Assessment type (weekly, monthly, periodic
 
 1. **Draft** — Principal or Clerk schedules school exams; a Subject Teacher can create weekly or monthly tests for their own sections.
 2. **Open for entry** — entry window with a deadline.
-3. **Submitted** — the Subject Teacher submits the paper; the Class Teacher sees a completion grid for the class.
-4. **Verified** — the Class Teacher checks the class's papers and can send one back with a note.
+3. **Submitted** — the Subject Teacher submits the paper; the Class Mentor sees a completion grid for the class.
+4. **Verified** — the Class Mentor checks the class's papers and can send one back with a note.
 5. **Locked** — Principal or Clerk locks; no more edits.
 6. **Published** — students and parents see results. Class tests can publish on submit if the Principal allows it.
 
@@ -309,7 +315,7 @@ The markbook works like a spreadsheet: keyboard movement, paste from Excel, code
 
 - **Grading engine:** weightage formula per class group, grade scales, pass marks, grace rules, rounding, best-of rules. Example preset: CBSE Class 10 is 80 marks theory plus 20 internal, built from four 5-mark parts (periodic tests, practical work, assignments, portfolio) ([source](https://www.shiksha.com/boards/cbse-10th-board-pattern)).
 - **Templates:** the Principal sets up the school's own board format — from a blank layout or an optional preset (CBSE, generic state board, Holistic Progress Card) — uploads the school's letterhead and arranges the blocks. Logo and name come from the school config.
-- **Process:** compute in the background → Class Teacher adds remarks and co-scholastic grades → Principal reviews → publish → one PDF per student with a QR code that opens a public verification page → parent app and print.
+- **Process:** compute in the background → Class Mentor adds remarks and co-scholastic grades → Principal reviews → publish → one PDF per student with a QR code that opens a public verification page → parent app and print.
 - **A published card never changes silently.** The computed result is stored as a snapshot; any later fix issues a new version and keeps the old one.
 - **Year-end:** a promotion wizard moves students up, with exceptions for detained or leaving students, and carries sections and teacher assignments into the new year as drafts.
 - **Board context:** from 2026-27 CBSE Class 10 has a mandatory first board exam and an optional second, with internal assessment once a year ([source](https://www.freepressjournal.in/amp/education/cbse-confirms-class-10-board-exams-twice-a-year-from-2026)). Our report covers school assessments; importing board results can come later.
@@ -394,7 +400,7 @@ Every custom field, column, list and setting has an owner level and a scope. You
 | Chief | Everything: roles, modules within the licence, branding, numbering formats, data retention | Whole school | Adds an *Accountant* role |
 | Principal | School-wide columns on student, staff and markbook screens; board, assessment scheme and grading; report template; leave policy; attendance mode; fee plans, discounts and fines; merging duplicates | School or wing | Adds a *House* column; removes *Blood group* from the staff form |
 | Clerk | Admission form fields, document checklist, certificate and ID card templates, holiday list, fee heads, plans and due dates, option lists (categories, houses, bus stops) | School, clerical only | Adds *Previous school TC number* to admissions |
-| Class Teacher | Columns and lists visible only inside their section | Own section, this year | *Seat row*, *Diary signed* |
+| Class Mentor | Columns and lists visible only inside their section | Own section, this year | *Seat row*, *Diary signed* |
 | Subject Teacher | Markbook columns and class tests for their subject | Own subject-sections | *Lab file*, *Quiz 3* |
 
 **Rules**
@@ -508,7 +514,7 @@ About 45 collections; the fee collections are listed in the Fees section. Every 
 | subjects | Subjects | tenant\_id, code, name, kind (scholastic / co-scholastic), elective | tenant\_id + code |
 | teaching\_assignments | Who teaches what | tenant\_id, year\_id, section\_id, subject\_id, teacher\_id | tenant\_id + teacher\_id + year\_id |
 | students | Student master record | tenant\_id, admission\_no, name, dob, gender, photo, guardian\_ids\[\], ids {pen, apaar, consent}, custom{}, status | tenant\_id + admission\_no (unique) |
-| enrolments | Student × year | tenant\_id, student\_id, year\_id, section\_id, roll\_no, result, custom{} | tenant\_id + section\_id + roll\_no |
+| enrolments | Student × year | tenant\_id, student\_id, year\_id, section\_id, roll\_no, result, custom{}, electives[] (v1.7, decision 0021) | tenant\_id + section\_id + roll\_no |
 | guardians | Parents and guardians | tenant\_id, name, relation, phone, email, user\_id, student\_ids\[\] | tenant\_id + phone |
 | staff | Staff master record | tenant\_id, employee\_code, name, designation, type, joined\_on, leave\_policy\_id, custom{} | tenant\_id + employee\_code (unique) |
 | attendance\_days | One per section per day (or period) | tenant\_id, section\_id, date, period, entries\[{student\_id, status}\], marked\_by, locked | tenant\_id + section\_id + date + period (unique) |
@@ -574,7 +580,7 @@ REST over HTTPS at `/api/v1`, JSON in and out. The tenant always comes from the 
 | `GET /me` · `GET /me/dashboard` | Profile, roles, dashboard cards | All users |
 | `GET/POST/PATCH /students` · `/staff` · `/guardians` | People records | Per matrix |
 | `POST /imports/{entity}` | Excel import with a validation report | Clerk and up |
-| `GET/PUT /attendance/sections/{id}/days/{date}` | Student attendance for a day | Class teacher and up |
+| `GET/PUT /attendance/sections/{id}/days/{date}` | Student attendance for a day | Class Mentor and up |
 | `POST /attendance/staff/check-in` | Staff check-in | Staff |
 | `POST /leave-requests` | Apply | Staff, parent |
 | `POST /leave-requests/{id}/verify` · `/return` · `/approve` · `/reject` · `/withdraw` · `/cancel` | Workflow actions | Per stage |
@@ -696,7 +702,7 @@ The chosen logo is **option C**: a simple school outline (roof, walls, door) in 
 | Chief Admin | Licence status and seats used | Users by role, today's attendance %, pending approvals, recent audit events, storage, recycle bin |
 | Principal | Approvals waiting (leave stage 2, corrections) | Student and staff attendance today, staff on leave and classes needing cover, marks-entry progress by class, low-attendance students, today's fee collection and dues, calendar |
 | Clerk | Leave queue (stage 1) | Admissions pending, missing documents, sections with attendance not marked, exam admin tasks, certificate requests, fee dues and defaulters |
-| Class Teacher | **Mark today's attendance** button | Class attendance trend, students absent 3+ days, class marks completion, remarks pending, student leave requests, birthdays |
+| Class Mentor | **Mark today's attendance** button | Class attendance trend, students absent 3+ days, class marks completion, remarks pending, student leave requests, birthdays |
 | Subject Teacher | Today's periods | Marks entry due, my class tests, cover periods assigned to me |
 | Staff | Check-in button | My attendance, leave balance and request status, notices |
 | Parent | Child switcher and today's status | Fee dues with Pay now, upcoming tests, latest marks, notices, apply for leave, report card when published |
@@ -731,6 +737,7 @@ One React build goes into three shells: the browser (as a PWA), Capacitor 8 for 
 - Apple Developer and Google Play developer accounts.
 - Firebase project for push notifications.
 - An SMS provider with DLT registration (needed for OTP to Indian numbers).
+- **Outside services behind one interface** (v1.7): SMS (MSG91 with DLT template IDs), email (SMTP or Amazon SES), payments (Razorpay live beside the test gateway), file storage (S3-compatible), push (FCM/APNs); keys only in the server's `.env`; `php artisan integrations:check` and the console's Integrations page. See `docs/report/how-to/third-party-keys.md`.
 - Each school's own Razorpay (or similar) account for online fees; for v1.5, a WhatsApp Business provider.
 
 ## Application Report

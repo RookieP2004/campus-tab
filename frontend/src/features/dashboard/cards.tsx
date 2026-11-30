@@ -271,7 +271,7 @@ function AttendanceTodayBody({ data }: { data: Data }) {
 
 /**
  * An action card: one big button for the role's daily job, "Take
- * attendance" for a class teacher's section or "Check in" for staff. The
+ * attendance" for a Class Mentor's section or "Check in" for staff. The
  * button opens the card's screen; the card never acts by itself.
  */
 function ActionBody({ card }: { card: DashboardCard }) {

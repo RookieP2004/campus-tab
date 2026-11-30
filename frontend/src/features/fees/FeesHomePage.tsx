@@ -66,7 +66,7 @@ export function FeesHomePage() {
   );
 }
 
-/** Paid or pending for each student of the class teacher's own section. */
+/** Paid or pending for each student of the Class Mentor's own section. */
 function ClassStatus({ sectionId }: { sectionId: string }) {
   const { t } = useTranslation();
   const data = useQuery({

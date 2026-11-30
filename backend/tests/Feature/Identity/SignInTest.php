@@ -47,7 +47,7 @@ it('signs a teacher in with a password and returns a token for an app', function
         ->assertOk()
         ->assertJsonPath('data.roles', ['subject_teacher'])
         ->assertJsonPath('data.language', 'en')
-        ->assertJsonPath('data.theme', 'system');
+        ->assertJsonMissingPath('data.theme');
 });
 
 it('asks a Chief with MFA for the code, then signs in with it', function () {
@@ -256,20 +256,21 @@ it('lets a person sign in with a login name', function () {
     signIn($this, 'Gopal.Driver', TestData::PASSWORD)->assertOk()->assertJsonPath('data.user.id', (string) $user->getKey());
 });
 
-it('lets every user pick any language the app ships, and a theme', function () {
+it('lets every user pick any language the app ships, and keeps no theme', function () {
     $parent = $this->schoolUser($this->tenant, Role::Parent, mfaEnabled: false);
 
+    // The look is fixed: a theme from an older app is ignored, never stored.
     $this->actingWithToken($parent)->patchJson('/api/v1/me/preferences', ['language' => 'ta', 'theme' => 'dark'])
         ->assertOk()
         ->assertJsonPath('data.language', 'ta')
-        ->assertJsonPath('data.theme', 'dark');
+        ->assertJsonMissingPath('data.theme');
+    $this->inSchool($this->tenant, fn () => expect(User::query()->find($parent->getKey())?->getAttributes())->not->toHaveKey('theme'));
 
     // Not one of the school's featured languages: still allowed.
     expect($this->configBody($this->tenant)['locale']['featured_languages'])->not->toContain('ur');
     $this->actingWithToken($parent)->patchJson('/api/v1/me/preferences', ['language' => 'ur'])->assertOk();
 
     $this->actingWithToken($parent)->patchJson('/api/v1/me/preferences', ['language' => 'xx'])->assertStatus(422);
-    $this->actingWithToken($parent)->patchJson('/api/v1/me/preferences', ['theme' => 'neon'])->assertStatus(422);
 
     expect($this->configBody($this->tenant)['locale'])->not->toHaveKey('user_can_choose_language');
 });

@@ -8,6 +8,7 @@ use App\Modules\People\Domain\Import\Spreadsheet;
 use App\Modules\People\Jobs\RunImport;
 use App\Modules\People\Models\ImportBatch;
 use App\Support\Exports\ExportGuard;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -63,7 +64,7 @@ class ImportController
         ]);
 
         $extension = str_ends_with(mb_strtolower($batch->file_name), '.csv') ? 'csv' : 'xlsx';
-        $path = $file?->storeAs('tenants/'.$this->context->require().'/imports', $batch->getKey().'.'.$extension, 'local');
+        $path = $file?->storeAs('tenants/'.$this->context->require().'/imports', $batch->getKey().'.'.$extension, SchoolFiles::diskName());
         $batch->forceFill(['file_path' => (string) $path, 'file_name' => preg_replace('/\.[^.]+$/', '', $batch->file_name).'.'.$extension])->save();
 
         RunImport::dispatch($this->context->require(), (string) $batch->getKey(), false);
@@ -92,7 +93,8 @@ class ImportController
         $rows = array_map(fn (string $m) => ['', 'summary', '', $m], $summary['messages'] ?? []);
 
         foreach ($batch->rows as $row) {
-            $rows[] = [$row['row'], $row['status'], $row['label'], implode(' ', $row['messages'])];
+            $notes = ($row['admission_no_assigned'] ?? false) && $row['status'] === 'ok' ? ['An automatic admission number will be given.'] : [];
+            $rows[] = [$row['row'], $row['status'], $row['label'], implode(' ', [...$row['messages'], ...$notes])];
         }
 
         $path = tempnam(sys_get_temp_dir(), 'ctab-rep-').'.xlsx';

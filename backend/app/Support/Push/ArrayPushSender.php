@@ -2,9 +2,19 @@
 
 namespace App\Support\Push;
 
+use App\Support\Integrations\ChecksEnv;
+use App\Support\Integrations\Provider;
+
 /** Test driver: keeps every push so a test can read it. */
-class ArrayPushSender implements PushSender
+class ArrayPushSender implements Provider, PushSender
 {
+    use ChecksEnv;
+
+    public static function local(): bool
+    {
+        return true;
+    }
+
     /** @var list<array{devices: list<array{token: string, platform: string}>, title: string, body: string}> */
     public array $sent = [];
 

@@ -22,7 +22,6 @@ beforeEach(function () {
 function admission(object $test, array $overrides = []): array
 {
     return array_merge([
-        'admission_no' => 'SPS/2026/'.random_int(1000, 9999),
         'name' => 'Aanya Sharma',
         'dob' => '2014-05-21',
         'gender' => 'female',
@@ -145,7 +144,7 @@ describe('Aadhaar numbers', function () {
 });
 
 describe('editing', function () {
-    it('lets a class teacher change only the roll number and the section\'s own columns', function () {
+    it('lets a Class Mentor change only the roll number and the section\'s own columns', function () {
         $teacher = $this->staffMember($this->tenant, Role::ClassTeacher);
         $this->makeClassTeacher($this->tenant, $this->sections['B'], $teacher['staff']);
         $student = $this->enrol($this->tenant, $this->sections['B'], 'Aarav Patel');

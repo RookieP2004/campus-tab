@@ -65,7 +65,7 @@ it('downloads a template with the columns and the school-wide custom fields', fu
     $this->actingWithToken($this->chief)->postJson('/api/v1/custom-fields', ['entity' => 'student', 'label' => ['en' => 'House'], 'type' => 'text', 'scope' => ['level' => 'school']])->assertCreated();
 
     $headers = $this->inSchool($this->tenant, fn () => app(Importer::class)->template(User::query()->findOrFail($this->chief->getKey()), 'students')['headers']);
-    expect($headers)->toContain('admission_no (required)', 'guardian_phone (required)', 'aadhaar_last4', 'custom:house (House)');
+    expect($headers)->toContain('admission_no', 'guardian_phone (required)', 'aadhaar_last4', 'custom:house (House)');
 
     $this->actingWithToken($this->chief)->get('/api/v1/imports/students/template')->assertOk()->assertDownload('campus-tab-students-template.xlsx');
 });

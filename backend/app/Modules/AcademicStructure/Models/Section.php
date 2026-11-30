@@ -5,7 +5,7 @@ namespace App\Modules\AcademicStructure\Models;
 use App\Support\Models\SchoolModel;
 
 /**
- * One section of a class in a year, e.g. 7-B. Its class teacher (a staff
+ * One section of a class in a year, e.g. 7-B. Its Class Mentor (a staff
  * id) gets the "class" scope over it; its wing gives a Vice Principal the
  * "wing" scope.
  *

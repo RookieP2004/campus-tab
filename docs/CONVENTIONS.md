@@ -30,7 +30,7 @@ Every coding session reads this file first and follows it for the whole session.
 7. **A locked mark changes only through a correction request that the Principal approves** from their own account. This is a fixed rule in code, not a setting.
 8. **Never store full Aadhaar numbers.** Keep the last four digits at most. PEN and APAAR are optional and stored with a consent record.
 9. **Every user-facing string goes through i18next** on the front end (and translation files on the back end). No hard-coded text in components.
-10. **Every screen works in the light and dark themes.** Use the theme tokens from `packages/ui`; never hard-code colours.
+10. **One fixed design.** A dark left menu (sidebar, tablet rail and phone bottom bar, in the school app and the console) beside a light main area; the screens before sign-in are light. There is no theme switch. Colour only through the theme tokens from `packages/ui` (the `--ct-nav-*` tokens and the `.ct-nav` scope for the menu); never hard-code colours. Every text/background pair meets WCAG AA (4.5:1 for normal text, 3:1 for large text, focus rings and control outlines); `frontend/src/styles/tokens.contrast.test.ts` checks the key pairs, so add a pair there when you add a token.
 11. **Sign in every time.**
     - No "remember me" and no "trust this device".
     - The browser uses a session cookie only.

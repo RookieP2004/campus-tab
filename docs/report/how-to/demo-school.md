@@ -20,21 +20,21 @@ Open http://127.0.0.1:5173, enter the school code `SUNRISE-BPL`, then sign in wi
 
 Clerk and above (and anyone with a teacher role, if they choose) **set up an authenticator app at the first sign-in**, then sign in with a 6-digit code every time.
 
-| Role | Person | Login | MFA |
-| --- | --- | --- | --- |
-| Chief Admin | Vikram Malviya | `chief@sunrise.test` | set up at first sign-in |
-| Principal | Dr. Meera Iyer | `principal@sunrise.test` | set up at first sign-in |
-| Vice Principal (Primary wing) | Kavita Joshi | `vp.primary@sunrise.test` | set up at first sign-in |
-| Clerk | Ramesh Kumar | `clerk@sunrise.test` | set up at first sign-in |
-| Class teacher 7-B (also teaches Maths) | Anjali Verma | `anjali.verma@sunrise.test` | optional |
-| Class teacher 8-A (also teaches English) | Pooja Saxena | `pooja.saxena@sunrise.test` | optional |
-| Class teacher 3-A | Priya Nair | `priya.nair@sunrise.test` | optional |
-| Subject teacher (Science 7-B, 8-A, 8-B) | Rakesh Sharma | `rakesh.sharma@sunrise.test` | optional |
-| Subject teacher (Hindi) | Sunita Rao | `sunita.rao@sunrise.test` | optional |
-| Subject teacher (PE) | Deepak Yadav | `deepak.yadav@sunrise.test` | optional |
-| Staff | Kamla Devi | `kamla.devi@sunrise.test` | optional |
-| Parent of Aarav (7-B) and Riya (3-A) | Suresh Patel | `parent@sunrise.test` with the password, **or** "Parent? Sign in with a code" with phone `9800000001` (the SMS code is in `backend/storage/logs/laravel.log`) | none |
-| Student | Aarav Patel (7-B) | login name `sps20260002` | none |
+| Role | Person | Login | Staff number | MFA |
+| --- | --- | --- | --- | --- |
+| Chief Admin | Vikram Malviya | `chief@sunrise.test` | `SPS-001` | set up at first sign-in |
+| Principal | Dr. Meera Iyer | `principal@sunrise.test` | `SPS-002` | set up at first sign-in |
+| Vice Principal (Primary wing) | Kavita Joshi | `vp.primary@sunrise.test` | `SPS-003` | set up at first sign-in |
+| Clerk | Ramesh Kumar | `clerk@sunrise.test` | `SPS-004` | set up at first sign-in |
+| Class Mentor 7-B (also teaches Maths) | Anjali Verma | `anjali.verma@sunrise.test` | `SPS-005` | optional |
+| Class Mentor 8-A (also teaches English) | Pooja Saxena | `pooja.saxena@sunrise.test` | `SPS-006` | optional |
+| Class Mentor 3-A | Priya Nair | `priya.nair@sunrise.test` | `SPS-009` | optional |
+| Subject teacher (Science 7-B, 8-A, 8-B) | Rakesh Sharma | `rakesh.sharma@sunrise.test` | `SPS-007` | optional |
+| Subject teacher (Hindi) | Sunita Rao | `sunita.rao@sunrise.test` | `SPS-008` | optional |
+| Subject teacher (PE) | Deepak Yadav | `deepak.yadav@sunrise.test` | `SPS-010` | optional |
+| Staff (duties: Fee Collector, Staff Affairs) | Kamla Devi | `kamla.devi@sunrise.test` | `SPS-011` | optional |
+| Parent of Aarav (7-B) and Riya (3-A) | Suresh Patel | `parent@sunrise.test` with the password, **or** "Parent? Sign in with a code" with phone `9800000001` (the SMS code is in `backend/storage/logs/laravel.log`) | none | none |
+| Student | Aarav Patel (7-B) | login name `sps20260002` | none | none |
 
 ## The platform console
 
@@ -138,6 +138,7 @@ Ramesh Kumar added three events, counted from the day you seed:
 
 - **Term 2 parent-teacher meeting** for Class 7, a week after you seed (Monday if that falls on a Sunday), 09:00–12:00, created by Dr. Meera Iyer. **Rakesh Sharma** has published 10-minute slots from 09:00 to 10:00, and **Suresh Patel** booked 09:10 for Aarav.
 - A second 7-B parent, **Rajesh Mehta** (Kabir Mehta's father), signs in as `parent2@sunrise.test` with the demo password.
+- Every other guardian has a parent login too, made as admission makes them (v1.7): they sign in with "Parent? Sign in with a code" and their phone (`97000…`, on the student's Guardians tab).
 - **Anjali publishes her slots:** as Anjali Verma, **Parent-teacher meetings → Term 2 … → My time slots**: from 09:00 to 10:30, 10 minutes, **Publish slots**.
 - **Two parents can't take the same slot:** as Suresh Patel, book 09:00 with Anjali for Aarav. As Rajesh Mehta, 09:00 is no longer offered for Anjali; if both press at the same moment, the second gets "Someone has just booked this slot". Rakesh's 09:10 is also not offered to him.
 - **A booking shows for both:** Suresh sees "Your time: 09:00–09:10" under Anjali; Anjali sees Aarav Patel · 7-B, booked by Suresh Patel. Suresh can **Change time** or **Cancel booking** until 24 hours before.
@@ -149,3 +150,21 @@ Ramesh Kumar added three events, counted from the day you seed:
 - **A clash is refused:** as Ramesh Kumar, **Date sheets → Half-yearly exam → Class 7 → Edit dates and rooms**, move Science to 21 September at 10:00, **Save date sheet**: "7-B would sit Science and Mathematics at the same time".
 - **No duty for a teacher on leave:** Sunita Rao had approved sick leave on 23 September. On Science, **Invigilator** lists the free teachers, fewest duties first, and Sunita is not among them; the server refuses her even if asked directly ("Sunita Rao is on leave that day"). Nobody gets more than 2 duties in a day, or two rooms at the same time.
 - Teachers see their own duties under **Date sheets → My invigilation duties**.
+
+## Attendance by period (v1.7)
+
+The demo school takes attendance **by period** (six periods a day, four on a half day). Load it into a demo school made earlier with `docker compose exec api php artisan db:seed --class=DemoAttendanceSeeder`.
+
+- **Each period's teacher marks it.** As Rakesh Sharma, **Attendance → 7-B**, period 2 (Science) can be saved; period 1 (Mathematics, Anjali's) says "This period has its own teacher". Anjali Verma, 7-B's **Class Mentor**, marks a period only when nobody covers it (no teacher in the timetable, or the teacher on leave with no substitute). Ramesh Kumar and Dr. Meera Iyer can mark any period.
+- **The last three school days** in 7-B are marked. The middle one is an approved **half day** (Science exhibition): only periods 1–4 were held, and period 5 can't be opened that day.
+- **A bunked class:** Aarav Patel attended periods 1–3 on the first day and missed period 4 (Hindi). Suresh Patel's notifications say "Aarav Patel missed period 4 (Hindi) on …". On the last day Rohit Yadav was absent all day: one "absent" notice, not six.
+- **The figures:** **Attendance → Monthly register** for 7-B shows `P` for a full day, `A` for none and the day's % otherwise (Aarav's first day: 83%). A student's % is all periods attended over all periods held; leave and holidays don't count as held. The same % goes on the report card.
+- **Sign in with a staff number:** any staff member can type their staff number (for example `SPS-005` or `sps-005` for Anjali Verma) instead of their email.
+
+## Staff Affairs, admission numbers and school codes (v1.7)
+
+- **Kamla Devi holds Staff Affairs.** Signed in as Kamla, **Staff → Anjali Verma → Classes and subjects** lets her change Anjali's Class Mentor section and subject-section pairs; Anjali and Dr. Meera Iyer are notified, and the change is in the audit log. Kamla can never change her own classes (`allocation_self`).
+- **Admission numbers are automatic.** As Ramesh Kumar, **Students → Admit a student** has no admission number field; the student gets `SUNRISE/2026/0001` and so on (the part of the school code before the first dash, the session's year, a 4-digit number restarting each year). The seeded students keep their earlier `SPS/2026/…` numbers. Only the Excel import of existing students may keep old numbers.
+- **School codes are made by the console.** In the platform console, **Schools → New school** shows a code such as `SPS-BPL-7K3` with **Regenerate**; nobody types it, and it can't change once the school is active. The demo school keeps `SUNRISE-BPL`.
+- **An elective:** Computer Science in 7-B (Rakesh Sharma) is taken by the first fifteen students on the roll. As Rakesh, the Computer Science markbook and an elective period's register list only those fifteen; for Science he still sees all of 7-B. Anjali (the Class Mentor), Ramesh and Dr. Meera Iyer set choices on a student's profile or for the whole section at **Students → Electives for this section**.
+- **Outside services:** in the platform console, **Integrations** shows each service's driver and which `.env` keys are missing; **Send test** goes only to the signed-in admin. On the server: `docker compose exec api php artisan integrations:check`. Keys: [third-party-keys.md](third-party-keys.md).

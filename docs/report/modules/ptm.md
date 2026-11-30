@@ -6,7 +6,7 @@ Licensable module `ptm` (v1.5). It works only when the licence includes it and t
 
 - **The Principal or the Clerk creates a meeting:** title, date, the hours (for example 09:00–12:00) and the classes it is for. The teachers of those classes are told.
 - **Teachers publish their own slots** inside the meeting's hours: a start, an end and a slot length (5–60 minutes). Overlapping their own slots is refused; a slot nobody booked can be removed. The parents of the children they teach there are told once that booking is open.
-- **Parents book** one slot per teacher per meeting for each child, with any teacher who teaches that child (class teacher or subject teacher). They see which slots are free and which are taken, never by whom.
+- **Parents book** one slot per teacher per meeting for each child, with any teacher who teaches that child (Class Mentor or subject teacher). They see which slots are free and which are taken, never by whom.
 - **Two bookings can never take the same slot.** The booking runs in a database transaction, and two unique indexes over the live bookings (one slot, one child per teacher per meeting) refuse a second one even when two parents press at the same instant. The loser gets "Someone has just booked this slot".
 - **Change or cancel until the cut-off** (`policies.ptm.change_cutoff_hours`, default 24 hours before the slot). After that the booking is fixed and the parent is asked to call the school. A cancelled or moved booking stays on record, inactive, and its slot is free again.
 - **Reminders:** an hourly job reminds each parent once, `remind_before_hours` before their slot, and each teacher once per meeting.
@@ -94,6 +94,8 @@ Reads academic structure and people (sections, classes, assignments, enrolments,
 `policies.ptm.change_cutoff_hours` (default 24) and `policies.ptm.remind_before_hours` (default 24), Principal-editable. `modules.ptm`.
 
 ## 9. Permissions and the rules behind them
+
+**Electives (decision 0021):** a child's teachers are the Class Mentor, the teachers of compulsory subjects and of only the electives the child takes (`PtmPeople::childTeachers`): the parent's screen lists only them and a booking with anyone else is refused (`ptm_not_childs_teacher`). When an elective's teacher publishes slots, only the parents of its takers are told (`PtmPeople::studentsOf`).
 
 | Ability | Scopes | Default holders |
 | --- | --- | --- |

@@ -101,7 +101,7 @@ Every collection in MongoDB, what each field means, which module owns it and who
 | `teaching_assignments` | [`TeachingAssignment`](../../backend/app/Modules/AcademicStructure/Models/TeachingAssignment.php) | `tenant_id`, `year_id`, `section_id`, `subject_id`, `teacher_id`, `draft` | tenant-scoped, soft deletes |
 | `tenants` | [`Tenant`](../../backend/app/Modules/Tenancy/Models/Tenant.php) | `code`, `name`, `group_id`, `status`, `config_version`, `contact` | — |
 | `timetables` | [`Timetable`](../../backend/app/Modules/Timetable/Models/Timetable.php) | `tenant_id`, `year_id`, `section_id`, `section_label`, `wing`, `status`, `draft_key`, `version`, `revision`, `effective_from`, `slots`, `created_by`, `published_by`, `published_at` | tenant-scoped, soft deletes |
-| `users` | [`User`](../../backend/app/Modules/Identity/Models/User.php) | `tenant_id`, `name`, `email`, `phone`, `username`, `password`, `roles`, `mfa`, `status`, `language`, `theme`, `notification_prefs` | tenant-scoped, soft deletes |
+| `users` | [`User`](../../backend/app/Modules/Identity/Models/User.php) | `tenant_id`, `name`, `email`, `phone`, `username`, `password`, `roles`, `mfa`, `status`, `language`, `notification_prefs` (older records may still hold an unused `theme`) | tenant-scoped, soft deletes |
 
 <!-- generated:collections:end -->
 

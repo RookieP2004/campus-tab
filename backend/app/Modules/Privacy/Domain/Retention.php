@@ -11,11 +11,11 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\People\Models\ImportBatch;
 use App\Modules\Privacy\Models\RetentionRun;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Retention per kind of data (config privacy.retention). Two steps, never
@@ -102,7 +102,7 @@ class Retention
 
     private function purge(string $kind, Model $record): void
     {
-        $disk = Storage::disk('local');
+        $disk = SchoolFiles::disk();
         switch ($kind) {
             case 'register_photos':
                 /** @var AttendanceDay $record */

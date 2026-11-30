@@ -45,7 +45,7 @@ Entries are never changed or deleted. Leave without pay and duty leave have no q
 
 **Reminders and escalation:** a request waiting at one stage gets a reminder to its approvers after `remind_after_hours` (24), and the level above is told after `escalate_after_hours` (48). Escalation only informs; it never changes who decides.
 
-**Student leave.** A parent applies for their child with dates and a reason. The **class teacher** decides (or anyone holding `student_leave.approve` over the section). On approval the child's register shows **LV** for those days, including registers already saved. Leave longer than `student_principal_after_days` (3) is also shown to the Principal. The parent is told that the request changed.
+**Student leave.** A parent applies for their child with dates and a reason. The **Class Mentor** decides (or anyone holding `student_leave.approve` over the section). On approval the child's register shows **LV** for those days, including registers already saved. Leave longer than `student_principal_after_days` (3) is also shown to the Principal. The parent is told that the request changed.
 
 ## 2. Who uses it and from which screens
 
@@ -58,7 +58,7 @@ Screens are in [frontend.md](../frontend.md#phase-5-leave-screens).
 | Principal | `/approvals` (decisions, fast-track, with "Away this week"), `/leave/calendar`, `/leave/settings` (types, delegation) |
 | Chief Admin | `/approvals` (the Principal's own leave) |
 | Vice Principal | `/approvals` (their wing's stage, or as delegate) |
-| Class teacher | `/approvals` (student leave for their class) |
+| Class Mentor | `/approvals` (student leave for their class) |
 | Parent | `/leave/child` (apply), `/leave` (their children's requests) |
 
 The dashboard has **Leave waiting for you**, **Staff away today** and **My leave balance** ([dashboard.md](dashboard.md)).
@@ -191,7 +191,7 @@ School config `policies.leave`: `chain` (clerk, vice_principal, principal; must 
 | `leave.decide:wing` | Vice Principal | the Vice Principal stage for their wing |
 | `leave.decide_principal:school` | Chief | the Principal's own leave |
 | `student_leave.apply:child` | Parent | apply for their child |
-| `student_leave.approve:class/wing/school` | Class teacher / Vice Principal / Principal and Chief | decide student leave |
+| `student_leave.approve:class/wing/school` | Class Mentor / Vice Principal / Principal and Chief | decide student leave |
 
 Fixed rules, not settings: nobody decides their own leave; a delegate never decides for anyone at or above their level; privacy of reasons and documents.
 
@@ -214,7 +214,7 @@ Fixed rules, not settings: nobody decides their own leave; a delegate never deci
   - privacy (404, encryption, audit, calendar, notifications)
   - documents (encrypted, required, signed link)
   - reminders and escalation; idempotency; the inbox
-- `backend/tests/Feature/Leave/StudentLeaveTest.php`: parent applies, class teacher decides, LV in new and saved registers, another parent's child refused, long leave shown to the Principal, reject with a reason.
+- `backend/tests/Feature/Leave/StudentLeaveTest.php`: parent applies, Class Mentor decides, LV in new and saved registers, another parent's child refused, long leave shown to the Principal, reject with a reason.
 - `frontend/src/features/leave/leave.test.tsx`: live preview and `Idempotency-Key`; Principal sees steps, reason and cover; reject needs a reason; the applicant has no decision buttons; the calendar shows names only; the inbox.
 
 ## 12. Decisions and limits

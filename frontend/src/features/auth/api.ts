@@ -25,7 +25,6 @@ export interface Me {
   level: number;
   permissions: string[];
   language: string;
-  theme: 'light' | 'dark' | 'system';
   mfa: { enabled: boolean; required: boolean };
   school: { code: string; name: string };
   /** Scope facts from the school's records, so screens offer only what applies. */
@@ -41,6 +40,8 @@ export interface AccessScope {
   class_sections: string[];
   /** "<section_id>:<subject_id>" */
   subject_sections: string[];
+  /** The subject_sections whose subject is elective (decision 0021). */
+  elective_sections?: string[];
   wings: string[];
 }
 

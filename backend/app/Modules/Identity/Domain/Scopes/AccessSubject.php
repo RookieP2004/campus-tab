@@ -11,11 +11,13 @@ namespace App\Modules\Identity\Domain\Scopes;
  *   section_id   the section it belongs to                  (class)
  *   subject_key  "<section_id>:<subject_id>"                (subject)
  *   wing         the wing of its section, e.g. "primary"    (wing)
+ *   elective_keys  on a student: "<section_id>:<subject_id>" of the
+ *                electives they take (subject scope, decision 0021)
  */
 interface AccessSubject
 {
     /**
-     * @return array{owner_ids?: list<string>, student_ids?: list<string>, section_id?: string|null, subject_key?: string|null, wing?: string|null}
+     * @return array{owner_ids?: list<string>, student_ids?: list<string>, section_id?: string|null, subject_key?: string|null, wing?: string|null, elective_keys?: list<string>}
      */
     public function accessFacts(): array;
 }

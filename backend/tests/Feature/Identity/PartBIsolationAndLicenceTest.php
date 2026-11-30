@@ -87,7 +87,7 @@ describe('expired licence', function () {
         $teacher = $this->schoolUser($this->school['tenant'], Role::ClassTeacher, mfaEnabled: false);
 
         $this->postJson('/api/v1/auth/login', ['school_code' => 'LAPSED-BPL', 'login' => $teacher->email, 'password' => TestData::PASSWORD])->assertOk();
-        $this->actingWithToken($teacher)->patchJson('/api/v1/me/preferences', ['theme' => 'dark'])->assertOk();
+        $this->actingWithToken($teacher)->patchJson('/api/v1/me/preferences', ['language' => 'hi'])->assertOk();
         $this->actingWithToken($this->principal)->postJson("/api/v1/users/{$teacher->getKey()}/unlock")->assertOk();
     });
 });

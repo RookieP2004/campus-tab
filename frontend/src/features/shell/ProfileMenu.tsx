@@ -9,7 +9,6 @@ import { LanguagePicker } from '@/shared/LanguagePicker';
 import { accountItems } from './navItems';
 import { Popover } from './Popover';
 import { useSignOut } from './shellHooks';
-import { ThemePicker } from '@/shared/ThemePicker';
 
 function initials(name: string): string {
   return name
@@ -22,7 +21,7 @@ function initials(name: string): string {
 
 /**
  * The profile menu: who is signed in, the role switcher (from the roles
- * GET /me/dashboard lists), language, theme, devices, notification
+ * GET /me/dashboard lists), language, devices, notification
  * settings and sign out.
  */
 export function ProfileMenu() {
@@ -57,10 +56,7 @@ export function ProfileMenu() {
             <p className="text-xs text-muted">{me.roles.map((r) => t(`roles.${r}`, { defaultValue: r })).join(' · ')}</p>
           </div>
           <RoleSwitcher onChosen={close} />
-          <div className="flex flex-col gap-2">
-            <LanguagePicker className="w-full [&_select]:w-full" />
-            <ThemePicker />
-          </div>
+          <LanguagePicker className="w-full [&_select]:w-full" />
           <ul className="flex flex-col border-t border-border pt-2">
             {accountItems.map((item) => (
               <li key={item.to}>

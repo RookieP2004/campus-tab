@@ -6,7 +6,8 @@ use App\Support\Models\SchoolModel;
 
 /**
  * A parent or guardian. Siblings share one guardian record (student_ids),
- * so turning on parent login gives one account for all of them.
+ * so the parent login (made automatically, People\Domain\ParentLogins) is
+ * one account for all of them.
  *
  * @property string $name
  * @property string|null $relation father | mother | guardian | other
@@ -14,6 +15,7 @@ use App\Support\Models\SchoolModel;
  * @property string|null $email
  * @property list<string> $student_ids
  * @property string|null $user_id the Parent account, when parent login is on
+ * @property bool|null $parent_login_off the office turned this guardian's login off; automation leaves it off until the phone changes
  */
 class Guardian extends SchoolModel
 {

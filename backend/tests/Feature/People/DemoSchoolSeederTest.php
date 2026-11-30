@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Models\Guardian;
 use App\Modules\People\Models\Staff;
 use App\Modules\People\Models\Student;
 use App\Modules\Tenancy\Models\Tenant;
@@ -25,7 +26,10 @@ it('loads Sunrise Public School with staff, classes, students and a parent of tw
     $this->inSchool($tenant, function () {
         expect(Student::query()->count())->toBe(57)
             ->and(Staff::query()->count())->toBe(11)
-            ->and(User::query()->where('email', 'parent@sunrise.test')->first()?->roles)->toBe(['parent']);
+            ->and(User::query()->where('email', 'parent@sunrise.test')->first()?->roles)->toBe(['parent'])
+            // Every guardian has a parent login, as admission makes them; none uses a seat.
+            ->and(Guardian::query()->whereNull('user_id')->count())->toBe(0)
+            ->and(Guardian::query()->count())->toBe(User::query()->where('roles', 'parent')->count());
     });
 
     // Every role can sign in with the dev password (roles from Clerk up then set up MFA).

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Timetable\Domain;
 
+use App\Modules\Attendance\Domain\AttendanceSettings;
 use App\Modules\ExamSchedule\Domain\Invigilation;
 use App\Modules\Leave\Models\LeaveRequest;
 use App\Modules\Licensing\Domain\Modules;
@@ -87,6 +88,34 @@ class TeacherSchedule
     {
         return LeaveRequest::query()->where('kind', 'staff')->where('status', LeaveRequest::APPROVED)->where('applicant_staff_id', $staffId)
             ->where('approved.from', '<=', $date)->where('approved.to', '>=', $date)->exists();
+    }
+
+    /**
+     * Away for this period? Whole-day leave covers every period. A half
+     * day's leave (half_day first | second, approved for the dates asked)
+     * covers half the day: the first half is the periods held on a school
+     * half day (policies.attendance.half_day_periods, 4 by default), the
+     * second half the periods after them.
+     */
+    public static function onLeaveInPeriod(string $staffId, string $date, int $period): bool
+    {
+        $leaves = LeaveRequest::query()->where('kind', 'staff')->where('status', LeaveRequest::APPROVED)->where('applicant_staff_id', $staffId)
+            ->where('approved.from', '<=', $date)->where('approved.to', '>=', $date)->get();
+        $firstHalf = null;
+
+        foreach ($leaves as $leave) {
+            // The approval keeps the half only when it kept the dates asked for.
+            $half = $leave->approved['from'] === $leave->from && $leave->approved['to'] === $leave->to ? $leave->half_day : null;
+            if ($half === null) {
+                return true;
+            }
+            $firstHalf ??= app(AttendanceSettings::class)->all()['half_day_periods'];
+            if (($half === 'first') === ($period <= $firstHalf)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

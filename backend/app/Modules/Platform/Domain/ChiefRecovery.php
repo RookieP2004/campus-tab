@@ -65,7 +65,7 @@ class ChiefRecovery
         }
 
         if (is_string($phone) && $phone !== '') {
-            $this->sms->send($phone, "Campus TAB: code to restore the Chief Admin sign-in for {$tenant->name}: {$code}. Read it only to Campus TAB support. Valid {$minutes} minutes.");
+            $this->sms->send($phone, "Campus TAB: code to restore the Chief Admin sign-in for {$tenant->name}: {$code}. Read it only to Campus TAB support. Valid {$minutes} minutes.", SmsSender::CHIEF_RECOVERY_OTP);
         }
 
         $sentTo = ['email' => ActivationService::maskEmail($email), 'phone' => ActivationService::maskPhone($phone)];

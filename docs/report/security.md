@@ -257,7 +257,7 @@ Status: **Met**, **Partly** (what is missing is said), **N/A** (does not apply),
 | 8.1.3 | Minimum data in requests | Met | Ids, not personal data, in URLs |
 | 8.1.4 | Detect abnormal request volumes | Partly | Rate limits on sign-in, OTP, verification; large exports alert the Chief; general scraping detection at hosting (WAF) |
 | 8.2.1 | Anti-caching headers | Met | API and `index.html` (`no-cache`) |
-| 8.2.2 | No sensitive data in browser storage | Met | Only school code, theme, language, column choice; apps keep the token in memory |
+| 8.2.2 | No sensitive data in browser storage | Met | Only school code, language, column choice; apps keep the token in memory |
 | 8.2.3 | Client data cleared after sign-out | Met | Query cache cleared on sign-out; app token dropped |
 | 8.3.1 | Sensitive data in bodies, not URLs | Met | Push token sent in the body on delete |
 | 8.3.2 | Users can get and delete their data | Met | DPDP requests inbox, access copy, erasure (Privacy module) |

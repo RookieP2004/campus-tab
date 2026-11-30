@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 /**
  * People cards, each from the records the viewed role covers:
  *   school    students and staff on roll; recent admissions and imports (office)
- *   class     the class teacher's own section: strength, birthdays this week
+ *   class     the Class Mentor's own section: strength, birthdays this week
  *   subject   the sections and subjects a subject teacher teaches
  *   child     a parent's children, for the child switcher
  *   own       a student's own class

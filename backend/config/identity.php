@@ -19,8 +19,6 @@ return [
     // own screens; English is the default for new accounts.
     'languages' => ['en', 'hi', 'bn', 'mr', 'gu', 'pa', 'ta', 'te', 'kn', 'ml', 'or', 'ur'],
     'default_language' => 'en',
-    'themes' => ['light', 'dark', 'system'],
-    'default_theme' => 'system',
 
     'mfa' => [
         // Clerk (60) and above must use MFA; it is optional below.

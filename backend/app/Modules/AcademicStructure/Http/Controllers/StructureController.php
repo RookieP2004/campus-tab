@@ -2,12 +2,15 @@
 
 namespace App\Modules\AcademicStructure\Http\Controllers;
 
+use App\Modules\AcademicStructure\Domain\AllocationRights;
 use App\Modules\AcademicStructure\Domain\Structure;
 use App\Modules\AcademicStructure\Models\AcademicYear;
 use App\Modules\AcademicStructure\Models\SchoolClass;
 use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\AcademicStructure\Models\Subject;
 use App\Modules\AcademicStructure\Models\TeachingAssignment;
+use App\Modules\Identity\Models\User;
+use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Http\ApiException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,6 +35,9 @@ use Illuminate\Validation\Rule;
  *
  * Classes, sections and assignments belong to a year (the current one when
  * none is named). Viewing needs academic.view, changes academic.manage.
+ * A section's Class Mentor and teaching assignments also take
+ * academic.allocate (Staff Affairs, never their own: AllocationRights);
+ * changes made that way tell the teachers concerned and the Principal(s).
  */
 class StructureController
 {
@@ -133,7 +139,7 @@ class StructureController
         return response()->json(['data' => ['deleted' => true]]);
     }
 
-    public function storeSection(Request $request): JsonResponse
+    public function storeSection(Request $request, AllocationRights $rights): JsonResponse
     {
         Gate::authorize('manage', Section::class);
 
@@ -146,15 +152,25 @@ class StructureController
         ]);
 
         $class = SchoolClass::query()->findOrFail($input['class_id']);
+        // A new section's Class Mentor is an allocation too (the self rule).
+        $mentor = is_string($input['class_teacher_id'] ?? null) && $input['class_teacher_id'] !== '' ? [$input['class_teacher_id']] : [];
+        $rights->assertMayChange($this->user($request), $mentor);
+
         $section = $this->structure->createSection($class, $input);
+
+        if ($mentor !== []) {
+            $rights->notify($this->tenant($request), $this->user($request), $mentor);
+        }
 
         return response()->json(['data' => Structure::section($section)], 201);
     }
 
-    public function updateSection(Request $request, string $id): JsonResponse
+    /**
+     * Name, wing and room need academic.manage. The Class Mentor alone
+     * (class_teacher_id) also takes academic.allocate (Staff Affairs).
+     */
+    public function updateSection(Request $request, string $id, AllocationRights $rights): JsonResponse
     {
-        Gate::authorize('manage', Section::class);
-
         $input = $request->validate([
             'name' => ['sometimes', 'string', 'max:10'],
             'class_teacher_id' => ['sometimes', 'nullable', 'string', 'max:30'],
@@ -162,11 +178,19 @@ class StructureController
             'room' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
 
+        $mentorOnly = array_keys($input) === ['class_teacher_id'];
+        Gate::authorize($mentorOnly ? 'allocate' : 'manage', Section::class);
+
         $section = Section::query()->findOrFail($id);
 
         if (array_key_exists('class_teacher_id', $input) && $input['class_teacher_id'] !== null) {
             $this->structure->assertTeacher($input['class_teacher_id']);
         }
+
+        $mentorChange = array_key_exists('class_teacher_id', $input) && $input['class_teacher_id'] !== $section->class_teacher_id
+            ? [$section->class_teacher_id, $input['class_teacher_id']]
+            : [];
+        $rights->assertMayChange($this->user($request), $mentorChange);
 
         if (isset($input['name'])) {
             $class = SchoolClass::query()->find($section->class_id);
@@ -174,6 +198,10 @@ class StructureController
         }
 
         $section->fill($input)->save();
+
+        if ($mentorChange !== []) {
+            $rights->notify($this->tenant($request), $this->user($request), $mentorChange);
+        }
 
         return response()->json(['data' => Structure::section($section)]);
     }
@@ -256,9 +284,10 @@ class StructureController
         return response()->json(['data' => $this->structure->presentAssignments($query->get())]);
     }
 
-    public function storeAssignment(Request $request): JsonResponse
+    /** academic.manage or academic.allocate; a pair that has a teacher moves to this one. */
+    public function storeAssignment(Request $request, AllocationRights $rights): JsonResponse
     {
-        Gate::authorize('manage', TeachingAssignment::class);
+        Gate::authorize('allocate', TeachingAssignment::class);
 
         $input = $request->validate([
             'section_id' => ['required', 'string', 'max:30'],
@@ -266,17 +295,43 @@ class StructureController
             'teacher_id' => ['required', 'string', 'max:30'],
         ]);
 
+        $previous = TeachingAssignment::query()->where('section_id', $input['section_id'])->where('subject_id', $input['subject_id'])->value('teacher_id');
+        $affected = array_values(array_unique(array_filter([$input['teacher_id'], is_string($previous) ? $previous : null])));
+        $rights->assertMayChange($this->user($request), $affected);
+
         $assignment = $this->structure->assign($input['section_id'], $input['subject_id'], $input['teacher_id']);
+
+        if ($previous !== $input['teacher_id']) {
+            $rights->notify($this->tenant($request), $this->user($request), $affected);
+        }
 
         return response()->json(['data' => $this->structure->presentAssignments(collect([$assignment]))[0]], 201);
     }
 
-    public function destroyAssignment(string $id): JsonResponse
+    public function destroyAssignment(Request $request, string $id, AllocationRights $rights): JsonResponse
     {
-        Gate::authorize('manage', TeachingAssignment::class);
+        Gate::authorize('allocate', TeachingAssignment::class);
 
-        TeachingAssignment::query()->findOrFail($id)->delete();
+        $assignment = TeachingAssignment::query()->findOrFail($id);
+        $rights->assertMayChange($this->user($request), [$assignment->teacher_id]);
+
+        $assignment->delete();
+        $rights->notify($this->tenant($request), $this->user($request), [$assignment->teacher_id]);
 
         return response()->json(['data' => ['deleted' => true]]);
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+
+        return $user instanceof User ? $user : throw new ApiException('school_account_required', 'Sign in with a school account to continue.', 403);
+    }
+
+    private function tenant(Request $request): Tenant
+    {
+        $tenant = $request->attributes->get('tenant');
+
+        return $tenant instanceof Tenant ? $tenant : throw new ApiException('school_required', 'This needs a school.', 403);
     }
 }

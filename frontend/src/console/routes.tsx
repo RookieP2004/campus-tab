@@ -23,6 +23,7 @@ export const consoleRoutes: RouteObject[] = [
       { path: 'schools/:code', lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleSchoolPage') },
       { path: 'alerts', lazy: page(() => import('@/features/console/ConsoleSchoolExtras'), 'ConsoleAlertsPage') },
       { path: 'audit', lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleAuditPage') },
+      { path: 'integrations', lazy: page(() => import('@/features/console/ConsoleIntegrationsPage'), 'ConsoleIntegrationsPage') },
       { path: 'sessions', lazy: page(() => import('@/features/console/ConsoleSchoolsPages'), 'ConsoleSessionsPage') },
       { path: '*', lazy: page(() => import('@/features/console/ConsoleNotFoundPage'), 'ConsoleNotFoundPage') },
     ],

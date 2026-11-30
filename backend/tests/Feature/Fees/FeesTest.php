@@ -38,7 +38,7 @@ uses(RefreshMongoDatabase::class, CreatesSchools::class, BuildsSchoolRecords::cl
 | transaction (2), a server-set amount, a signed and idempotent webhook (3),
 | the fake driver (4), nobody approves their own fee action (5), step-up on
 | approvals and exports (6), notifications without amounts or names, and
-| class teachers see paid or pending only (7).
+| Class Mentors see paid or pending only (7).
 */
 
 beforeEach(function () {
@@ -374,7 +374,17 @@ it('uses Razorpay test-mode keys only, and never the fake driver outside local o
     }
 });
 
-it('shows a class teacher paid or pending only, never an amount', function () {
+it('accepts Razorpay live keys only when the server turns live mode on, and shows the mode', function () {
+    $live = ['provider' => 'razorpay', 'key_id' => 'rzp_live_abc123', 'key_secret' => 'live-secret-xyz', 'webhook_secret' => 'live-whsec-xyz'];
+    $this->actingWithToken($this->chief)->putJson('/api/v1/fees/gateway', [...$live, 'key_id' => 'abc_123'])->assertStatus(422)->assertJsonPath('error.code', 'gateway_test_mode_only');
+
+    config(['fees.gateway.razorpay_live' => true]);
+    $saved = $this->actingWithToken($this->chief)->putJson('/api/v1/fees/gateway', $live)->assertOk()->json('data');
+    expect($saved['mode'])->toBe('live')
+        ->and(json_encode($saved))->not->toContain('live-secret-xyz')->not->toContain('live-whsec-xyz');
+});
+
+it('shows a Class Mentor paid or pending only, never an amount', function () {
     feeCollect($this, $this->diya, '3500.50')->assertCreated();
     $rows = $this->actingWithToken($this->classTeacher['user'])->getJson('/api/v1/fees/sections/'.$this->section->getKey().'/status')->assertOk()->json('data.students');
     expect(collect($rows)->pluck('status', 'name')->all())->toMatchArray(['Aarav Patel' => 'pending', 'Diya Shah' => 'paid'])

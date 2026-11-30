@@ -6,11 +6,11 @@ use App\Modules\Communication\Domain\Notices;
 use App\Modules\Communication\Models\Notice;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Models\User;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -94,17 +94,11 @@ class NoticeController
         return $context->run($tenant, function () use ($notice, $attachment): Response {
             $record = Notice::query()->find($notice) ?? throw new ApiException('not_found', 'The record was not found.', 404);
             $file = collect($record->attachments)->firstWhere('id', $attachment) ?? throw new ApiException('not_found', 'The record was not found.', 404);
-            $disk = Storage::disk('local');
-
-            if (! $disk->exists($file['path'])) {
+            if (! SchoolFiles::disk()->exists($file['path'])) {
                 throw new ApiException('not_found', 'The record was not found.', 404);
             }
 
-            return response()->download($disk->path($file['path']), $file['name'], [
-                'Content-Type' => $file['mime'],
-                'Cache-Control' => 'private, no-store',
-                'X-Content-Type-Options' => 'nosniff',
-            ]);
+            return SchoolFiles::response($file['path'], $file['name'], ['Content-Type' => $file['mime']], download: true);
         });
     }
 

@@ -53,7 +53,7 @@ class ParentOtpSignIn
 
         if ($tenant !== null && $user !== null) {
             $code = $this->otp->issue(self::PURPOSE, $tenant->id.'|'.$phone, $minutes, null);
-            $this->sms->send($phone, "Your Campus TAB sign-in code for {$tenant->name} is {$code}. It works for {$minutes} minutes. Do not share it.");
+            $this->sms->send($phone, "Your Campus TAB sign-in code for {$tenant->name} is {$code}. It works for {$minutes} minutes. Do not share it.", SmsSender::PARENT_OTP);
             $this->context->run($tenant->id, fn () => $this->audit->record('sign_in.otp_sent', 'security', 'users', (string) $user->getKey(), actor: $user));
         }
 

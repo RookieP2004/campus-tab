@@ -15,16 +15,17 @@ use App\Support\Models\SchoolModel;
  * @property int|null $roll_no
  * @property string|null $result
  * @property array<string, mixed> $custom
+ * @property list<string> $electives elective subject ids the student takes in this section (Subject.elective)
  */
 class Enrolment extends SchoolModel
 {
     protected $table = 'enrolments';
 
     /** @var list<string> */
-    protected $fillable = ['tenant_id', 'student_id', 'year_id', 'section_id', 'roll_no', 'result', 'custom'];
+    protected $fillable = ['tenant_id', 'student_id', 'year_id', 'section_id', 'roll_no', 'result', 'custom', 'electives'];
 
     /** @var array<string, mixed> */
-    protected $attributes = ['custom' => [], 'result' => null, 'roll_no' => null];
+    protected $attributes = ['custom' => [], 'electives' => [], 'result' => null, 'roll_no' => null];
 
     /**
      * @return array<string, string>

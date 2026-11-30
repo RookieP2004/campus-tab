@@ -11,7 +11,7 @@ use Tests\Concerns\RefreshMongoDatabase;
 uses(RefreshMongoDatabase::class, CreatesSchools::class, BuildsSchoolRecords::class);
 
 /*
-| Phase 5 item 7: a parent applies for their child, the class teacher
+| Phase 5 item 7: a parent applies for their child, the Class Mentor
 | decides, attendance shows Leave and the parent is told. Long leave also
 | appears to the Principal.
 */
@@ -20,6 +20,8 @@ beforeEach(function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-01 09:00', 'Asia/Kolkata'));
     $this->school = $this->activeSchool('KIDS-BPL', ['modules' => ['attendance', 'leave']]);
     $this->tenant = $this->school['tenant'];
+    // The daily register (period mode is covered in PeriodAttendanceTest).
+    $this->attendanceSettings($this->tenant, ['student_mode' => 'daily']);
     $sections = $this->makeClass($this->tenant, '7', ['B', 'C']);
     $this->section = $sections['B'];
     $this->teacher = $this->staffMember($this->tenant, Role::ClassTeacher);
@@ -36,7 +38,7 @@ beforeEach(function () {
 
 afterEach(fn () => CarbonImmutable::setTestNow());
 
-it('lets a parent apply, the class teacher approve, and the register show LV', function () {
+it('lets a parent apply, the Class Mentor approve, and the register show LV', function () {
     $id = $this->actingWithToken($this->parent)->postJson('/api/v1/leave-requests', [
         'student_id' => (string) $this->child->getKey(), 'from' => '2026-12-03', 'to' => '2026-12-04', 'reason' => 'Grandmother\'s wedding anniversary',
     ])->assertCreated()->assertJsonPath('data.kind', 'student')->assertJsonPath('data.stage', 'class_teacher')->json('data.id');
@@ -82,7 +84,7 @@ it('shows long student leave to the Principal as well', function () {
     $this->actingWithToken($this->principal['user'])->getJson('/api/v1/approvals/inbox')->assertOk()->assertJsonPath('data.0.flags', ['long_student_leave']);
 });
 
-it('lets the class teacher reject with a reason, and not their own child\'s request', function () {
+it('lets the Class Mentor reject with a reason, and not their own child\'s request', function () {
     $id = $this->actingWithToken($this->parent)->postJson('/api/v1/leave-requests', [
         'student_id' => (string) $this->child->getKey(), 'from' => '2026-12-03', 'to' => '2026-12-03', 'reason' => 'Cousin visiting',
     ])->json('data.id');

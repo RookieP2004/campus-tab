@@ -62,7 +62,7 @@ class ActivationService
         }
 
         if (is_string($phone) && $phone !== '') {
-            $this->sms->send($phone, "Campus TAB activation code for {$tenant->name}: {$code}. Valid for {$minutes} minutes.");
+            $this->sms->send($phone, "Campus TAB activation code for {$tenant->name}: {$code}. Valid for {$minutes} minutes.", SmsSender::ACTIVATION_OTP);
         }
 
         return [

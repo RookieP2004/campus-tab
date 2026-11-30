@@ -14,6 +14,7 @@ use App\Modules\Identity\Domain\Scopes\AccessSubject;
 use App\Modules\Identity\Domain\Scopes\ClassScope;
 use App\Modules\Identity\Domain\Scopes\WingScope;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Modules\People\Domain\Families;
 use App\Modules\People\Models\Enrolment;
 use App\Modules\People\Models\Student;
@@ -23,10 +24,10 @@ use App\Modules\Reports\Models\ReportCard;
 use App\Modules\Reports\Models\ReportCardRun;
 use App\Modules\Tenancy\Domain\SchoolConfigService;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Support\Files\SchoolFiles;
 use App\Support\Http\ApiException;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -37,7 +38,7 @@ use Throwable;
  *                          student; a draft or reviewed card is recomputed,
  *                          keeping its remarks; a published card is never
  *                          touched (it changes only by re-issue)
- *   remarks                the class teacher (class remark, co-scholastic
+ *   remarks                the Class Mentor (class remark, co-scholastic
  *                          grades) and subject teachers (their subject's
  *                          remark); a change sends a reviewed card back to draft
  *   review                 the Principal (results.publish) marks it reviewed
@@ -63,6 +64,7 @@ class ReportCards
         private readonly Notifier $notifier,
         private readonly Families $families,
         private readonly AuditRecorder $audit,
+        private readonly Electives $electives,
     ) {}
 
     public function mayManage(User $user, Section $section): bool
@@ -156,7 +158,7 @@ class ReportCards
 
         if (array_key_exists('class_teacher', $input) || array_key_exists('co_scholastic', $input)) {
             if (! $this->mayRemarkClass($user, $card)) {
-                throw new ApiException('permission_denied', 'Only the class teacher (or the Principal) writes the class remark and co-scholastic grades.', 403);
+                throw new ApiException('permission_denied', 'Only the Class Mentor (or the Principal) writes the class remark and co-scholastic grades.', 403);
             }
         }
         if (array_key_exists('class_teacher', $input)) {
@@ -185,6 +187,10 @@ class ReportCards
             if (! $this->access->allows($user, 'remarks.edit', $probe)) {
                 throw new ApiException('permission_denied', 'You may write remarks only for your own subjects.', 403);
             }
+            // An elective the student does not take has no place on their card (decision 0021).
+            if (! $this->electives->takes($card->section_id, $card->student_id, (string) $subjectId)) {
+                throw new ApiException('elective_not_taken', 'This student does not take this subject.', 422);
+            }
             $text = trim((string) ($text ?? ''));
             if (mb_strlen($text) > $max) {
                 throw new ApiException('remark_too_long', "A remark can be at most {$max} characters.", 422);
@@ -209,7 +215,7 @@ class ReportCards
     }
 
     /**
-     * The class remark and co-scholastic grades: the class teacher, a Vice
+     * The class remark and co-scholastic grades: the Class Mentor, a Vice
      * Principal for the wing, or school-wide (never a subject teacher).
      */
     public function mayRemarkClass(User $user, ReportCard $card): bool
@@ -369,7 +375,7 @@ class ReportCards
         ], self::verifyUrl($tenant->code, $code));
         $bytes = $this->pdf->render($html);
         $path = 'tenants/'.$tenantId.'/report-cards/'.$card->year_id.'/'.$card->student_id.'/v'.$card->version.'-'.Str::lower(Str::random(8)).'.pdf';
-        Storage::disk('local')->put($path, $bytes);
+        SchoolFiles::disk()->put($path, $bytes);
 
         DB::connection('mongodb')->transaction(function () use ($card, $by, $action, $code, $path, $bytes, $alsoInside): void {
             $card->fill([
@@ -455,7 +461,7 @@ class ReportCards
     {
         foreach (['png', 'jpg', 'jpeg', 'webp', 'svg'] as $ext) {
             $path = 'tenants/'.$tenantId.'/branding/logo.'.$ext;
-            if (Storage::disk('local')->exists($path)) {
+            if (SchoolFiles::disk()->exists($path)) {
                 return $path;
             }
         }

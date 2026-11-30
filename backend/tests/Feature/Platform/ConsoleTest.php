@@ -76,10 +76,10 @@ function consoleStepUp(object $test, PlatformAdmin $admin): void
     browser($test)->postJson('/api/v1/platform/auth/step-up', ['code' => adminTotp($admin)])->assertOk();
 }
 
-function createSchoolInConsole(object $test, string $code = 'NEW-BPL'): TestResponse
+/** The console makes the code (NPS-…); the response carries it. */
+function createSchoolInConsole(object $test): TestResponse
 {
     return browser($test)->postJson('/api/v1/platform/schools', [
-        'code' => $code,
         'name' => 'New Public School',
         'email' => 'office@new-bpl.test',
         'phone' => '+919800000123',
@@ -262,19 +262,20 @@ describe('schools and licences', function () {
     });
 
     it('creates a school and issues its key, shown once, in both audit logs', function () {
-        createSchoolInConsole($this)->assertCreated()->assertJsonPath('data.status', 'pending');
+        $code = createSchoolInConsole($this)->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.code');
+        expect($code)->toStartWith('NPS-');
 
-        $issued = browser($this)->postJson('/api/v1/platform/schools/NEW-BPL/licences', [
+        $issued = browser($this)->postJson("/api/v1/platform/schools/{$code}/licences", [
             'plan' => 'standard', 'modules' => ['attendance', 'leave'], 'students' => 600, 'staff' => 40,
         ])->assertCreated()->assertJsonPath('data.activation_needed', true);
 
         expect($issued->json('data.key'))->toMatch('/^CTAB-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/');
 
-        browser($this)->getJson('/api/v1/platform/schools/NEW-BPL')->assertOk()
+        browser($this)->getJson("/api/v1/platform/schools/{$code}")->assertOk()
             ->assertJsonPath('data.licence.seats.students', 600)
             ->assertJsonMissingPath('data.licence.key');
 
-        $tenant = Tenant::findByCode('NEW-BPL');
+        $tenant = Tenant::findByCode($code);
         $platform = PlatformAuditLog::query()->where('school_id', $tenant->id)->pluck('action')->all();
         expect($platform)->toContain('school.created', 'licence.issued');
 

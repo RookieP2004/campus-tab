@@ -105,7 +105,7 @@ it('searches only what the person may see', function () {
         ->and(collect($this->actingWithToken($this->chief)->getJson('/api/v1/me/search?q=aarav')->json('data'))->pluck('label')->sort()->values()->all())->toBe(['Aarav Mehta', 'Aarav Patel']);
 });
 
-it('puts the class teacher\'s register for today at the top, and today\'s attendance on the Principal\'s screen', function () {
+it('puts the Class Mentor\'s register for today at the top, and today\'s attendance on the Principal\'s screen', function () {
     $teacher = $this->staffMember($this->tenant, Role::ClassTeacher);
     $this->makeClassTeacher($this->tenant, $this->s7['B'], $teacher['staff']);
     $principal = $this->staffMember($this->tenant, Role::Principal);

@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
  * One section's register for one date (and one period in period mode;
  * period 0 is the daily register). The students' marks are embedded.
  *
- *   status  P present · A absent · L late · HD half-day · LV leave · H holiday
+ *   status  P present · A absent · L late · HD half-day (daily mode only) · LV leave · H holiday
  *
  * A day marked after the date, from the paper register, is a late entry:
  * late_entry holds the reason, who entered it and when, and an optional
@@ -32,8 +32,11 @@ class AttendanceDay extends SchoolModel implements AccessSubject
 {
     public const STATUSES = ['P', 'A', 'L', 'HD', 'LV', 'H'];
 
-    /** Codes a teacher sets; LV and H come from leave and the calendar. */
+    /** Codes a teacher sets in daily mode; LV and H come from leave and the calendar. */
     public const MARKABLE = ['P', 'A', 'L', 'HD'];
+
+    /** Codes a teacher sets for a period (late counts as present; no half-day). */
+    public const PERIOD_MARKABLE = ['P', 'A', 'L'];
 
     protected $table = 'attendance_days';
 
@@ -49,6 +52,14 @@ class AttendanceDay extends SchoolModel implements AccessSubject
     protected function casts(): array
     {
         return ['period' => 'integer', 'marked_at' => 'datetime'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function markable(bool $periodMode): array
+    {
+        return $periodMode ? self::PERIOD_MARKABLE : self::MARKABLE;
     }
 
     public function accessFacts(): array

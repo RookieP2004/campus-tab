@@ -10,6 +10,7 @@ use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Domain\RoleRegistry;
 use App\Modules\Identity\Models\DeviceSession;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Modules\People\Models\Student;
 use App\Modules\Tenancy\Models\Tenant;
 use App\Support\Http\ApiException;
@@ -43,6 +44,7 @@ class Corrections
         private readonly Notifier $notifier,
         private readonly TenantContext $tenant,
         private readonly RoleRegistry $roles,
+        private readonly Electives $electives,
     ) {}
 
     /**
@@ -59,7 +61,8 @@ class Corrections
         $this->assertReason($reason, 'Say why the mark should change (at least '.$this->min().' characters).');
 
         $current = $paper->marksByStudent()[$studentId] ?? null;
-        if ($current === null) {
+        // An elective paper: only a student who takes it (decision 0021).
+        if ($current === null || ! $this->electives->takes($paper->section_id, $studentId, $paper->subject_id)) {
             throw new ApiException('student_not_in_paper', 'This student has no mark on this paper.', 422);
         }
 

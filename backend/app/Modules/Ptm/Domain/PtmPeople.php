@@ -6,6 +6,7 @@ use App\Modules\AcademicStructure\Models\AcademicYear;
 use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\AcademicStructure\Models\TeachingAssignment;
 use App\Modules\Identity\Models\User;
+use App\Modules\People\Domain\Electives;
 use App\Modules\People\Models\Enrolment;
 use App\Modules\People\Models\Guardian;
 use App\Modules\People\Models\Staff;
@@ -15,7 +16,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Who is part of a meeting: its sections (of its classes this year), the
- * teachers of those sections (class teacher or a teaching assignment), and
+ * teachers of those sections (Class Mentor or a teaching assignment), and
  * the children and parents in them.
  */
 class PtmPeople
@@ -51,7 +52,7 @@ class PtmPeople
     }
 
     /**
-     * The teachers of one section (class teacher first).
+     * The teachers of one section (Class Mentor first).
      *
      * @return list<string> staff ids
      */
@@ -66,6 +67,76 @@ class PtmPeople
             $section->class_teacher_id,
             ...TeachingAssignment::query()->where('year_id', $section->year_id)->where('section_id', $sectionId)->pluck('teacher_id')->map(fn ($id) => (string) $id)->all(),
         ])));
+    }
+
+    /**
+     * The teachers of one child in their section (Class Mentor first): the
+     * mentor, the teachers of compulsory subjects, and of electives only
+     * those the child takes (decision 0021).
+     *
+     * @return list<string> staff ids
+     */
+    public function childTeachers(string $sectionId, string $studentId): array
+    {
+        $section = Section::query()->find($sectionId);
+        if (! $section instanceof Section) {
+            return [];
+        }
+        $electives = app(Electives::class);
+        $taught = TeachingAssignment::query()->where('year_id', $section->year_id)->where('section_id', $sectionId)->get()
+            ->filter(fn (TeachingAssignment $a) => $electives->takes($sectionId, $studentId, $a->subject_id))
+            ->map(fn (TeachingAssignment $a) => (string) $a->teacher_id)->all();
+
+        return array_values(array_unique(array_filter([$section->class_teacher_id, ...$taught])));
+    }
+
+    /**
+     * The students a teacher meets in these sections: all of a section they
+     * mentor or teach a compulsory subject in, else the takers of their
+     * electives there.
+     *
+     * @param  list<string>  $sectionIds
+     * @return list<string> student ids
+     */
+    public function studentsOf(string $staffId, array $sectionIds): array
+    {
+        $year = AcademicYear::current();
+        if (! $year instanceof AcademicYear || $sectionIds === []) {
+            return [];
+        }
+        $electives = app(Electives::class);
+        $sections = Section::query()->whereIn('_id', $sectionIds)->get();
+        $assignments = TeachingAssignment::query()->where('year_id', (string) $year->getKey())->where('teacher_id', $staffId)->whereIn('section_id', $sectionIds)->get()->groupBy('section_id');
+        $whole = [];
+        $some = [];
+        foreach ($sections as $section) {
+            $id = (string) $section->getKey();
+            $mine = $assignments[$id] ?? collect();
+            if ($section->class_teacher_id === $staffId || $mine->contains(fn (TeachingAssignment $a) => ! $electives->isElective($a->subject_id))) {
+                $whole[] = $id;
+
+                continue;
+            }
+            foreach ($mine as $a) {
+                $some = [...$some, ...($electives->takers($id, $a->subject_id) ?? [])];
+            }
+        }
+        $all = $whole === [] ? [] : Enrolment::query()->where('year_id', (string) $year->getKey())->whereIn('section_id', $whole)->pluck('student_id')->map(fn ($id) => (string) $id)->all();
+
+        return array_values(array_unique([...$all, ...$some]));
+    }
+
+    /**
+     * Parents (users) of these children.
+     *
+     * @param  list<string>  $studentIds
+     * @return list<string> user ids
+     */
+    public function parentsOfStudents(array $studentIds): array
+    {
+        $active = Student::query()->whereIn('_id', $studentIds)->where('status', 'active')->get()->map(fn (Student $s) => (string) $s->getKey())->all();
+
+        return $active === [] ? [] : Guardian::query()->whereIn('student_ids', $active)->whereNotNull('user_id')->pluck('user_id')->map(fn ($id) => (string) $id)->unique()->values()->all();
     }
 
     /** The child's section this year, if it belongs to the meeting. */

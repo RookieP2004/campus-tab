@@ -2,6 +2,7 @@
 
 namespace App\Modules\Attendance\Http\Controllers;
 
+use App\Modules\Attendance\Domain\AttendanceSettings;
 use App\Modules\Attendance\Models\CalendarEvent;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Models\User;
@@ -12,10 +13,12 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * The holiday calendar: the Clerk keeps it, the Principal approves.
+ * The holiday calendar: the Clerk keeps it, the Principal approves. A half
+ * day (type half_day) goes through the same approval; only its periods
+ * (or the school's half_day_periods) are held that day.
  *
  *   GET    /calendar ?from &to                approved entries (plus pending ones for those who keep or approve it)
- *   POST   /calendar { date, end_date?, type, title }       pending until approved
+ *   POST   /calendar { date, end_date?, type, title, periods? }   pending until approved
  *   PATCH  /calendar/{id}                     a pending entry
  *   DELETE /calendar/{id}                     a pending entry
  *   POST   /calendar/{id}/approve · /reject { note? }
@@ -49,6 +52,7 @@ class CalendarController
 
         $event = CalendarEvent::create(array_merge($input, [
             'end_date' => $input['end_date'] ?? $input['date'],
+            'periods' => $input['type'] === 'half_day' ? ($input['periods'] ?? null) : null,
             'status' => 'pending',
             'created_by' => ['id' => (string) $user->getKey(), 'name' => $user->name],
         ]));
@@ -60,7 +64,11 @@ class CalendarController
     {
         $event = $this->pending($id);
         Gate::authorize('update', $event);
-        $event->fill($this->validated($request, false))->save();
+        $event->fill($this->validated($request, false));
+        if ($event->type !== 'half_day') {
+            $event->periods = null;
+        }
+        $event->save();
 
         return response()->json(['data' => self::present($event)]);
     }
@@ -117,7 +125,8 @@ class CalendarController
         return $request->validate([
             'date' => [$required, 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date'],
-            'type' => [$required, Rule::in(['holiday', 'event'])],
+            'type' => [$required, Rule::in(CalendarEvent::TYPES)],
+            'periods' => ['nullable', 'integer', 'min:1', 'max:'.app(AttendanceSettings::class)->all()['periods_per_day']],
             'title' => [$required, 'string', 'min:2', 'max:120'],
         ]);
     }
@@ -129,6 +138,7 @@ class CalendarController
     {
         return [
             'id' => (string) $e->getKey(), 'date' => $e->date, 'end_date' => $e->end_date, 'type' => $e->type, 'title' => $e->title,
+            'periods' => $e->type === 'half_day' ? ($e->periods ?? app(AttendanceSettings::class)->all()['half_day_periods']) : null,
             'status' => $e->status, 'created_by' => $e->created_by['name'] ?? null, 'decided_by' => $e->decided_by['name'] ?? null, 'decision_note' => $e->decision_note,
         ];
     }

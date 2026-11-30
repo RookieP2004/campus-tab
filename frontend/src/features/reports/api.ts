@@ -50,7 +50,7 @@ export interface ReportCard {
   year: { id: string; name: string };
   version: number;
   replaced_by_id?: string | null;
-  /** The areas and grades a class teacher picks from; only for whoever may set them. */
+  /** The areas and grades a Class Mentor picks from; only for whoever may set them. */
   co_scholastic_options?: { areas: Record<string, string>; grades: string[] } | null;
   status: CardStatus;
   current: boolean;
@@ -58,7 +58,7 @@ export interface ReportCard {
   snapshot: { subjects?: SubjectResult[]; overall?: Overall | null; ignored?: number; computed_at?: string };
   remarks: { class_teacher?: string | null; subjects?: Record<string, string> };
   co_scholastic: Record<string, string>;
-  attendance: { present_halves: number; working: number } | null;
+  attendance: CardAttendance | null;
   reissue_reason: string | null;
   has_pdf: boolean;
   history: HistoryEntry[];
@@ -196,9 +196,20 @@ export async function openCardPdf(id: string): Promise<void> {
   window.open(new URL(url.replace(/^\/api\/v1/, apiOrigin.pathname.replace(/\/$/, '')), apiOrigin.origin).toString(), '_blank', 'noopener');
 }
 
-/** Attendance as "present / working days", half-days kept. */
-export function attendanceText(a: { present_halves: number; working: number } | null): string | null {
+/** Period mode (decision 0020): attendance of a report card. */
+export interface CardAttendance {
+  present_halves: number;
+  working: number;
+  mode?: 'daily' | 'period';
+  percent?: number | null;
+  periods_attended?: number;
+  periods_held?: number;
+}
+
+/** Attendance as "present / working days" (daily mode, half-days kept) or "92.5% · 180 days" (period mode). */
+export function attendanceText(a: CardAttendance | null): string | null {
   if (!a || a.working === 0) return null;
+  if (a.mode === 'period' && a.percent !== undefined && a.percent !== null) return `${a.percent}% · ${a.working}`;
   const present = a.present_halves / 2;
 
   return `${Number.isInteger(present) ? present : present.toFixed(1)} / ${a.working}`;

@@ -4,7 +4,7 @@ namespace App\Modules\Identity\Domain\Scopes;
 
 use App\Modules\Identity\Models\User;
 
-/** The sections a class teacher is assigned for the year. */
+/** The sections a Class Mentor is assigned for the year. */
 class ClassScope implements ScopeResolver
 {
     public function covers(User $user, AccessSubject $subject): bool

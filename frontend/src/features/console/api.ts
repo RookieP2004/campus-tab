@@ -33,6 +33,7 @@ export interface ConsoleSchool {
   id: string;
   code: string;
   name: string;
+  city?: string | null;
   status: 'pending' | 'active' | 'suspended';
   contact: { email: string | null; phone: string | null };
   licence: LicenceSummary | null;
@@ -150,8 +151,12 @@ export const consoleSchools = {
   options: apiGet<{ plans: string[]; modules: string[]; grace_days: number }>('/platform/options'),
   list: apiGet<ConsoleSchool[]>('/platform/schools'),
   show: (code: string) => apiGet<ConsoleSchoolDetails>(`/platform/schools/${encodeURIComponent(code)}`),
-  create: (body: { code: string; name: string; email?: string; phone?: string }) =>
-    unwrap<ConsoleSchool>(api.POST('/platform/schools', { body })),
+  /** `code` is only ever the one generateCode gave for this name and city; the server refuses any other. */
+  create: (body: { code?: string; name: string; city?: string; email?: string; phone?: string }) =>
+    unwrap<ConsoleSchool>(api.POST('/platform/schools', { body: body as never })),
+  /** A new free code made by the server from the name and city (initials, city, three random characters). */
+  generateCode: (name: string, city: string) =>
+    apiGet<{ code: string | null }>('/platform/schools/code-suggestion', { name, city: city || undefined }),
   issue: (code: string, body: IssueTerms) =>
     unwrap<{ key: string; licence: LicenceSummary; activation_needed: boolean }>(
       api.POST('/platform/schools/{code}/licences', { params: { path: { code } }, body }),

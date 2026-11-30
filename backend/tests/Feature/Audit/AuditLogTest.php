@@ -170,13 +170,13 @@ it('records before and after values, actor, IP and device for a change', functio
     $teacher = $this->schoolUser($this->tenant, Role::Staff, mfaEnabled: false);
 
     $this->actingWithToken($teacher)->withHeader('User-Agent', 'CampusTab-Test/1.0')
-        ->patchJson('/api/v1/me/preferences', ['theme' => 'dark'])->assertOk();
+        ->patchJson('/api/v1/me/preferences', ['language' => 'hi'])->assertOk();
 
     $this->inSchool($this->tenant, function () use ($teacher) {
         $entry = AuditLog::query()->where('entity', 'users')->where('action', 'updated')->where('entity_id', (string) $teacher->getKey())->firstOrFail();
 
-        expect($entry->before)->toBe(['theme' => 'system'])
-            ->and($entry->after)->toBe(['theme' => 'dark'])
+        expect($entry->before)->toBe(['language' => 'en'])
+            ->and($entry->after)->toBe(['language' => 'hi'])
             ->and($entry->actor['id'])->toBe((string) $teacher->getKey())
             ->and($entry->ip)->toBe('127.0.0.1')
             ->and($entry->device['user_agent'])->toBe('CampusTab-Test/1.0')

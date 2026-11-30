@@ -16,7 +16,7 @@ uses(RefreshMongoDatabase::class, CreatesSchools::class, BuildsSchoolRecords::cl
 
 /*
 | Phase 2 rule 1: the child, class, subject and wing scope resolvers work
-| from the school's records: guardians' children, sections' class teacher
+| from the school's records: guardians' children, sections' Class Mentor
 | and wing, and teaching assignments. One test per resolver, each checking
 | a record inside and one outside the scope, through the API as well.
 */
@@ -46,7 +46,7 @@ function visibleStudentNames(object $test, $user): array
     return collect($test->actingWithToken($user)->getJson('/api/v1/students')->assertOk()->json('data'))->pluck('name')->sort()->values()->all();
 }
 
-it('class: a class teacher covers the section whose class teacher they are', function () {
+it('class: a Class Mentor covers the section whose Class Mentor they are', function () {
     $teacher = $this->staffMember($this->tenant, Role::ClassTeacher);
     $this->makeClassTeacher($this->tenant, $this->s7['B'], $teacher['staff']);
 

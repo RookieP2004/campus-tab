@@ -10,11 +10,16 @@ import { holds } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/features/auth/RequireSession';
 import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { type PasswordSetup, peopleKeys, staff, type StaffProfile, type StaffRow, useStaffList } from './api';
+import { type Allocation, type PasswordSetup, peopleKeys, staff, type StaffProfile, type StaffRow, useStaffList } from './api';
+import { completeAllocation, emptyAllocation, isEmptyAllocation } from './allocation';
+import { AllocationFields } from './AllocationFields';
 import { Checkbox, PageHeader, StatusChip } from './ui';
 
-/** Roles a school can give staff. The server refuses any the person may not give. */
-const STAFF_ROLES = ['principal', 'vice_principal', 'clerk', 'class_teacher', 'subject_teacher', 'staff', 'fee_collector'] as const;
+/**
+ * Roles a school can give staff. The server refuses any the person may not
+ * give, and Staff Affairs beside a teacher role (duty_not_eligible).
+ */
+const STAFF_ROLES = ['principal', 'vice_principal', 'clerk', 'class_teacher', 'subject_teacher', 'staff', 'fee_collector', 'staff_affairs'] as const;
 
 export function StaffListPage() {
   const { t } = useTranslation();
@@ -115,10 +120,20 @@ function StaffListItem({ row, canApprove, onApproved }: { row: StaffRow; canAppr
       </Link>
       {row.status === 'draft' && canApprove ? (
         <div className="flex flex-wrap gap-2 sm:ms-3">
-          <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate()}>
-            <Check aria-hidden="true" />
-            {t('staff.approve')}
-          </Button>
+          {row.proposed_allocation ? (
+            // Classes and subjects are proposed: the Principal checks them (and whom they replace) on the profile.
+            <Button size="sm" asChild>
+              <Link to={`/staff/${row.id}`}>
+                <Check aria-hidden="true" />
+                {t('staff.allocation.review')}
+              </Link>
+            </Button>
+          ) : (
+            <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate()}>
+              <Check aria-hidden="true" />
+              {t('staff.approve')}
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => setRejecting(true)}>
             <X aria-hidden="true" />
             {t('staff.reject')}
@@ -179,6 +194,7 @@ export function AddStaffDialog({ canCreate, onClose, onCreated }: { canCreate: b
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ name: '', email: '', phone: '', designation: '' });
   const [roles, setRoles] = useState<string[]>(['subject_teacher']);
+  const [allocation, setAllocation] = useState<Allocation>(emptyAllocation);
   const create = useMutation({
     mutationFn: () =>
       staff.create({
@@ -187,6 +203,7 @@ export function AddStaffDialog({ canCreate, onClose, onCreated }: { canCreate: b
         phone: form.phone.trim() || undefined,
         designation: form.designation.trim() || undefined,
         roles,
+        ...(isEmptyAllocation(allocation) ? {} : { allocation: completeAllocation(allocation) }),
       }),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: peopleKeys.staff });
@@ -233,6 +250,13 @@ export function AddStaffDialog({ canCreate, onClose, onCreated }: { canCreate: b
             ))}
           </div>
         </fieldset>
+        <section className="flex flex-col gap-2 border-t border-border pt-3" aria-labelledby="add-staff-allocation">
+          <h3 id="add-staff-allocation" className="text-sm font-semibold">
+            {t('staff.allocation.title')}
+          </h3>
+          <p className="text-xs text-muted">{canCreate ? t('staff.allocation.intro') : t('staff.allocation.draftHint')}</p>
+          <AllocationFields value={allocation} onChange={setAllocation} />
+        </section>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>
             {t('common.cancel')}
@@ -273,6 +297,23 @@ export function StaffProfilePage() {
   const query = useQuery({ queryKey: peopleKeys.staffOne(id), queryFn: apiGet<StaffProfile>(`/staff/${id}`) });
   const [confirming, setConfirming] = useState(false);
   const [setup, setSetup] = useState<PasswordSetup | null>(null);
+  // null: not changed here yet (the form shows the record's own allocation).
+  const [edited, setEdited] = useState<Allocation | null>(null);
+  const [savedAllocation, setSavedAllocation] = useState(false);
+  const loaded = query.data;
+  const startingAllocation = (loaded?.status === 'draft' ? loaded.proposed_allocation : loaded?.allocation) ?? emptyAllocation();
+  const allocation = edited ?? startingAllocation;
+  // academic.allocate is the Staff Affairs duty; the server refuses their own record (allocation_self).
+  const canAllocate = holds(me, 'academic.manage') || holds(me, 'academic.allocate');
+  const saveAllocation = useMutation({
+    mutationFn: () => staff.setAllocation(id, completeAllocation(allocation)),
+    onSuccess: async (profile) => {
+      queryClient.setQueryData(peopleKeys.staffOne(id), profile);
+      await queryClient.invalidateQueries({ queryKey: ['academic'] });
+      setEdited(null);
+      setSavedAllocation(true);
+    },
+  });
   const deactivate = useMutation({
     mutationFn: () => staff.deactivate(id),
     onSuccess: async (profile) => {
@@ -282,9 +323,12 @@ export function StaffProfilePage() {
     },
   });
   const approve = useMutation({
-    mutationFn: () => staff.approve(id),
+    // The Principal approves the classes and subjects as shown (changed or as proposed).
+    mutationFn: () => staff.approve(id, canAllocate ? completeAllocation(allocation) : undefined),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: peopleKeys.staff });
+      await queryClient.invalidateQueries({ queryKey: ['academic'] });
+      setEdited(null);
       setSetup(result.password_setup);
     },
   });
@@ -338,6 +382,31 @@ export function StaffProfilePage() {
           {s.wings && s.wings.length > 0 ? <ProfileItem label={t('staff.profile.wings')} value={s.wings.join(', ')} /> : null}
         </dl>
       </Card>
+
+      {canAllocate && (s.status === 'active' || (s.status === 'draft' && holds(me, 'staff.approve'))) ? (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-semibold">{s.status === 'draft' ? t('staff.allocation.proposed') : t('staff.allocation.title')}</h2>
+          <p className="text-sm text-muted">{s.status === 'draft' ? t('staff.allocation.proposedIntro') : t('staff.allocation.intro')}</p>
+          {saveAllocation.isError ? <Alert tone="danger">{errorText(t, saveAllocation.error)}</Alert> : null}
+          {savedAllocation && edited === null ? <Alert tone="success">{t('staff.allocation.saved')}</Alert> : null}
+          <AllocationFields
+            value={allocation}
+            onChange={(next) => {
+              setSavedAllocation(false);
+              setEdited(next);
+            }}
+            staffId={s.id}
+            exact={s.status === 'active'}
+          />
+          {s.status === 'active' ? (
+            <div className="flex justify-end">
+              <Button disabled={saveAllocation.isPending || edited === null} onClick={() => saveAllocation.mutate()}>
+                {t('staff.allocation.save')}
+              </Button>
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card>

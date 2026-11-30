@@ -138,7 +138,7 @@ it('runs the lifecycle in order, each move checked, and refuses it out of order'
     $this->actingWithToken($this->teacher['user'])->postJson("/api/v1/papers/{$paper}/submit")->assertOk()->assertJsonPath('data.status', 'submitted');
     saveMarks($this, $this->teacher, $paper, 3, [(string) $this->a->getKey() => ['value' => 31]])->assertStatus(409)->assertJsonPath('error.code', 'paper_not_open');
 
-    // The class teacher sends it back with a note, the teacher fixes and resubmits.
+    // The Class Mentor sends it back with a note, the teacher fixes and resubmits.
     $this->actingWithToken($this->classTeacher['user'])->postJson("/api/v1/papers/{$paper}/send-back", ['note' => 'Recheck roll 2'])->assertOk()->assertJsonPath('data.status', 'open');
     $this->actingWithToken($this->teacher['user'])->postJson("/api/v1/papers/{$paper}/submit")->assertOk();
     $this->actingWithToken($this->clerk['user'])->postJson("/api/v1/papers/{$paper}/verify")->assertForbidden();
@@ -263,7 +263,7 @@ it('locks and publishes every eligible paper of an assessment together', functio
     // The completion grid shows both sections for the Principal.
     $grid = $this->actingWithToken($this->principal['user'])->getJson("/api/v1/assessments/{$assessment}/completion")->assertOk();
     expect($grid->json('data.subjects'))->toBe(['Science'])->and($grid->json('data.sections'))->toHaveCount(2);
-    // The class teacher sees only their section.
+    // The Class Mentor sees only their section.
     $this->actingWithToken($this->classTeacher['user'])->getJson("/api/v1/assessments/{$assessment}/completion")->assertOk()->assertJsonCount(1, 'data.sections');
 });
 
@@ -327,13 +327,13 @@ it('tags a mark that changed after an auto-published class test was published, s
     expect($marks[$b])->not->toHaveKey('updated_at');
 });
 
-it('lets a class teacher type marks only when the school switches it on', function () {
+it('lets a Class Mentor type marks only when the school switches it on', function () {
     [, $paper] = exam($this);
     saveMarks($this, $this->classTeacher, $paper, 2, [(string) $this->a->getKey() => ['value' => 20]])->assertForbidden();
 
     $body = $this->configBody($this->tenant);
     $body['policies']['marks']['class_teacher_can_enter'] = true;
-    $this->inSchool($this->tenant, fn () => app(SchoolConfigService::class)->save($this->chief, $body, app(SchoolConfigService::class)->current()->version, 'Class teachers enter marks'));
+    $this->inSchool($this->tenant, fn () => app(SchoolConfigService::class)->save($this->chief, $body, app(SchoolConfigService::class)->current()->version, 'Class Mentors enter marks'));
 
     saveMarks($this, $this->classTeacher, $paper, 2, [(string) $this->a->getKey() => ['value' => 20]])->assertOk();
 });

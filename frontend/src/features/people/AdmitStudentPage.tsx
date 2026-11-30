@@ -30,7 +30,6 @@ export function AdmitStudentPage() {
   const optionalPhone = z.string().trim().regex(/^(\+?\d{10,15})?$/, t('students.form.phoneInvalid'));
   const optionalEmail = z.union([z.literal(''), z.email(t('students.form.emailInvalid'))]);
   const schema = z.object({
-    admission_no: z.string().trim().min(1, t('students.form.required')).max(30),
     name: z.string().trim().min(2, t('students.form.nameRequired')).max(120),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, t('students.form.dobRequired')),
     gender: z.enum(['female', 'male', 'other'], { message: t('students.form.required') }),
@@ -53,7 +52,6 @@ export function AdmitStudentPage() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
-      admission_no: '',
       name: '',
       dob: '',
       gender: 'female',
@@ -81,7 +79,7 @@ export function AdmitStudentPage() {
     try {
       const student = await students.admit(body);
       await queryClient.invalidateQueries({ queryKey: peopleKeys.students });
-      navigate(`/students/${student.id}`, { replace: true });
+      navigate(`/students/${student.id}`, { replace: true, state: student.admission_no_assigned ? { admissionNoAssigned: student.admission_no } : null });
     } catch (e) {
       if (e instanceof ApiError && e.code === 'possible_duplicate') setPending(body);
       else setPending(null);
@@ -110,7 +108,6 @@ export function AdmitStudentPage() {
     if (v.aadhaar_last4) ids.aadhaar_last4 = v.aadhaar_last4;
 
     await admit({
-      admission_no: v.admission_no,
       name: v.name,
       dob: v.dob,
       gender: v.gender,
@@ -167,9 +164,9 @@ export function AdmitStudentPage() {
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Card className="grid gap-4 sm:grid-cols-2">
           <h2 className="text-lg font-semibold sm:col-span-2">{t('students.form.studentSection')}</h2>
-          <Field label={t('students.form.admissionNo')} error={err.admission_no?.message}>
-            {(p) => <Input {...p} {...form.register('admission_no')} autoComplete="off" />}
-          </Field>
+          <p className="text-sm text-muted sm:col-span-2">
+            {t('students.form.admissionNoAuto')}
+          </p>
           <Field label={t('students.form.name')} error={err.name?.message}>
             {(p) => <Input {...p} {...form.register('name')} autoComplete="off" />}
           </Field>

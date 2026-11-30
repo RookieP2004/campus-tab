@@ -3,6 +3,7 @@
 namespace App\Modules\Dashboard\Domain\Cards;
 
 use App\Modules\AcademicStructure\Models\Section;
+use App\Modules\Attendance\Domain\AttendanceRegister;
 use App\Modules\Attendance\Domain\AttendanceReports;
 use App\Modules\Attendance\Domain\AttendanceSettings;
 use App\Modules\Attendance\Models\AttendanceDay;
@@ -16,7 +17,7 @@ use App\Modules\Tenancy\Domain\SchoolConfigService;
 
 /**
  * Attendance cards (Phase 4), only when the school has attendance switched on:
- *   take_attendance.<section>  the class teacher's register today: marked or not (top of the screen)
+ *   take_attendance.<section>  the Class Mentor's register today: marked or not (period mode: periods marked of those held) (top of the screen)
  *   check_in                   staff: today's check-in, or the button
  *   attendance_today           school or wing: sections marked, % present, staff in
  *   calendar_approvals         the Principal: holidays waiting for approval
@@ -28,6 +29,7 @@ class AttendanceCards implements CardProvider
         private readonly SchoolConfigService $configs,
         private readonly AttendanceSettings $settings,
         private readonly AttendanceReports $reports,
+        private readonly AttendanceRegister $register,
     ) {}
 
     public function cards(User $user, DashboardContext $context): array
@@ -42,6 +44,11 @@ class AttendanceCards implements CardProvider
 
         if ($context->role === 'class_teacher' && $context->can('attendance.mark', 'class')) {
             foreach (Section::query()->whereIn('_id', $mine['class_sections'])->get() as $section) {
+                if ($this->settings->periodMode()) {
+                    $cards[] = $this->mentorPeriodCard($section, $today);
+
+                    continue;
+                }
                 $day = AttendanceDay::query()->where('section_id', (string) $section->getKey())->where('date', $today)->where('period', 0)->first();
                 $cards[] = [
                     'id' => 'take_attendance.'.$section->getKey(), 'kind' => 'action', 'title' => 'dashboard.cards.takeAttendance',
@@ -108,5 +115,36 @@ class AttendanceCards implements CardProvider
         }
 
         return $cards;
+    }
+
+    /**
+     * Period mode: the mentor's card shows how many of today's periods are
+     * marked; they mark only the ones nobody covers (decision 0020).
+     *
+     * @return array<string, mixed>
+     */
+    private function mentorPeriodCard(Section $section, string $today): array
+    {
+        $held = $this->settings->periodsOn($today);
+        // Only periods still held count (a half day approved after marking drops the later ones).
+        $registers = AttendanceDay::query()->where('section_id', (string) $section->getKey())->where('date', $today)->where('period', '>', 0)->where('period', '<=', $held)->get();
+        $absent = $registers->flatMap(fn (AttendanceDay $d) => array_keys(array_filter($d->statusByStudent(), fn (string $s) => $s === 'A')))->unique()->count();
+        // Marked when every period expected (with a timetable: those with a lesson today) has its register.
+        $expected = $this->register->expectedPeriods([(string) $section->getKey()], $today, $held)[(string) $section->getKey()];
+        $missing = array_diff($expected, $registers->map(fn (AttendanceDay $d) => $d->period)->all());
+
+        return [
+            'id' => 'take_attendance.'.$section->getKey(), 'kind' => 'action', 'title' => 'dashboard.cards.takeAttendance',
+            'params' => ['section' => $section->label], 'priority' => 0, 'link' => '/attendance/'.$section->getKey(),
+            'data' => [
+                'section_id' => (string) $section->getKey(),
+                'date' => $today,
+                'marked' => $held > 0 && $missing === [],
+                'editable' => true,
+                'absent' => $registers->isEmpty() ? null : $absent,
+                'holiday' => CalendarEvent::holidayOn($today)?->title,
+                'periods' => ['held' => $held, 'expected' => count($expected), 'marked' => $registers->count()],
+            ],
+        ];
     }
 }

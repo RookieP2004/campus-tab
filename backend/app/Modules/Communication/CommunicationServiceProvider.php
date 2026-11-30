@@ -6,13 +6,7 @@ use App\Modules\Communication\Events\NotificationCreated;
 use App\Modules\Communication\Listeners\ForgetPushDevices;
 use App\Modules\Identity\Events\DeviceSessionEnded;
 use App\Modules\Identity\Models\User;
-use App\Providers\AppServiceProvider;
-use App\Support\Push\ApnsPushSender;
-use App\Support\Push\ArrayPushSender;
-use App\Support\Push\FcmPushSender;
-use App\Support\Push\LogPushSender;
-use App\Support\Push\NativePushSender;
-use App\Support\Push\NullPushSender;
+use App\Support\Integrations\Integrations;
 use App\Support\Push\PushSender;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
@@ -27,23 +21,13 @@ class CommunicationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // PUSH_DRIVER, through the integrations registry (config/integrations.php):
+        // not set means log in local and testing, none elsewhere; log and
+        // array are refused outside local and testing.
         $this->app->singleton(PushSender::class, function (): PushSender {
-            $driver = (string) (config('communication.push_driver') ?: ($this->app->environment('local', 'testing') ? 'log' : 'none'));
+            $sender = $this->app->make(Integrations::class)->make('push');
 
-            if (in_array($driver, AppServiceProvider::DEV_SMS_DRIVERS, true) && ! $this->app->environment('local', 'testing')) {
-                throw new RuntimeException("PUSH_DRIVER [{$driver}] is allowed only in local and testing.");
-            }
-
-            return match ($driver) {
-                'log' => new LogPushSender,
-                'array' => new ArrayPushSender,
-                'none' => new NullPushSender,
-                'native' => new NativePushSender(
-                    config('communication.push.fcm.credentials') ? FcmPushSender::fromConfig() : null,
-                    config('communication.push.apns.key') ? ApnsPushSender::fromConfig() : null,
-                ),
-                default => throw new RuntimeException("Unknown PUSH_DRIVER [{$driver}]."),
-            };
+            return $sender instanceof PushSender ? $sender : throw new RuntimeException('The PUSH_DRIVER class does not implement PushSender.');
         });
     }
 

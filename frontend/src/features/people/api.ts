@@ -51,7 +51,11 @@ export interface Guardian {
   phone: string | null;
   email: string | null;
   student_ids: string[];
+  /** How many other children this guardian has (teachers get the count, not the ids). */
+  siblings?: number;
   parent_login: boolean;
+  /** The office turned this guardian's automatic login off; it stays off until the phone changes. */
+  parent_login_off?: boolean;
 }
 
 export interface Consent {
@@ -73,6 +77,27 @@ export interface StudentProfile extends StudentRow {
   /** Decrypted sensitive values, sent only to people who may fill them; shown only after "Show". */
   sensitive_values?: Record<string, unknown>;
   can: { edit: boolean; manage_guardians: boolean; delete: boolean };
+  /** The electives offered in their section and the ones they take (decision 0021); null when not in a section. */
+  electives?: StudentElectives | null;
+}
+
+export interface ElectiveSubject {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface StudentElectives {
+  offered: ElectiveSubject[];
+  chosen: string[];
+  can_set: boolean;
+}
+
+/** A section's electives screen: students x the elective subjects taught there. */
+export interface SectionElectives {
+  section: { id: string; label: string };
+  subjects: ElectiveSubject[];
+  students: { id: string; name: string; roll_no: number | null; admission_no: string; electives: string[] }[];
 }
 
 export interface Seats {
@@ -90,7 +115,7 @@ export interface GuardianInput {
 }
 
 export interface AdmitInput {
-  admission_no: string;
+  // No admission_no: the server always gives it (e.g. SPS/2026/0413).
   name: string;
   dob: string;
   gender: 'female' | 'male' | 'other';
@@ -135,11 +160,34 @@ export interface StaffRow {
   account: { status: string; mfa: boolean } | null;
   requested_roles: string[] | null;
   drafted_by: { id: string; name: string } | null;
+  /** A draft's proposed classes and subjects (applied when the Principal approves). */
+  proposed_allocation?: Allocation | null;
+}
+
+/** A teacher's classes and subjects this year: Class Mentor of one section, and subject-section pairs. */
+export interface Allocation {
+  class_mentor_section_id: string | null;
+  teaching: { section_id: string; subject_id: string }[];
+}
+
+export interface Replaced {
+  id: string;
+  name: string | null;
+}
+
+/** What saving an allocation would do (POST /staff/allocation-preview). */
+export interface AllocationPreview {
+  class_mentor: { section_id: string; section_label: string | null; replaces: Replaced | null } | null;
+  teaching: { section_id: string; section_label: string | null; subject_id: string; subject_name: string | null; replaces: Replaced | null }[];
+  removes: { class_mentor_of: { section_id: string; section_label: string }[]; teaching: { id: string; section_id: string; subject_id: string }[] };
+  problems: { code: string; field: string; message: string }[];
 }
 
 export interface StaffProfile extends StaffRow {
   class_teacher_of: string[];
   teaches: { id: string; section_label: string | null; subject_name: string | null }[];
+  allocation?: Allocation | null;
+  proposed_allocation_preview?: AllocationPreview | null;
   custom: Record<string, unknown> | null;
 }
 
@@ -162,6 +210,7 @@ export interface StaffInput {
   phone?: string;
   designation?: string;
   roles: string[];
+  allocation?: Allocation;
 }
 
 export type ImportEntity = 'students' | 'staff';
@@ -180,6 +229,8 @@ export interface ImportRow {
   status: 'ok' | 'error' | 'duplicate';
   label: string;
   messages: string[];
+  /** A blank admission number: an automatic one is given at import, in row order. */
+  admission_no_assigned?: boolean;
 }
 
 export interface ImportBatch {
@@ -211,6 +262,7 @@ export const peopleKeys = {
   staffList: (status: string) => ['staff', 'list', status] as const,
   staffOne: (id: string) => ['staff', 'one', id] as const,
   importBatch: (id: string) => ['imports', id] as const,
+  sectionElectives: (id: string) => ['students', 'electives', id] as const,
 };
 
 export function useSeats() {
@@ -226,18 +278,24 @@ export function useStaffList(status = '', enabled = true) {
 }
 
 export const students = {
-  admit: (body: AdmitInput) => send<StudentProfile>('POST', '/students', { body }),
+  admit: (body: AdmitInput) => send<StudentProfile & { admission_no_assigned?: boolean }>('POST', '/students', { body }),
   update: (id: string, body: StudentPatch) => send<StudentProfile>('PATCH', '/students/{id}', { path: { id }, body }),
   addGuardian: (id: string, body: GuardianInput) => send<StudentProfile>('POST', '/students/{id}/guardians', { path: { id }, body }),
   updateGuardian: (id: string, body: GuardianInput) => send<Guardian>('PATCH', '/guardians/{id}', { path: { id }, body }),
-  enableParentLogin: (id: string) => send<Guardian>('POST', '/guardians/{id}/parent-login', { path: { id } }),
   disableParentLogin: (id: string) => send<Guardian>('DELETE', '/guardians/{id}/parent-login', { path: { id } }),
   setupCodes: (sectionId: string) => send<SetupCodeSheet>('POST', '/sections/{id}/student-setup-codes', { path: { id: sectionId } }),
+  setElectives: (id: string, subjectIds: string[]) => send<StudentElectives>('PUT', '/students/{id}/electives', { path: { id }, body: { subject_ids: subjectIds } }),
+  saveSectionElectives: (sectionId: string, choices: Record<string, string[]>) =>
+    send<SectionElectives>('PUT', '/sections/{id}/electives', { path: { id: sectionId }, body: { choices } }),
 };
 
 export const staff = {
   create: (body: StaffInput) => send<StaffProfile & { password_setup: PasswordSetup | null }>('POST', '/staff', { body }),
-  approve: (id: string) => send<StaffProfile & { password_setup: PasswordSetup | null }>('POST', '/staff/{id}/approve', { path: { id } }),
+  approve: (id: string, allocation?: Allocation) =>
+    send<StaffProfile & { password_setup: PasswordSetup | null }>('POST', '/staff/{id}/approve', { path: { id }, body: allocation ? { allocation } : {} }),
+  setAllocation: (id: string, allocation: Allocation) => send<StaffProfile>('PUT', '/staff/{id}/allocation', { path: { id }, body: { allocation } }),
+  previewAllocation: (body: { allocation: Allocation; staff_id?: string; exact?: boolean }) =>
+    send<AllocationPreview>('POST', '/staff/allocation-preview', { body }),
   reject: (id: string, reason: string) => send('POST', '/staff/{id}/reject', { path: { id }, body: { reason } }),
   deactivate: (id: string) => send<StaffProfile>('POST', '/staff/{id}/deactivate', { path: { id } }),
 };

@@ -52,6 +52,9 @@ return [
         // Academic structure (Phase 2): years, classes, sections, subjects, teaching assignments
         'academic.view' => ['school'],
         'academic.manage' => ['school'],
+        // Only teachers' classes and subjects: Class Mentor sections and subject-section
+        // pairs (the Staff Affairs duty; never one's own, see AllocationRights).
+        'academic.allocate' => ['school'],
 
         // People (Phase 2)
         'students.view' => ['school', 'wing', 'class', 'subject', 'own', 'child'],
@@ -184,9 +187,10 @@ return [
     ],
 
     /*
-    | The system roles each school starts with: nine levels plus two duties,
-    | Fee Collector and Attendance Officer. A duty has no level, the Principal
-    | gives it, and it may hold only the abilities listed under 'duties'.
+    | The system roles each school starts with: nine levels plus three duties,
+    | Fee Collector, Attendance Officer and Staff Affairs. A duty has no level,
+    | the Principal gives it, and it may hold only the abilities listed under
+    | 'duties'.
     | Platform Admin is not a school role and has no column.
     */
     'roles' => [
@@ -204,7 +208,7 @@ return [
                 'records.restore:school', 'records.purge:school',
                 'audit.view:school', 'support.view:school', 'support.grant:school', 'export.bulk:school',
                 'students.view:school', 'students.edit:school', 'students.admit:school', 'students.login_codes:school', 'guardians.manage:school',
-                'academic.view:school', 'academic.manage:school',
+                'academic.view:school', 'academic.manage:school', 'academic.allocate:school',
                 'staff.view:school', 'staff.create:school', 'staff.approve:school', 'staff.edit:school', 'staff.deactivate:school',
                 'imports.students:school', 'imports.staff:school',
                 'attendance.view:school', 'attendance.mark:school', 'attendance.edit_after_window:school', 'staff_attendance.manage:school',
@@ -231,7 +235,7 @@ return [
                 'users.unlock:school', 'users.send_password_link:school', 'users.reset_mfa:school', 'records.restore:school',
                 'audit.view_academic:school', 'audit.view:own', 'export.academic:school',
                 'students.view:school', 'students.edit:school', 'students.admit:school', 'students.login_codes:school', 'guardians.manage:school',
-                'academic.view:school', 'academic.manage:school',
+                'academic.view:school', 'academic.manage:school', 'academic.allocate:school',
                 'staff.view:school', 'staff.create:school', 'staff.approve:school', 'staff.edit:school', 'staff.deactivate:school',
                 'imports.students:school', 'imports.staff:school',
                 'attendance.view:school', 'attendance.mark:school', 'attendance.edit_after_window:school', 'staff_attendance.manage:school',
@@ -283,7 +287,7 @@ return [
             ],
         ],
         'class_teacher' => [
-            'label' => 'Class Teacher',
+            'label' => 'Class Mentor',
             'level' => 50,
             'permissions' => ['timetable.view:class', 'timetable.view:subject', 'timetable.view:own', 'timetable.reports:own', 'events.view:own', 'ptm.slots:own',
                 'datesheet.view:class', 'invigilation.view:own',
@@ -340,6 +344,14 @@ return [
             'duty' => 'attendance_officer',
             'permissions' => ['staff_attendance.enter:school', 'staff_attendance.view:school'],
         ],
+        // Teachers' classes and subjects, from the staff profile and School setup.
+        // Only for staff without a teacher role, and never their own (AllocationRights).
+        'staff_affairs' => [
+            'label' => 'Staff Affairs',
+            'level' => null,
+            'duty' => 'staff_affairs',
+            'permissions' => ['academic.view:school', 'academic.allocate:school', 'staff.view:school'],
+        ],
     ],
 
     /*
@@ -349,6 +361,7 @@ return [
     'duties' => [
         'fee_collector' => ['fees.*'],
         'attendance_officer' => ['staff_attendance.enter', 'staff_attendance.view'],
+        'staff_affairs' => ['academic.view', 'academic.allocate', 'staff.view'],
     ],
 
 ];

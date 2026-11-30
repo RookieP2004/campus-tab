@@ -45,6 +45,8 @@ Route::prefix('platform')->name('platform.')->group(function () use ($code, $id)
             Route::get('options', 'options')->name('options');
             Route::get('schools', 'index')->name('schools.index');
             Route::post('schools', 'store')->name('schools.store');
+            // Before schools/{code}: "code-suggestion" would match the code pattern.
+            Route::get('schools/code-suggestion', 'suggestCode')->name('schools.code-suggestion');
             Route::get('schools/{code}', 'show')->where('code', $code)->name('schools.show');
             Route::post('schools/{code}/licences', 'issueLicence')->where('code', $code)->name('schools.licences.store');
             Route::patch('schools/{code}/licence', 'amendLicence')->where('code', $code)->name('schools.licence.update');

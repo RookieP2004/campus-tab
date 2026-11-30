@@ -8,7 +8,6 @@ import { LanguagePicker } from '@/shared/LanguagePicker';
 import { accountItems, type NavItemDefinition, visibleNavItems } from './navItems';
 import { useSignOut } from './shellHooks';
 import { ServerStatus } from './ServerStatus';
-import { ThemePicker } from '@/shared/ThemePicker';
 
 function LinkList({ items }: { items: NavItemDefinition[] }) {
   const { t } = useTranslation();
@@ -27,7 +26,7 @@ function LinkList({ items }: { items: NavItemDefinition[] }) {
   );
 }
 
-/** Phones, the "More" tab: every other screen, the account and display settings. */
+/** Phones, the "More" tab: every other screen, the account and the language. */
 export function MorePage() {
   const { t } = useTranslation();
   const me = useCurrentUser();
@@ -43,10 +42,7 @@ export function MorePage() {
       <Card className="flex flex-col gap-3 p-3 sm:p-4">
         <h2 className="text-sm font-semibold">{t('more.account')}</h2>
         <LinkList items={accountItems} />
-        <div className="flex flex-wrap items-center gap-2">
-          <LanguagePicker />
-          <ThemePicker />
-        </div>
+        <LanguagePicker />
         <ServerStatus />
         <Button variant="outline" onClick={() => void signOut()}>
           <LogOut aria-hidden="true" />

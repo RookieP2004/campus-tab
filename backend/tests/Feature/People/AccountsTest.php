@@ -5,7 +5,6 @@ use App\Modules\Identity\Models\User;
 use App\Modules\People\Models\Staff;
 use App\Modules\People\Models\Student;
 use App\Modules\Tenancy\Domain\SchoolConfigService;
-use App\Support\Sms\SmsSender;
 use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\BuildsSchoolRecords;
 use Tests\Concerns\CreatesSchools;
@@ -19,56 +18,6 @@ beforeEach(function () {
     $this->tenant = $this->school['tenant'];
     $this->chief = $this->school['chief'];
     $this->sections = $this->makeClass($this->tenant, '7', ['B']);
-});
-
-describe('parent login (rule 2)', function () {
-    it('makes one Parent account for all of a guardian\'s children, signing in by SMS code', function () {
-        $aarav = $this->enrol($this->tenant, $this->sections['B'], 'Aarav Patel', '+919811110001');
-        $riya = $this->enrol($this->tenant, $this->sections['B'], 'Riya Patel', '+919811110001');
-        $guardian = $this->guardianOf($this->tenant, $aarav);
-
-        $this->actingWithToken($this->chief)->postJson('/api/v1/guardians/'.$guardian->getKey().'/parent-login')
-            ->assertCreated()->assertJsonPath('data.parent_login.children', 2);
-
-        $parent = $this->inSchool($this->tenant, fn () => User::query()->where('phone', '+919811110001')->firstOrFail());
-        expect($parent->roles)->toBe(['parent'])->and($parent->password)->toBeNull();
-
-        // Sign in with the SMS code, then see both children and nobody else.
-        app('auth')->forgetGuards();
-        $this->postJson('/api/v1/auth/otp/request', ['school_code' => 'ACCT-BPL', 'phone' => '+919811110001'])->assertStatus(202);
-        preg_match('/(\d{6})/', (string) app(SmsSender::class)->lastTo('+919811110001'), $m);
-        $token = $this->postJson('/api/v1/auth/otp/verify', ['school_code' => 'ACCT-BPL', 'phone' => '+919811110001', 'code' => $m[1]])->assertOk()->json('data.token');
-
-        $this->enrol($this->tenant, $this->sections['B'], 'Someone Else');
-        app('auth')->forgetGuards();
-        $names = collect($this->withToken($token)->getJson('/api/v1/students')->assertOk()->json('data'))->pluck('name')->sort()->values()->all();
-        expect($names)->toBe(['Aarav Patel', 'Riya Patel']);
-
-        app('auth')->forgetGuards();
-        $this->withToken($token)->getJson('/api/v1/students/'.$riya->getKey())->assertOk();
-    });
-
-    it('needs the guardian\'s phone', function () {
-        $student = $this->enrol($this->tenant, $this->sections['B'], 'Aarav Patel');
-        $guardian = $this->guardianOf($this->tenant, $student);
-        $this->inSchool($this->tenant, fn () => $guardian->forceFill(['phone' => null])->save());
-
-        $this->actingWithToken($this->chief)->postJson('/api/v1/guardians/'.$guardian->getKey().'/parent-login')
-            ->assertStatus(422)->assertJsonPath('error.code', 'phone_required');
-    });
-
-    it('adds the Parent role to a teacher who is also a parent, and removes it when turned off', function () {
-        $teacher = $this->staffMember($this->tenant, Role::ClassTeacher);
-        $student = $this->enrol($this->tenant, $this->sections['B'], 'Child Of Teacher', $teacher['user']->phone);
-        $guardian = $this->guardianOf($this->tenant, $student);
-
-        $this->actingWithToken($this->chief)->postJson('/api/v1/guardians/'.$guardian->getKey().'/parent-login')->assertCreated();
-        expect($this->freshUser($this->tenant, $teacher['user'])->roles)->toBe(['class_teacher', 'parent']);
-
-        $this->actingWithToken($this->chief)->deleteJson('/api/v1/guardians/'.$guardian->getKey().'/parent-login')->assertOk();
-        expect($this->freshUser($this->tenant, $teacher['user'])->roles)->toBe(['class_teacher'])
-            ->and($this->freshUser($this->tenant, $teacher['user'])->status)->toBe('active');
-    });
 });
 
 describe('the Clerk\'s draft for the Principal (rule 3)', function () {
@@ -134,7 +83,7 @@ describe('student sign-in (rule 4)', function () {
             ->assertStatus(409)->assertJsonPath('error.code', 'student_login_off');
     });
 
-    it('lets the class teacher print one-time codes valid 48 hours, and the student signs in with a login name', function () {
+    it('lets the Class Mentor print one-time codes valid 48 hours, and the student signs in with a login name', function () {
         turnOnStudentLogin($this);
 
         $sheet = $this->actingWithToken($this->teacher['user'])->postJson('/api/v1/sections/'.$this->sections['B']->getKey().'/student-setup-codes')

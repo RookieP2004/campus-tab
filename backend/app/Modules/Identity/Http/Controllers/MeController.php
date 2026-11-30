@@ -24,7 +24,7 @@ use Illuminate\Validation\Rule;
  * anyone else, so these routes need no permission beyond being signed in.
  *
  *   GET    /me                       profile, roles, permissions, preferences
- *   PATCH  /me/preferences           { language?, theme? }
+ *   PATCH  /me/preferences           { language? }   (the look is fixed: no theme)
  *   PUT    /me/password              { current_password, password, password_confirmation }
  *   GET    /me/sessions              signed-in devices
  *   DELETE /me/sessions/{id}         sign out one device
@@ -52,7 +52,6 @@ class MeController
             // For hiding what the user cannot do. The server checks every request anyway.
             'permissions' => $user->permissions(),
             'language' => $user->language,
-            'theme' => $user->theme,
             'mfa' => ['enabled' => $user->mfaEnabled(), 'required' => $user->mfaRequired()],
             'school' => ['code' => $tenant->code, 'name' => $tenant->name],
             // Scope facts from the school's records, so screens can offer only what applies.
@@ -73,13 +72,12 @@ class MeController
         // Every user may choose any language the app ships; no school setting turns this off.
         $input = $request->validate([
             'language' => ['sometimes', 'string', Rule::in(config('identity.languages'))],
-            'theme' => ['sometimes', 'string', Rule::in(config('identity.themes'))],
         ]);
 
         $user = $this->user($request);
         $user->forceFill($input)->save();
 
-        return response()->json(['data' => ['language' => $user->language, 'theme' => $user->theme]]);
+        return response()->json(['data' => ['language' => $user->language]]);
     }
 
     /**

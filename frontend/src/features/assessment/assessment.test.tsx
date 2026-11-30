@@ -46,7 +46,7 @@ function paper(overrides: Partial<PaperDetail> = {}): PaperDetail {
 
 describe('tests and marks', () => {
   beforeEach(async () => {
-    act(() => usePreferences.setState({ language: 'en', theme: 'system' }));
+    act(() => usePreferences.setState({ language: 'en' }));
     await i18n.changeLanguage('en');
   });
 

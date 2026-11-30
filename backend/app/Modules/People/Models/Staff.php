@@ -27,6 +27,7 @@ use App\Support\Models\SchoolModel;
  * @property string $status
  * @property list<string> $requested_roles roles a draft asks for
  * @property array{id: string, name: string}|null $drafted_by
+ * @property array{class_mentor_section_id: string|null, teaching: list<array{section_id: string, subject_id: string}>}|null $proposed_allocation the classes and subjects a draft proposes (TeacherAllocations), applied and cleared when the Principal approves
  * @property array<string, mixed> $custom
  * @property string|null $import_batch_id
  */
@@ -43,13 +44,13 @@ class Staff extends SchoolModel implements Recyclable
     /** @var list<string> */
     protected $fillable = [
         'tenant_id', 'employee_code', 'name', 'designation', 'type', 'email', 'phone', 'joined_on',
-        'user_id', 'wings', 'status', 'requested_roles', 'drafted_by', 'custom', 'import_batch_id',
+        'user_id', 'wings', 'status', 'requested_roles', 'drafted_by', 'proposed_allocation', 'custom', 'import_batch_id',
     ];
 
     /** @var array<string, mixed> */
     protected $attributes = [
         'type' => 'teaching', 'wings' => [], 'status' => self::STATUS_ACTIVE, 'requested_roles' => [],
-        'custom' => [], 'user_id' => null, 'drafted_by' => null,
+        'custom' => [], 'user_id' => null, 'drafted_by' => null, 'proposed_allocation' => null,
     ];
 
     public function auditCategory(): string

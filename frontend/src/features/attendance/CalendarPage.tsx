@@ -164,6 +164,7 @@ function EntryDialog({ entry, month, onClose, onSaved }: { entry: CalendarEntry 
     end_date: entry?.end_date && entry.end_date !== entry.date ? entry.end_date : '',
     type: entry?.type ?? ('holiday' as CalendarEntry['type']),
     title: entry?.title ?? '',
+    periods: entry?.periods ? String(entry.periods) : '',
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -174,7 +175,8 @@ function EntryDialog({ entry, month, onClose, onSaved }: { entry: CalendarEntry 
     if (form.end_date && form.end_date < form.date) return setError(t('calendar.endBeforeStart'));
     setBusy(true);
     try {
-      const body = { date: form.date, type: form.type, title: form.title.trim(), ...(form.end_date ? { end_date: form.end_date } : {}) };
+      const periods = form.type === 'half_day' && form.periods ? Number(form.periods) : undefined;
+      const body = { date: form.date, type: form.type, title: form.title.trim(), ...(form.end_date ? { end_date: form.end_date } : {}), ...(periods ? { periods } : {}) };
       if (entry) await calendar.update(entry.id, body);
       else await calendar.create(body);
       onSaved();
@@ -202,6 +204,7 @@ function EntryDialog({ entry, month, onClose, onSaved }: { entry: CalendarEntry 
           {(p) => (
             <Select {...p} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as CalendarEntry['type'] })}>
               <option value="holiday">{t('calendar.types.holiday')}</option>
+              <option value="half_day">{t('calendar.types.half_day')}</option>
               <option value="event">{t('calendar.types.event')}</option>
             </Select>
           )}
@@ -212,6 +215,11 @@ function EntryDialog({ entry, month, onClose, onSaved }: { entry: CalendarEntry 
             {(p) => <Input {...p} type="date" value={form.end_date} min={form.date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />}
           </Field>
         </div>
+        {form.type === 'half_day' ? (
+          <Field label={t('calendar.periods')} hint={t('calendar.periodsHint')}>
+            {(p) => <Input {...p} type="number" inputMode="numeric" min={1} max={12} value={form.periods} onChange={(e) => setForm({ ...form, periods: e.target.value })} className="w-28" />}
+          </Field>
+        ) : null}
         <p className="text-xs text-muted">{t('calendar.pendingNote')}</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onClose}>

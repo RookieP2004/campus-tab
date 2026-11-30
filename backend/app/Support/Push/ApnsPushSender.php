@@ -2,10 +2,12 @@
 
 namespace App\Support\Push;
 
+use App\Support\Integrations\Probe;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 /**
  * iPhone push through Apple Push Notification service (token-based: a .p8
@@ -73,6 +75,30 @@ class ApnsPushSender implements PushSender
         }
 
         return $gone;
+    }
+
+    /**
+     * Live check for integrations:check: a push to a device token that
+     * cannot exist (all zeros), so nothing reaches anybody. Apple answers
+     * 400 BadDeviceToken when it accepts our key, 403 when it does not.
+     */
+    public function probe(): Probe
+    {
+        $host = $this->sandbox ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com';
+
+        try {
+            $response = Http::withOptions(['version' => 2.0])->timeout(10)
+                ->withHeaders(['authorization' => 'bearer '.$this->providerToken(), 'apns-topic' => $this->bundleId, 'apns-push-type' => 'alert'])
+                ->post($host.'/3/device/'.str_repeat('0', 64), ['aps' => ['alert' => ['title' => 'check', 'body' => 'check']]]);
+        } catch (Throwable) {
+            return Probe::fail('APNs could not be reached, or the .p8 key could not sign.');
+        }
+
+        $reason = (string) $response->json('reason', '');
+
+        return $response->status() === 400 && $reason === 'BadDeviceToken'
+            ? Probe::ok('Apple accepted the APNs key (no push sent).')
+            : Probe::fail('Apple refused the APNs key (HTTP '.$response->status().($reason !== '' && preg_match('/^[A-Za-z]+$/', $reason) === 1 ? ', '.$reason : '').').');
     }
 
     private function providerToken(): string
