@@ -137,6 +137,8 @@ sequenceDiagram
 - **Unpaid fees at year end:** the year cannot close until every unpaid balance is carried forward or the Principal confirms leaving it in the closed year. Carrying forward moves a balance and forgives nothing, so the Principal approves the whole list alone, once, with step-up (owner's rule, session 5). A balance left in a closed year can only be viewed: Campus TAB can no longer collect it, and the screen says so.
 - The demo seeder (`DemoReportsSeeder`) publishes one 7-B card; it needs the `gotenberg` container.
 
+- **PDFs off (demo PCs only).** With `REPORTS_PDF_DRIVER=off` a card has no PDF; everything else (generate, review, publish, the QR check) works, and Download PDF explains that PDFs aren't available on this computer. The driver is refused unless `APP_ENV=local`, so it can't reach a school.
+
 ## 13. Change history
 
 | Date | Phase | What changed | Why |
@@ -146,3 +148,4 @@ sequenceDiagram
 | 2026-11-28 | 9 (fix 1) | Unpaid-dues step in the promotion wizard; the year closes only when every balance is decided | Owner's fix: dues were left behind silently in a read-only year |
 | 2026-11-28 | 7 (review) | A numbered class moves to the next number; a skipped class is made as a draft (`new_classes`). Cards carry `replaced_by_id` and, for the Class Mentor, `co_scholastic_options` | Browser review: 3-A was moving to Class 6; Class Mentors could not set co-scholastic grades |
 | 2026-11-29 | v1.7 | In period mode `ResultBuilder::attendance` reads the period registers (`AttendanceTally`): the card shows the % of periods attended over the working days (`attendance.mode = period`, `percent`, `periods_attended`, `periods_held`); daily mode unchanged. "Class teacher" reads "Class Mentor" on cards | Decision 0020 |
+| 2026-11-30 | v1.7 | `REPORTS_PDF_DRIVER=off` (`OffPdfRenderer`, allowed only when `APP_ENV=local`): cards are issued and published without a PDF (`pdf` null), the card says `pdf_off`, and Download PDF answers 409 `pdf_unavailable` ("PDFs aren't available on this computer") | The no-Docker demo mode has no Gotenberg ([how-to/run-without-docker.md](../how-to/run-without-docker.md)) |

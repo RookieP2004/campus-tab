@@ -7,6 +7,7 @@ use App\Modules\AcademicStructure\Models\SchoolClass;
 use App\Modules\AcademicStructure\Models\Section;
 use App\Modules\AcademicStructure\Models\Subject;
 use App\Modules\AcademicStructure\Models\TeachingAssignment;
+use App\Modules\Identity\Models\User;
 use App\Modules\People\Models\Enrolment;
 use App\Modules\People\Models\Staff;
 use App\Support\Http\ApiException;
@@ -165,6 +166,55 @@ class Structure
         $sections = Section::query()->where('class_id', (string) $class->getKey())->orderBy('name')->get();
 
         return array_merge(self::schoolClass($class), ['sections' => $sections->map(fn (Section $s) => self::section($s))->values()->all()]);
+    }
+
+    /**
+     * The subjects each teacher teaches this year, by staff id: names,
+     * once each, A to Z (a subject taught in two sections shows once). For
+     * showing "Subject Teacher (Mathematics, Science)" beside a name.
+     *
+     * @param  list<string>  $staffIds
+     * @return array<string, list<string>>
+     */
+    public function subjectNamesByTeacher(array $staffIds): array
+    {
+        $year = AcademicYear::current();
+        $staffIds = array_values(array_unique(array_filter($staffIds, 'is_string')));
+
+        if (! $year instanceof AcademicYear || $staffIds === []) {
+            return [];
+        }
+
+        $assignments = TeachingAssignment::query()->where('year_id', (string) $year->getKey())->whereIn('teacher_id', $staffIds)->get();
+        $names = Subject::query()->whereIn('_id', $assignments->pluck('subject_id')->unique()->values()->all())->get()
+            ->mapWithKeys(fn (Subject $s) => [(string) $s->getKey() => (string) $s->name])->all();
+        $byTeacher = [];
+
+        foreach ($assignments as $a) {
+            if (isset($names[$a->subject_id])) {
+                $byTeacher[$a->teacher_id][$names[$a->subject_id]] = true;
+            }
+        }
+
+        return array_map(function (array $set): array {
+            $list = array_keys($set);
+            sort($list, SORT_NATURAL | SORT_FLAG_CASE);
+
+            return $list;
+        }, $byTeacher);
+    }
+
+    /**
+     * The subjects this account's staff record teaches this year (empty for
+     * someone with no staff record or no teaching).
+     *
+     * @return list<string>
+     */
+    public function subjectNamesForUser(User $user): array
+    {
+        $staff = Staff::query()->where('user_id', (string) $user->getKey())->first();
+
+        return $staff instanceof Staff ? ($this->subjectNamesByTeacher([(string) $staff->getKey()])[(string) $staff->getKey()] ?? []) : [];
     }
 
     /**

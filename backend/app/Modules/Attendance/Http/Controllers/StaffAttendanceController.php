@@ -2,6 +2,7 @@
 
 namespace App\Modules\Attendance\Http\Controllers;
 
+use App\Modules\AcademicStructure\Domain\Structure;
 use App\Modules\Attendance\Domain\AttendanceSettings;
 use App\Modules\Attendance\Domain\StaffAttendanceService;
 use App\Modules\Attendance\Models\StaffAttendance;
@@ -78,14 +79,17 @@ class StaffAttendanceController
         $records = StaffAttendance::query()->where('date', $date)->get()->keyBy('staff_id');
 
         $users = User::query()->whereIn('_id', Staff::query()->whereNotNull('user_id')->pluck('user_id')->all())->get()->keyBy(fn (User $u) => (string) $u->getKey());
+        $subjects = app(Structure::class)->subjectNamesByTeacher(Staff::query()->where('status', Staff::STATUS_ACTIVE)->get()->map(fn (Staff $s) => (string) $s->getKey())->all());
 
         return response()->json(['data' => [
             'date' => $date,
-            'staff' => Staff::query()->where('status', Staff::STATUS_ACTIVE)->orderBy('name')->get()->map(fn (Staff $s) => [
+            // The Principal's attendance is not taken (StaffAttendanceService::tracked).
+            'staff' => Staff::query()->where('status', Staff::STATUS_ACTIVE)->whereNotIn('_id', StaffAttendanceService::untrackedStaffIds())->orderBy('name')->get()->map(fn (Staff $s) => [
                 'staff_id' => (string) $s->getKey(),
                 'name' => $s->name,
                 'designation' => $s->designation,
                 'roles' => isset($users[$s->user_id ?? '']) ? $users[$s->user_id]->roles : [],
+                'subjects' => $subjects[(string) $s->getKey()] ?? [],
                 'can_enter' => $this->service->canEnterFor($actor, $users[$s->user_id ?? ''] ?? null),
                 'record' => isset($records[(string) $s->getKey()]) ? self::present($records[(string) $s->getKey()]) : null,
             ])->values(),

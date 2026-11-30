@@ -34,6 +34,8 @@
 
 **Staff attendance.**
 
+- **Nobody takes the Principal's attendance.** The Principal has no "My attendance" and cannot check in (`not_tracked`, even if a school kept the old ability on the role), is left out of the office's staff day and its counts, and nobody records them by hand or by a biometric import (`StaffAttendanceService::tracked`).
+- **What a teacher teaches shows beside their role** on the staff day (and the staff list): "Subject Teacher (Mathematics, Science)", from this year's teaching assignments (`Structure::subjectNamesByTeacher`).
 - **Check-in by the app button.** If the school turns on the geofence, the phone's location is compared with the school's area and then dropped: only `inside_area` (true or false) is kept, never the location. Screens are told only that the geofence is on, never the school's coordinates.
 - **Check-in by the office QR code.** The office screen shows a code that changes every few minutes (5 by default); the code just before is still accepted, because the screen may be a minute behind.
 - **Biometric devices:** a CSV import (employee_code, date, in, out), with a dry run first.

@@ -128,6 +128,8 @@ The health endpoint is public on purpose and leaks no internal detail (a test ch
 | [`backend/tests/Feature/Fees/FeesTest.php`](../../../backend/tests/Feature/Fees/FeesTest.php) "watermarks Excel and PDF exports" | Watermark in the first row, printed footer and file properties; a watermarked template still imports; PDF watermark; large-export alert |
 | [`backend/tests/Feature/Communication/AppPushTest.php`](../../../backend/tests/Feature/Communication/AppPushTest.php) | App origins allowed without credentials |
 
+- `tests/Feature/System/RunWithoutDockerTest.php`: the "off" PDF and virus-scan drivers are refused outside `APP_ENV=local`; uploads with scanning off are audited as `upload.not_scanned`; a card published with PDFs off; the MongoDB queue and the health check on it; the `/horizon` page without Redis. `tests/Unit/Support/LocalTestDatabaseTest.php`: the test reset refuses Atlas and any other remote MongoDB.
+
 ## 12. Decisions and limits
 
 - The queue check asks the default queue connection for its size; that proves Redis answers but not that a Horizon worker is running. Horizon's own dashboard (`/horizon`, local only) shows workers.
@@ -142,3 +144,4 @@ The health endpoint is public on purpose and leaks no internal detail (a test ch
 | 2026-11-27 | Session 2 | Report generator links Identity to `identity-and-access.md` (`PAGE_ALIASES`); the error renderer turns a policy's "deny as not found" into a 404 `not_found` | The README linked a page that does not exist; parents asking for a whole class register must get 404, not 403 |
 | 2026-11-28 | 9 | Security headers, app CORS, upload virus scan, export watermark and alert, load-test seeder | Phase 9 security pass, exports and load test |
 | 2026-11-28 | 7–8 | Parallel test runs: each process of each run has its own database, cache prefix and fake disks (token `<n>_<run>`); a run drops its databases at the end and those of dead runs. `composer test` has no Composer time limit | Overlapping runs (and timed-out runs' workers) emptied each other's collections, so tests failed now and then |
+| 2026-11-30 | v1.7 | No-Docker demo mode: `VIRUS_SCAN_DRIVER=off` (`OffVirusScanner`, local only; uploads audited as `upload.not_scanned`), the `mongodb` queue connection, `/horizon` shows a plain "needs Redis" page when the queue is not Redis (`HorizonNeedsRedis`); `tests/Feature/System/RunWithoutDockerTest.php`. The test reset refuses any MongoDB server that is not local, Docker's `mongo` or CI (`Tests\Concerns\LocalTestDatabase`) | Running on a Windows PC without Docker, with MongoDB Atlas ([how-to/run-without-docker.md](../how-to/run-without-docker.md), [how-to/use-atlas-locally.md](../how-to/use-atlas-locally.md)) |

@@ -63,7 +63,7 @@ Phase 4 adds the calendar abilities and gives the staff-attendance abilities to 
 | `attendance.view` | School | School | Wing | School | Class | Subj | — | Child | Own | — |
 | `attendance.mark` | School | School | Wing | — (marks any period as the office, through `attendance.edit_after_window`) | Class (daily mode; in period mode only an uncovered period) | Subj (period mode: their timetabled or covered periods) | — | — | — | — |
 | `attendance.edit_after_window` (late edits, old late entries) | School | School | Wing | School | — | — | — | — | — | — |
-| `staff_attendance.mark` (own check-in) | Own | Own | Own | Own | Own | Own | Own | — | — | — |
+| `staff_attendance.mark` (own check-in) | Own | — (nobody takes the Principal's attendance) | Own | Own | Own | Own | Own | — | — | — |
 | `staff_attendance.view` | School | School | — | School | — | — | — | — | — | School |
 | `staff_attendance.manage` (QR screen, biometric import) | School | School | — | School | — | — | — | — | — | — |
 | `staff_attendance.enter` (manual entry for someone below you) | School | School | School | — | — | — | — | — | — | School |

@@ -41,12 +41,20 @@ jobs:
       - name: Start MongoDB 8 replica set
         working-directory: .
         run: |
+          # Shows MongoDB's own log when the container has stopped, then fails.
+          stopped() {
+            if [ "$(docker inspect -f '{{.State.Running}}' mongo 2>/dev/null)" != "true" ]; then
+              echo "The MongoDB container stopped:"; docker inspect -f 'exit code {{.State.ExitCode}}, OOM killed {{.State.OOMKilled}}' mongo; docker logs mongo 2>&1 | tail -60; exit 1
+            fi
+          }
           docker run -d --name mongo -p 27017:27017 mongo:8.0 mongod --replSet rs0 --bind_ip_all
           for i in $(seq 1 30); do
+            stopped
             docker exec mongo mongosh --quiet --eval "db.adminCommand('ping').ok" >/dev/null 2>&1 && break
             sleep 2
           done
-          docker exec mongo mongosh --quiet --eval "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] })"
+          stopped
+          docker exec mongo mongosh --quiet --eval "rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] })" || { stopped; exit 1; }
           for i in $(seq 1 60); do
             if [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ]; then
               echo "MongoDB is primary"; exit 0
@@ -73,13 +81,17 @@ jobs:
           key: composer-${{ runner.os }}-${{ hashFiles('backend/composer.lock') }}
           restore-keys: composer-${{ runner.os }}-
 
+      # Before composer install: its package:discover hook boots Laravel, and
+      # without .env that is production, which refuses to start with no SMS
+      # provider configured.
+      - name: Prepare environment
+        run: cp .env.example .env
+
       - name: Install Composer packages
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate --force
+      - name: App key
+        run: php artisan key:generate --force
 
       - name: Pint
         run: vendor/bin/pint --test

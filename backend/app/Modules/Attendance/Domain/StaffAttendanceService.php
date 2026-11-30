@@ -6,6 +6,7 @@ use App\Modules\Attendance\Models\StaffAttendance;
 use App\Modules\Audit\Domain\AuditRecorder;
 use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Domain\Authority;
+use App\Modules\Identity\Domain\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\People\Models\Staff;
 use App\Support\Http\ApiException;
@@ -103,6 +104,7 @@ class StaffAttendanceService
     public function canEnterFor(User $actor, ?User $target): bool
     {
         return $target instanceof User
+            && self::tracked($target)
             && (string) $target->getKey() !== (string) $actor->getKey()
             && $this->access->allows($actor, 'staff_attendance.enter')
             && $this->authority->outranks($actor, $target);
@@ -121,6 +123,10 @@ class StaffAttendanceService
 
         if (! $target instanceof User) {
             throw new ApiException('staff_has_no_account', 'This staff member has no account to check the level against.', 422);
+        }
+
+        if (! self::tracked($target)) {
+            throw new ApiException('not_tracked', "The Principal's attendance is not taken.", 403);
         }
 
         if ((string) $target->getKey() === (string) $actor->getKey()) {
@@ -162,6 +168,7 @@ class StaffAttendanceService
      */
     public function importBiometric(array $rows, bool $commit): array
     {
+        $untracked = self::untrackedStaffIds();
         $staff = Staff::query()->where('status', Staff::STATUS_ACTIVE)->get()->keyBy('employee_code');
         $lateAfter = $this->settings->all()['staff']['late_after'];
         $today = $this->settings->today();
@@ -177,6 +184,8 @@ class StaffAttendanceService
 
             if (! $member instanceof Staff) {
                 $messages[] = 'No active staff member has employee_code '.($row['employee_code'] ?? '').'.';
+            } elseif (in_array((string) $member->getKey(), $untracked, true)) {
+                $messages[] = "The Principal's attendance is not taken (".($row['employee_code'] ?? '').').';
             }
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1 || $date > $today) {
                 $messages[] = 'date must be a past or today\'s date, YYYY-MM-DD.';
@@ -273,8 +282,34 @@ class StaffAttendanceService
 
     private function staffOf(User $user): Staff
     {
+        if (! self::tracked($user)) {
+            throw new ApiException('not_tracked', "The Principal's attendance is not taken.", 403);
+        }
+
         return Staff::query()->where('user_id', (string) $user->getKey())->where('status', Staff::STATUS_ACTIVE)->first()
             ?? throw new ApiException('not_staff', 'Only staff check in.', 403);
+    }
+
+    /**
+     * Whether this person's attendance is taken. Nobody takes the
+     * Principal's: they do not check in, nobody records it by hand, and they
+     * are left out of the office's staff day and its counts.
+     */
+    public static function tracked(?User $user): bool
+    {
+        return ! ($user instanceof User && $user->hasRole(Role::Principal));
+    }
+
+    /**
+     * Staff record ids whose attendance is not taken (the Principal's).
+     *
+     * @return list<string>
+     */
+    public static function untrackedStaffIds(): array
+    {
+        $users = User::query()->where('roles', Role::Principal->value)->get()->map(fn (User $u) => (string) $u->getKey())->all();
+
+        return $users === [] ? [] : Staff::query()->whereIn('user_id', $users)->get()->map(fn (Staff $s) => (string) $s->getKey())->values()->all();
     }
 
     /**

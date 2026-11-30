@@ -11306,6 +11306,22 @@
                                                             "null"
                                                         ]
                                                     },
+                                                    "requested_by_subjects": {
+                                                        "description": "What they taught when they asked, shown beside \"Subject Teacher\".",
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                },
+                                                                "minItems": 0,
+                                                                "maxItems": 0
+                                                            }
+                                                        ]
+                                                    },
                                                     "requested_at": {
                                                         "type": [
                                                             "string",
@@ -11363,6 +11379,7 @@
                                                     "reason",
                                                     "requested_by",
                                                     "requested_by_role",
+                                                    "requested_by_subjects",
                                                     "requested_at",
                                                     "status",
                                                     "decided_by",
@@ -11529,6 +11546,22 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "requested_by_subjects": {
+                                                    "description": "What they taught when they asked, shown beside \"Subject Teacher\".",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                },
                                                 "requested_at": {
                                                     "type": [
                                                         "string",
@@ -11586,6 +11619,7 @@
                                                 "reason",
                                                 "requested_by",
                                                 "requested_by_role",
+                                                "requested_by_subjects",
                                                 "requested_at",
                                                 "status",
                                                 "decided_by",
@@ -11712,6 +11746,22 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "requested_by_subjects": {
+                                                    "description": "What they taught when they asked, shown beside \"Subject Teacher\".",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                },
                                                 "requested_at": {
                                                     "type": [
                                                         "string",
@@ -11769,6 +11819,7 @@
                                                 "reason",
                                                 "requested_by",
                                                 "requested_by_role",
+                                                "requested_by_subjects",
                                                 "requested_at",
                                                 "status",
                                                 "decided_by",
@@ -11908,6 +11959,22 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "requested_by_subjects": {
+                                                    "description": "What they taught when they asked, shown beside \"Subject Teacher\".",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                },
                                                 "requested_at": {
                                                     "type": [
                                                         "string",
@@ -11965,6 +12032,7 @@
                                                 "reason",
                                                 "requested_by",
                                                 "requested_by_role",
+                                                "requested_by_subjects",
                                                 "requested_at",
                                                 "status",
                                                 "decided_by",
@@ -12107,6 +12175,22 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "requested_by_subjects": {
+                                                    "description": "What they taught when they asked, shown beside \"Subject Teacher\".",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        }
+                                                    ]
+                                                },
                                                 "requested_at": {
                                                     "type": [
                                                         "string",
@@ -12164,6 +12248,7 @@
                                                 "reason",
                                                 "requested_by",
                                                 "requested_by_role",
+                                                "requested_by_subjects",
                                                 "requested_at",
                                                 "status",
                                                 "decided_by",
@@ -26013,6 +26098,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "string",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\" wherever their role is."
+                                                },
                                                 "level": {
                                                     "type": "integer"
                                                 },
@@ -26132,6 +26221,7 @@
                                                 "email",
                                                 "phone",
                                                 "roles",
+                                                "subjects",
                                                 "level",
                                                 "permissions",
                                                 "language",
@@ -34430,6 +34520,10 @@
                                                             "has_pdf": {
                                                                 "type": "boolean"
                                                             },
+                                                            "pdf_off": {
+                                                                "type": "boolean",
+                                                                "description": "REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here."
+                                                            },
                                                             "history": {
                                                                 "type": "array",
                                                                 "items": {
@@ -34483,6 +34577,7 @@
                                                             "attendance",
                                                             "reissue_reason",
                                                             "has_pdf",
+                                                            "pdf_off",
                                                             "history",
                                                             "can"
                                                         ]
@@ -34876,6 +34971,10 @@
                                                 "has_pdf": {
                                                     "type": "boolean"
                                                 },
+                                                "pdf_off": {
+                                                    "type": "boolean",
+                                                    "description": "REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here."
+                                                },
                                                 "history": {
                                                     "type": "array",
                                                     "items": {
@@ -34929,6 +35028,7 @@
                                                 "attendance",
                                                 "reissue_reason",
                                                 "has_pdf",
+                                                "pdf_off",
                                                 "history",
                                                 "can"
                                             ]
@@ -35291,6 +35391,10 @@
                                                 "has_pdf": {
                                                     "type": "boolean"
                                                 },
+                                                "pdf_off": {
+                                                    "type": "boolean",
+                                                    "description": "REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here."
+                                                },
                                                 "history": {
                                                     "type": "array",
                                                     "items": {
@@ -35344,6 +35448,7 @@
                                                 "attendance",
                                                 "reissue_reason",
                                                 "has_pdf",
+                                                "pdf_off",
                                                 "history",
                                                 "can"
                                             ]
@@ -35660,6 +35765,10 @@
                                                             "has_pdf": {
                                                                 "type": "boolean"
                                                             },
+                                                            "pdf_off": {
+                                                                "type": "boolean",
+                                                                "description": "REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here."
+                                                            },
                                                             "history": {
                                                                 "type": "array",
                                                                 "items": {
@@ -35713,6 +35822,7 @@
                                                             "attendance",
                                                             "reissue_reason",
                                                             "has_pdf",
+                                                            "pdf_off",
                                                             "history",
                                                             "can"
                                                         ]
@@ -35947,6 +36057,10 @@
                                                             "has_pdf": {
                                                                 "type": "boolean"
                                                             },
+                                                            "pdf_off": {
+                                                                "type": "boolean",
+                                                                "description": "REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here."
+                                                            },
                                                             "history": {
                                                                 "type": "array",
                                                                 "items": {
@@ -36000,6 +36114,7 @@
                                                             "attendance",
                                                             "reissue_reason",
                                                             "has_pdf",
+                                                            "pdf_off",
                                                             "history",
                                                             "can"
                                                         ]
@@ -36217,6 +36332,10 @@
                                                 "has_pdf": {
                                                     "type": "boolean"
                                                 },
+                                                "pdf_off": {
+                                                    "type": "boolean",
+                                                    "description": "REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here."
+                                                },
                                                 "history": {
                                                     "type": "array",
                                                     "items": {
@@ -36270,6 +36389,7 @@
                                                 "attendance",
                                                 "reissue_reason",
                                                 "has_pdf",
+                                                "pdf_off",
                                                 "history",
                                                 "can"
                                             ]
@@ -38116,6 +38236,22 @@
                                                             "type": "string"
                                                         }
                                                     },
+                                                    "subjects": {
+                                                        "description": "What they teach this year, shown beside \"Subject Teacher\".",
+                                                        "anyOf": [
+                                                            {
+                                                                "type": "string"
+                                                            },
+                                                            {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                },
+                                                                "minItems": 0,
+                                                                "maxItems": 0
+                                                            }
+                                                        ]
+                                                    },
                                                     "account": {
                                                         "type": [
                                                             "object",
@@ -38193,6 +38329,7 @@
                                                     "joined_on",
                                                     "wings",
                                                     "roles",
+                                                    "subjects",
                                                     "account",
                                                     "requested_roles",
                                                     "drafted_by",
@@ -38415,6 +38552,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "null",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\"."
+                                                },
                                                 "account": {
                                                     "type": [
                                                         "object",
@@ -38561,6 +38702,7 @@
                                                 "joined_on",
                                                 "wings",
                                                 "roles",
+                                                "subjects",
                                                 "account",
                                                 "requested_roles",
                                                 "drafted_by",
@@ -38998,6 +39140,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "null",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\"."
+                                                },
                                                 "account": {
                                                     "type": [
                                                         "object",
@@ -39112,6 +39258,7 @@
                                                 "joined_on",
                                                 "wings",
                                                 "roles",
+                                                "subjects",
                                                 "account",
                                                 "requested_roles",
                                                 "drafted_by",
@@ -39260,6 +39407,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "null",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\"."
+                                                },
                                                 "account": {
                                                     "type": [
                                                         "object",
@@ -39374,6 +39525,7 @@
                                                 "joined_on",
                                                 "wings",
                                                 "roles",
+                                                "subjects",
                                                 "account",
                                                 "requested_roles",
                                                 "drafted_by",
@@ -39538,6 +39690,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "null",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\"."
+                                                },
                                                 "account": {
                                                     "type": [
                                                         "object",
@@ -39652,6 +39808,7 @@
                                                 "joined_on",
                                                 "wings",
                                                 "roles",
+                                                "subjects",
                                                 "account",
                                                 "requested_roles",
                                                 "drafted_by",
@@ -39812,6 +39969,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "null",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\"."
+                                                },
                                                 "account": {
                                                     "type": [
                                                         "object",
@@ -39958,6 +40119,7 @@
                                                 "joined_on",
                                                 "wings",
                                                 "roles",
+                                                "subjects",
                                                 "account",
                                                 "requested_roles",
                                                 "drafted_by",
@@ -40143,6 +40305,10 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "subjects": {
+                                                    "type": "null",
+                                                    "description": "What they teach this year, shown beside \"Subject Teacher\"."
+                                                },
                                                 "account": {
                                                     "type": [
                                                         "object",
@@ -40257,6 +40423,7 @@
                                                 "joined_on",
                                                 "wings",
                                                 "roles",
+                                                "subjects",
                                                 "account",
                                                 "requested_roles",
                                                 "drafted_by",
@@ -40673,6 +40840,7 @@
                                                 },
                                                 "staff": {
                                                     "type": "array",
+                                                    "description": "The Principal's attendance is not taken (StaffAttendanceService::tracked).",
                                                     "items": {
                                                         "type": "object",
                                                         "properties": {
@@ -40689,6 +40857,21 @@
                                                                 ]
                                                             },
                                                             "roles": {
+                                                                "anyOf": [
+                                                                    {
+                                                                        "type": "string"
+                                                                    },
+                                                                    {
+                                                                        "type": "array",
+                                                                        "items": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "minItems": 0,
+                                                                        "maxItems": 0
+                                                                    }
+                                                                ]
+                                                            },
+                                                            "subjects": {
                                                                 "anyOf": [
                                                                     {
                                                                         "type": "string"
@@ -40781,6 +40964,7 @@
                                                             "name",
                                                             "designation",
                                                             "roles",
+                                                            "subjects",
                                                             "can_enter",
                                                             "record"
                                                         ]
@@ -41077,6 +41261,7 @@
                                                                             "type": "string",
                                                                             "enum": [
                                                                                 "No active staff member has employee_code .",
+                                                                                "The Principal's attendance is not taken ().",
                                                                                 "date must be a past or today's date, YYYY-MM-DD."
                                                                             ]
                                                                         }

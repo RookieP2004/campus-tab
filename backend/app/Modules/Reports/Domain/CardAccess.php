@@ -7,6 +7,7 @@ use App\Modules\Identity\Domain\AccessControl;
 use App\Modules\Identity\Domain\Scopes\ClassScope;
 use App\Modules\Identity\Models\User;
 use App\Modules\People\Domain\Electives;
+use App\Modules\Reports\Domain\Pdf\OffPdfRenderer;
 use App\Modules\Reports\Models\ReportCard;
 
 /**
@@ -74,7 +75,8 @@ class CardAccess
      */
     public function mayDownload(User $user, ReportCard $card): bool
     {
-        if ($card->pdf === null) {
+        // With PDFs off the button still shows for those who may download, and says why there is no PDF.
+        if ($card->pdf === null && ! (OffPdfRenderer::active() && $card->status === ReportCard::PUBLISHED)) {
             return false;
         }
         if ($this->staffSeesWhole($user, $card)) {
@@ -129,13 +131,15 @@ class CardAccess
             'attendance' => $family || $own !== null ? null : $card->attendance,
             'reissue_reason' => $whole ? $card->reissue_reason : null,
             'has_pdf' => $card->pdf !== null,
+            // REPORTS_PDF_DRIVER=off (a demo PC without Docker): no PDFs are made here.
+            'pdf_off' => OffPdfRenderer::active(),
             'history' => $whole ? $card->history : [],
             'can' => [
                 'remark_class' => $remarkClass,
                 'remark_subjects' => in_array($card->status, [ReportCard::DRAFT, ReportCard::REVIEWED], true) ? ($own ?? ($whole ? array_column($snapshot['subjects'] ?? [], 'subject_id') : [])) : [],
                 'review' => $card->status === ReportCard::DRAFT && $cards->mayManage($user, Section::query()->findOrFail($card->section_id)),
                 'reissue' => $card->status === ReportCard::PUBLISHED && $cards->mayReissue($user),
-                'download' => $card->pdf !== null && ($whole || ($family && $card->isPublic())),
+                'download' => ($card->pdf !== null || (OffPdfRenderer::active() && $card->status === ReportCard::PUBLISHED)) && ($whole || ($family && $card->isPublic())),
             ],
         ];
     }

@@ -38,6 +38,16 @@ describe('AppShell', () => {
     expect(screen.queryByText('Welcome to Campus TAB')).not.toBeInTheDocument();
   });
 
+  it("shows a subject teacher's subjects beside their role in the account menu", async () => {
+    const user = userEvent.setup();
+    const teacher = { ...demoUser, roles: ['subject_teacher'], subjects: ['Mathematics', 'Science'] };
+    fakeApi.me = teacher;
+    await renderApp();
+
+    const menu = await openProfileMenu(user);
+    expect(within(menu).getByText('Subject Teacher (Mathematics, Science)')).toBeInTheDocument();
+  });
+
   it('has one fixed look: no theme switch, and the dark menu beside a light main area', async () => {
     const user = userEvent.setup();
     const { container } = await renderApp();

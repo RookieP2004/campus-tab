@@ -111,6 +111,8 @@ class CorrectionController
             'reason' => $c->reason,
             'requested_by' => $c->requested_by['name'] ?? null,
             'requested_by_role' => $c->requested_by['role'] ?? null,
+            // What they taught when they asked, shown beside "Subject Teacher".
+            'requested_by_subjects' => $c->requested_by['subjects'] ?? [],
             'requested_at' => $c->created_at?->toIso8601String(),
             'status' => $c->status,
             'decided_by' => $c->decided_by['name'] ?? null,

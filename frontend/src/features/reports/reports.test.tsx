@@ -50,6 +50,26 @@ describe('report cards', () => {
     expect(screen.getAllByRole('button', { name: 'Open PDF' })).toHaveLength(2);
   });
 
+  it('says PDFs are not available on this computer when the server makes none (no Docker)', async () => {
+    fakeApi.me = parent;
+    const card = {
+      id: 'k1', student: { id: 'c1', name: 'Aarav Patel' }, section: { id: 's', label: '9-A' }, year: { id: 'y', name: '2026-27' }, version: 1,
+      status: 'published', current: true, issued_at: '2027-03-10T10:00:00+05:30', snapshot: { overall: { percent: '75', grade: 'B1', result: 'pass' } },
+      remarks: {}, co_scholastic: {}, attendance: null, reissue_reason: null, has_pdf: false, pdf_off: true, history: [], can: { remark_class: false, remark_subjects: [], review: false, reissue: false, download: true },
+    };
+    fakeApi.handlers.push((req) => {
+      const path = new URL(req.url).pathname;
+      if (path.endsWith('/report-cards/k1/link')) return json({ error: { code: 'pdf_unavailable', message: "PDFs aren't available on this computer.", details: {} } }, 409);
+      if (path.endsWith('/report-cards/students/c1')) return json({ data: { student: { id: 'c1', name: 'Aarav Patel' }, cards: [card] } });
+      if (path.endsWith('/students/c1')) return json({ data: { id: 'c1', name: 'Aarav Patel' } });
+      return undefined;
+    });
+    await renderApp('/results?tab=cards');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open PDF' }));
+    expect(await screen.findByText(/PDFs aren't available on this computer/)).toBeInTheDocument();
+  });
+
   it('lists unpaid dues in the year-end wizard and keeps the year open until they are decided', async () => {
     fakeApi.me = { ...demoUser, roles: ['principal'], level: 80, permissions: ['year.promote:school'] };
     const preview = {

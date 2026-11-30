@@ -241,7 +241,7 @@ return [
                 'staff.view:school', 'staff.create:school', 'staff.approve:school', 'staff.edit:school', 'staff.deactivate:school',
                 'imports.students:school', 'imports.staff:school',
                 'attendance.view:school', 'attendance.mark:school', 'attendance.edit_after_window:school', 'staff_attendance.manage:school',
-                'staff_attendance.enter:school', 'staff_attendance.view:school', 'staff_attendance.mark:own', 'calendar.view:school', 'calendar.approve:school',
+                'staff_attendance.enter:school', 'staff_attendance.view:school', 'calendar.view:school', 'calendar.approve:school',
                 'leave.apply:own', 'leave.view:school', 'leave.manage_types:school', 'leave.delegate:school', 'leave.fast_track:school', 'leave.decide:school', 'student_leave.approve:school',
                 'assessment.scheme:school', 'exams.schedule:school', 'tests.create:school',
                 'marks.enter:school', 'marks.verify:school', 'marks.lock:school', 'marks.correction_request:school', 'marks.correction_approve:school',

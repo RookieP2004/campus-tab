@@ -22,6 +22,8 @@ export interface Me {
   email: string | null;
   phone: string | null;
   roles: string[];
+  /** What they teach this year, shown beside "Subject Teacher" wherever their role is. */
+  subjects?: string[];
   level: number;
   permissions: string[];
   language: string;

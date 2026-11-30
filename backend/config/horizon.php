@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Http\HorizonNeedsRedis;
 use Illuminate\Support\Str;
 
 return [
@@ -83,7 +84,8 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    // Horizon reads Redis: with the queue on MongoDB (no Docker) the page explains instead.
+    'middleware' => ['web', HorizonNeedsRedis::class],
 
     /*
     |--------------------------------------------------------------------------

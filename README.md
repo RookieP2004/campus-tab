@@ -49,6 +49,25 @@ docker compose down                                # stop everything (data is ke
 docker compose down -v                             # stop and wipe database, vendor and node_modules volumes
 ```
 
+### Without Docker (Windows demo PC)
+
+Where Docker can't run, `scripts\windows\setup-native.ps1` installs PHP 8.4, Composer, Node 22.22+ and Mailpit once, and `scripts\windows\start-native.ps1` runs everything directly on the PC, with a local MongoDB or a MongoDB Atlas cluster as the database; `scripts\windows\stop-native.ps1` stops it. Set-up: [`docs/report/how-to/run-without-docker.md`](docs/report/how-to/run-without-docker.md); Atlas: [`docs/report/how-to/use-atlas-locally.md`](docs/report/how-to/use-atlas-locally.md).
+
+### Tests
+
+The full back-end (Pest) and front-end (Vitest) suites run on **GitHub Actions for every pull request** (`.github/workflows/ci.yml`), each against its own throwaway MongoDB. On a PC whose `backend/.env` points at Atlas, **don't run the test suites, `migrate:fresh`, `db:wipe` or anything that drops data**; run only the checks that touch no database:
+
+```powershell
+cd backend
+vendor\bin\pint --test                                   # code style
+vendor\bin\phpstan analyse --memory-limit=1G             # static analysis
+cd ..
+npm run lint --workspace @campus-tab/frontend            # ESLint
+npm run typecheck --workspace @campus-tab/frontend       # TypeScript
+```
+
+The test reset refuses any MongoDB server that is not local (`127.0.0.1`, `localhost`, `::1`) or Docker's `mongo`, so a slip can't reach Atlas.
+
 ## Where the docs are
 
 | File | What it is |

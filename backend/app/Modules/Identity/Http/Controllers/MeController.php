@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Http\Controllers;
 
+use App\Modules\AcademicStructure\Domain\Structure;
 use App\Modules\Audit\Domain\AuditRecorder;
 use App\Modules\Identity\Domain\PasswordLinks;
 use App\Modules\Identity\Domain\PasswordPolicy;
@@ -48,6 +49,8 @@ class MeController
             'email' => $user->email,
             'phone' => $user->phone,
             'roles' => $user->roles,
+            // What they teach this year, shown beside "Subject Teacher" wherever their role is.
+            'subjects' => app(Structure::class)->subjectNamesForUser($user),
             'level' => $user->level(),
             // For hiding what the user cannot do. The server checks every request anyway.
             'permissions' => $user->permissions(),

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Assessment\Domain;
 
+use App\Modules\AcademicStructure\Domain\Structure;
 use App\Modules\Assessment\Models\CorrectionRequest;
 use App\Modules\Assessment\Models\Paper;
 use App\Modules\Audit\Domain\AuditRecorder;
@@ -91,7 +92,7 @@ class Corrections
             'old' => $old,
             'new' => $newMark,
             'reason' => trim($reason),
-            'requested_by' => ['id' => (string) $user->getKey(), 'name' => $user->name, 'role' => $this->roleLabel($user)],
+            'requested_by' => ['id' => (string) $user->getKey(), 'name' => $user->name, 'role' => $this->roleLabel($user), 'subjects' => app(Structure::class)->subjectNamesForUser($user)],
             'requested_by_id' => (string) $user->getKey(),
             'status' => 'pending',
         ]);

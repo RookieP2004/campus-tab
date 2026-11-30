@@ -121,8 +121,10 @@ class AttendanceReports
 
         $staff = null;
         if ($this->access->allows($user, 'staff_attendance.view') || $this->access->allows($user, 'staff_attendance.manage')) {
-            $records = StaffAttendance::query()->where('date', $date)->get();
-            $active = Staff::query()->where('status', Staff::STATUS_ACTIVE)->count();
+            // The Principal's attendance is not taken, so they are not counted (StaffAttendanceService::tracked).
+            $untracked = StaffAttendanceService::untrackedStaffIds();
+            $records = StaffAttendance::query()->where('date', $date)->whereNotIn('staff_id', $untracked)->get();
+            $active = Staff::query()->where('status', Staff::STATUS_ACTIVE)->whereNotIn('_id', $untracked)->count();
             $staff = [
                 'total' => $active,
                 'present' => $records->whereIn('status', ['P', 'L', 'HD'])->count(),

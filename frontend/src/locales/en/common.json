@@ -852,7 +852,8 @@
       "invigilator_not_found": "Choose a teacher from the list.",
       "bell_in_use": "A timetable still uses that period. Keep it, or change that timetable first.",
       "ptm_slot_gone": "The teacher has just removed this slot. Choose another.",
-      "timetable_draft_exists": "This section already has a draft. Open it, or delete it first."
+      "timetable_draft_exists": "This section already has a draft. Open it, or delete it first.",
+      "pdf_unavailable": "PDFs aren't available on this computer. The card is complete on screen; PDFs are made only where the PDF service runs (the normal setup)."
     }
   },
   "session": {
@@ -1146,7 +1147,8 @@
       "wings": "Wings",
       "classTeacherOf": "Class Mentor of",
       "teaches": "Subjects taught"
-    }
+    },
+    "teachesList": "Teaches {{list}}"
   },
   "imports": {
     "title": {

@@ -104,6 +104,7 @@ export interface Correction {
   reason: string;
   requested_by: string | null;
   requested_by_role: string | null;
+  requested_by_subjects?: string[];
   requested_at: string | null;
   status: 'pending' | 'approved' | 'rejected';
   decided_by: string | null;

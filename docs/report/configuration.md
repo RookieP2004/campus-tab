@@ -24,7 +24,7 @@ Defined in [`backend/.env.example`](../../backend/.env.example). In Docker, [`in
 | `MONGODB_URI` | `mongodb://mongo:27017/?replicaSet=rs0` | MongoDB address; must name the replica set |
 | `MONGODB_DATABASE` | `campus_tab` | Database name (tests force `campus_tab_test`) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `redis`, `6379`, none | Redis for cache, sessions and queues |
-| `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION` | `redis` | Where cache, sessions and jobs live |
+| `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION` | `redis` | Where cache, sessions and jobs live (without Docker: `file`, `file`, `mongodb`, see [how-to/run-without-docker.md](how-to/run-without-docker.md)) |
 | `BROADCAST_CONNECTION` | `reverb` | Live updates through Reverb |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | dev placeholders | Reverb credentials; secret outside development |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | `reverb`, `8080`, `http` | How the API reaches Reverb |
@@ -53,7 +53,7 @@ Defined in [`backend/.env.example`](../../backend/.env.example). In Docker, [`in
 | `FCM_CREDENTIALS` | not set | The Firebase service account JSON (or that JSON in base64). Without it, `native` skips Android |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_SANDBOX` | not set; bundle `in.campustab.app`; sandbox `false` | The APNs `.p8` key (or base64) and its ids. Without the key, `native` skips iPhones |
 | `APP_ORIGINS` | `https://localhost,capacitor://localhost,http://tauri.localhost,tauri://localhost` | The apps' web-view origins, allowed by CORS **without credentials** (decision 0016) |
-| `VIRUS_SCAN_DRIVER` | `clamav` (`fake` in tests only) | Upload virus scanning; `fake` refuses to start outside tests |
+| `VIRUS_SCAN_DRIVER` | `clamav` (`fake` in tests only) | Upload virus scanning; `fake` refuses to start outside tests; `off` (no scanning, each upload audited as `upload.not_scanned`) only when `APP_ENV=local`, for a demo PC without Docker |
 | `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_TIMEOUT` | `clamav`, `3310`, `5` | Where clamd listens |
 | `EXPORT_LARGE_ROWS` | `1000` | An export with at least this many rows alerts the Chief (a school can set `policies.exports.chief_alert_rows`) |
 | `LOADTEST_FIXTURES` | `infra/loadtest/fixtures.json` (set to `/loadtest/fixtures.json` in the `api-load` container) | Where `php artisan loadtest:seed` writes the accounts and ids k6 uses (git-ignored; holds the shared load-test password) |
@@ -193,7 +193,7 @@ Defined in [`infra/.env.example`](../../infra/.env.example): `API_PORT` 8000, `W
 - **`config/identity.php`:** step-up action `marks_correction_approve` replaces `marks_unlock`.
 - **`config/approvals.php`:** `CorrectionApprovals` added. **`config/communication.php`:** `results.published`, `marks.correction`. **`config/dashboard.php`:** `AssessmentCards`.
 
-- **Phase 7, `config/reports.php`:** blocks, template presets (starting points only), co-scholastic areas and grades, letterhead (PNG/JPG, 1 MB), `remark_max` 400, `reissue_reason_min` 10, `link_minutes` 5, `pdf.driver` (`gotenberg`; `fake` in tests only, `REPORTS_PDF_DRIVER`), `pdf.gotenberg_url` (`GOTENBERG_URL`), `verification.code_bytes` 32 and `per_minute` 30.
+- **Phase 7, `config/reports.php`:** blocks, template presets (starting points only), co-scholastic areas and grades, letterhead (PNG/JPG, 1 MB), `remark_max` 400, `reissue_reason_min` 10, `link_minutes` 5, `pdf.driver` (`gotenberg`; `fake` in tests only; `off`, no PDFs and Download PDF answers `pdf_unavailable`, only when `APP_ENV=local`; `REPORTS_PDF_DRIVER`), `pdf.gotenberg_url` (`GOTENBERG_URL`), `verification.code_bytes` 32 and `per_minute` 30.
 - **Phase 8, `config/fees.php`:** `modes`, `clearance_modes` (cheque, dd), `adjustment_kinds`, `raise_days_before` 30, `bounce_fine_paise` (`FEES_BOUNCE_FINE_PAISE`, 0), `reason_min` 10, `gateway` (drivers razorpay and fake, `fake_environments` local and testing, `razorpay_api` (`RAZORPAY_API_URL`), `order_minutes` 30, `fake_webhook_url` (`FAKE_GATEWAY_WEBHOOK_URL`; `http://api:8000/…` in Docker)), `reports.types`.
 - **School config, Phase 8:** `policies.fees.chief_alert_paise` (integer paise, default 500000): an approved waiver, rebate, fine waiver or scholarship above it alerts the Chief.
 

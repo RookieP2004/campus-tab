@@ -14,10 +14,11 @@ Every coding session reads this file first and follows it for the whole session.
 
 ## 2. Working on this machine (Windows host, Linux containers)
 
-1. **PHP, Composer and Node run inside Docker only.** Run `composer …`, `php artisan …` and `npm …` through `docker compose` (see `docs/report/operations.md`). Never install packages on the host.
-2. **`backend/vendor` and every `node_modules` folder live in named Docker volumes,** never on the D: drive. The compose file mounts them; don't change that.
+1. **Docker is the normal setup.** Run `composer …`, `php artisan …` and `npm …` through `docker compose` (see `docs/report/operations.md`). The one exception is the no-Docker demo mode (`scripts/windows/start-native.ps1`, `docs/report/how-to/run-without-docker.md`), which runs PHP, Composer and Node on the PC.
+2. **`backend/vendor` and every `node_modules` folder live in named Docker volumes** in the Docker setup. The compose file mounts them; don't change that. In the no-Docker mode they are ordinary folders in the repository (both are git-ignored).
 3. **LF line endings everywhere.** `.gitattributes` enforces LF (CRLF only for `.ps1` and `.bat`). Every shell script and container entrypoint must use LF, or it fails inside Linux containers.
 4. **Live reload from a Windows folder:** the Vite dev server binds to `0.0.0.0` and uses file polling. Keep both.
+5. **Tests run in CI or Docker, never against a shared or remote database.** GitHub Actions (`.github/workflows/ci.yml`) runs the full back-end and front-end suites on every pull request, each against its own throwaway MongoDB. On a PC whose `backend/.env` points at MongoDB Atlas (`docs/report/how-to/use-atlas-locally.md`), do not run Pest, Vitest, `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe` or anything else that drops data; run only the checks that touch no database: Pint, PHPStan, ESLint and `tsc`. The test reset (`RefreshMongoDatabase`) refuses any MongoDB server other than `127.0.0.1`, `localhost`, `::1` or Docker's `mongo`.
 
 ## 3. Coding rules
 
@@ -43,6 +44,6 @@ Every coding session reads this file first and follows it for the whole session.
 - **Back end:** a modular monolith. Each module lives in `backend/app/Modules/<Module>/` with its own `Http/`, `Models/`, `Policies/`, `Domain/`, `routes.php` and tests under `backend/tests/Feature/<Module>/`. Shared code lives in `backend/app/Support/`.
 - **API:** REST under `/api/v1`, plural nouns, actions as sub-resources, one error shape `{"error":{"code":"…","message":"…","details":{}}}`, an `Idempotency-Key` header on creates and workflow actions, and `ETag`/`If-Match` on markbook and config saves.
 - **Database:** MongoDB through `mongodb/laravel-mongodb`. Every index on a school collection starts with `tenant_id`. The one exception is the unique `(provider, order_id)` index on `gateway_orders`, which serves the payment webhook's school lookup (decision 0015); a new exception needs a decision record. Use transactions for multi-document changes (the database runs as a replica set, `rs0`, even in development).
-- **Tests:** Pest. Database tests use the `Tests\Concerns\RefreshMongoDatabase` trait, which drops and recreates the test database. Laravel's `RefreshDatabase` does not work with MongoDB.
+- **Tests:** Pest. Database tests use the `Tests\Concerns\RefreshMongoDatabase` trait, which drops and recreates the test database, and only on a local, Docker or CI server (`Tests\Concerns\LocalTestDatabase`). Laravel's `RefreshDatabase` does not work with MongoDB.
 - **Quality gates (CI):** Pint, PHPStan level 6, Pest, ESLint, `tsc`, Vitest, and the production build must all pass.
 - **Front end:** React 19 + TypeScript, feature folders under `frontend/src/features/<feature>/`, server data through TanStack Query, UI state through Zustand, forms through React Hook Form + Zod.
